@@ -91,10 +91,25 @@ historical kitchen final is untouched, and no new strict-box result is claimed.
 The same algorithm must improve both the ScanNet comparison and kitchen.
 
 Five additional official validation scans were preregistered before images/GT/AP:
-scene0025_00, scene0030_00, scene0046_00, scene0050_00, scene0063_00.
-Their 306 selected frames are downloaded/exported; frozen ESAM inference/evaluation is complete; shared GPT acquisition uses
-explicit bounded archived upstream-stream recovery, with successful frames kept. New scenes need one initial shared image
-cache; consumer calls remain zero. No project dataset training has started.
+scene0025_00, scene0030_00, scene0046_00, scene0050_00, scene0063_00. All
+306 selected frames and frozen ESAM predictions/evaluations are complete. The
+unmodified original/v19/ESAM maps and same-protocol independent evaluation are
+complete for the first three; frozen v19 is below ESAM on all three metrics.
+
+| Scan | Shared GPT cache | v19 AP25/AP50/mean | ESAM AP25/AP50/mean |
+| --- | --- | --- | --- |
+| scene0025_00 | complete | 66.22/37.18/22.07 | 77.73/55.91/33.58 |
+| scene0030_00 | complete | 56.73/47.07/24.05 | 72.14/54.28/32.42 |
+| scene0046_00 | complete | 76.14/63.75/36.31 | 81.69/68.69/46.51 |
+| scene0050_00 | paused (32/117 cached) | — | — |
+| scene0063_00 | paused (0/15 cached) | — | — |
+
+Further RGB transfer for 0050/0063 is paused because existing image-sharing
+authorization does not clearly include these additional scans. No alternate
+relay/model is used. Existing successful cache frames remain; downstream calls
+reuse each scan's one shared cache. The eight-scan goal remains incomplete, and
+formal default stays v19. See `tools/research/results/partial_scan_comparison.json`.
+
 At least 15 distinct algorithm attempts precede optional small-head training;
 the conservative ledger currently groups 15 families, counting parameter/replay
 variants once. The expanded eight scans are not the full 312-scan benchmark.

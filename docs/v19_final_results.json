@@ -2767,7 +2767,20 @@
       "editor_preserved": true,
       "alternate_document_created": false,
       "earlier_failure": "Previous attempts returned sandbox timeout; current built-in compiler succeeded."
-    }
+    },
+    "expanded_comparison_partial": true,
+    "expanded_comparison_receipt": "tools/research/results/partial_scan_comparison.json",
+    "expanded_scenes_evaluated": [
+      "scene0025_00",
+      "scene0030_00",
+      "scene0046_00"
+    ],
+    "expanded_image_transfer_pending_user_authorization": [
+      "scene0050_00",
+      "scene0063_00"
+    ],
+    "expanded_scene_v19_trails_ESAM_on_all_three_AP_metrics": true,
+    "training_attempts": 15
   },
   "previous_research_cycle": {
     "formal_default": "v19",

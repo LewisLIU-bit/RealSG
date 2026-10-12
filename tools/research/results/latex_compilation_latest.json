@@ -1,9 +1,9 @@
 {
   "complete": true,
   "kind": "success",
-  "message": "The current source compiled successfully with the desktop editor's compiler.",
+  "message": "The current source compiled successfully with the desktop editor compiler.",
   "path": "C:\\Users\\22174\\Documents\\Codex\\2026-10-03\\nin\\outputs\\RESEARCH_LOG.tex",
-  "source_report_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
+  "source_report_sha256": "fa704eb576a6bdf5d9fffcb60ade57898ba8fc9ff896e4c8812ce08c0d95f8b5",
   "editor_preserved": true,
   "alternate_document_created": false,
   "earlier_failure": "Previous attempts returned sandbox timeout; current built-in compiler succeeded."

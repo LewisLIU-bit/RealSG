@@ -30,7 +30,7 @@
 
 
 
-\textbf{持续研究最新进度：} 三轮三个ScanNet扫描的真实建图与独立评价已完成，当前SAGE-CORE-V在全部三个扫描的AP50/平均AP超过ESAM，0019 AP25仍未超过，目标未完成。010也必须进步，直接迁移与原图准入筛选均退步，未宣布整体升级。新增五个验证扫描已固定并导出306帧，冻结ESAM五场景实测已完成，我们的对应建图仍在继续，扩至八扫描。15次算法方法族筛选的数量前提已满足，整体验收仍未完成，目前保守归并15类、未训练。六篇论文的源码口径核验和基线部署状态见26.11；最终候选的逐扫描成绩、数学和继续迭代见27.8。正式默认仍为v19。
+\textbf{持续研究最新进度：} 三轮三个ScanNet扫描的真实建图与独立评价已完成，当前SAGE-CORE-V在全部三个扫描的AP50/平均AP超过ESAM，0019 AP25仍未超过，目标未完成。010也必须进步，直接迁移与原图准入筛选均退步，未宣布整体升级。新增五个验证扫描已固定并导出306帧，新增0025/0030/0046的原始版、v19及ESAM地图和独立评价已完成，v19三项均低于ESAM；研究候选构建仍在进行。0050/0063的外部识图缓存因外发授权范围不足暂停，待用户明确授权。15次算法方法族筛选的数量前提已满足，整体验收仍未完成，目前保守归并15类、未训练。六篇论文的源码口径核验和基线部署状态见26.11；最终候选的逐扫描成绩、数学和继续迭代见27.8。正式默认仍为v19。
 
 
 
@@ -5751,6 +5751,64 @@ ai\_001\_010 & 43.22\% & 26.87\% & 13.92\% \\ \hline
 
 
 \textbf{新增识图恢复的真实状态。} 首次恢复确曾推进，随后仍以退出1结束。保存的流失败来自中转上游错误；只能确认中转返回此状态，不能证实官方负载或账户原因。新的工作区适配保留已成功33帧的字节哈希，只显式恢复允许的failed上游流记录，按SHA归档原失败，并记录特定帧改非流的实际transport及恢复链；模型、提示、图像和预算保持，外层最多2次。两项离线测试通过。新恢复服务已重新启动且001320实际成功，后续仍须检查进程/退出/complete，不能填作五扫描建图已完成。冻结vision\_api源码未修改；原validator不认识新增的上游失败归档，后续缓存严格校验必须使用显式恢复适配器，不把附接成功当作原validator全面兼容。ESAM五扫描已完成，不重复运行；失败请求是否计费未知。
+
+
+
+\subsection*{27.9 新增扫描的迁移核验与当前图像缓存范围}
+\addcontentsline{toc}{subsection}{27.9 新增扫描的迁移核验与当前图像缓存范围}
+
+首个完整新增场景scene0025\_00已用原生固定评价器独立核验。它只是一项迁移对照，不代替八扫描总目标；相同官方重建网格与100点门槛下，结果如下：
+
+
+
+{\small
+\begin{longtable}{|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|}
+\hline
+流程 & AP25 & AP50 & 平均AP(.50–.90) \\ \hline
+\endfirsthead
+\hline
+流程 & AP25 & AP50 & 平均AP(.50–.90) \\ \hline
+\endhead
+original & 59.21\% & 37.13\% & 22.68\% \\ \hline
+v19 & 66.22\% & 37.18\% & 22.07\% \\ \hline
+ESAM & 77.73\% & 55.91\% & 33.58\% \\ \hline
+\end{longtable}
+}
+
+该场景v19三项均未达到ESAM；v19 AP25比ESAM低11.51个百分点，AP50低18.73点，平均AP低11.51点。原始流程的AP25/AP50/平均AP亦未超过ESAM。评价器原始文件与预注册协议未变，GT只在独立评价端读取；这不是完整八场景排名，也尚未应用SAGE-CORE-V候选，故不能据此决定候选的全局性能。
+
+
+
+同一预注册顺序下scene0030\_00和scene0046\_00的原始版、v19、ESAM地图与独立评价也已完成：
+
+
+
+{\small
+\begin{longtable}{|p{\dimexpr\linewidth/5-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/5-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/5-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/5-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/5-2\tabcolsep-2\arrayrulewidth\relax}|}
+\hline
+场景 & 流程 & AP25 & AP50 & 平均AP(.50–.90) \\ \hline
+\endfirsthead
+\hline
+场景 & 流程 & AP25 & AP50 & 平均AP(.50–.90) \\ \hline
+\endhead
+scene0030\_00 & original & 39.74\% & 26.37\% & 13.05\% \\ \hline
+scene0030\_00 & v19 & 56.73\% & 47.07\% & 24.05\% \\ \hline
+scene0030\_00 & ESAM & 72.14\% & 54.28\% & 32.42\% \\ \hline
+scene0046\_00 & original & 77.96\% & 61.92\% & 43.03\% \\ \hline
+scene0046\_00 & v19 & 76.14\% & 63.75\% & 36.31\% \\ \hline
+scene0046\_00 & ESAM & 81.69\% & 68.69\% & 46.51\% \\ \hline
+\end{longtable}
+}
+
+这两个扫描的v19 AP25/AP50/平均AP也均低于官方ESAM，显示冻结v19在新增验证域上的迁移差距。三场结果目前只定位冻结原始流程/v19的差距，不能归因或预测CORE-V候选胜负。scene0030/0046的同策略研究候选完整地图仍在逐扫描构建与评价中；不按单场结果切换策略。
+
+
+
+新增5个扫描的固定选帧清单分别为49/63/62/117/15帧。scene0025/0030/0046的共用缓存完整，恢复记录与请求指纹已核验；scene0050已有部分成功缓存，scene0063尚无缓存。现有图像发送授权范围尚未明确涵盖这两个后续扫描，因此scene0050剩余图像与scene0063图像缓存、建图和候选评价暂停，等待用户明确授权；不会改用其他接口、转发方式或识图模型绕开这一限制。既有已完成缓存保留，v19与ESAM地图/指标不重跑。
+
+
+
+\textbf{失败的重试边界已加固。} 工作区适配器在API分发前按原manifest逐帧检查成功缓存、失败响应档案和HTTP异常账本；每帧累计失败最多3次。有限重试只接受明确的上游流/连接/超时类错误；认证、权限、额度、拒绝、未知异常不自动重试。request异常只写异常类别、请求指纹、图像SHA和计费未知，不记录密钥/headers/图片/响应正文。7项离线测试覆盖请求分发前预算拦截和非瞬态异常拒绝。成功响应的完整接收与缓存发布之间仍存在断电时不可证明远端exactly-once的极小窗口；未决尝试按未知处理并阻止自动重发。生产vision\_api与正式v19构建指纹未改。
 
 
 

@@ -44,6 +44,9 @@ class RecoveryChecks(unittest.TestCase):
         self.assertTrue(adapter.saved_transient_stream_failure({
             'request_settings': {'stream': True},
             'response': failed('upstream_error', None)}))
+        self.assertTrue(adapter.saved_transient_stream_failure({
+            'request_settings': {'stream': True},
+            'response': failed(None, 'upstream_error')}))
         for error in [failed('invalid_api_key', 'authentication_error'),
                       failed('insufficient_quota', 'upstream_error'), good()]:
             self.assertFalse(adapter.saved_transient_stream_failure({
@@ -85,6 +88,76 @@ class RecoveryChecks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     validate_complete_cache(scene, self.settings)
                 request.assert_not_called()
+
+    def test_failed_request_budget_persists_across_process_restarts(self):
+        with TemporaryDirectory() as directory:
+            cache=Path(directory)/'hypersim'/'offline_scene'
+            cache.mkdir(parents=True)
+            attempts=cache/'vlm_transport_attempts'/'0.json'
+            attempts.parent.mkdir(parents=True)
+            attempts.write_text(json.dumps({'image_sha256':'a'*64,'attempts':[
+                {'outcome':'request_exception'},{'outcome':'request_exception'}]}))
+            self.assertEqual(adapter.failed_attempt_count(cache,'0'),2)
+            raw=cache/'vlm_responses'/'0.json';raw.parent.mkdir(parents=True)
+            raw.write_text(json.dumps({'request_settings':{'stream':True},'response':failed()}))
+            self.assertEqual(adapter.failed_attempt_count(cache,'0'),3)
+            self.assertEqual(adapter.MAX_FAILED_ATTEMPTS_PER_FRAME,3)
+            attempts.write_text(json.dumps({'image_sha256':'a'*64,'attempts':[
+                {'outcome':'request_exception'}, {'outcome':'request_exception'},
+                {'outcome':'request_exception'}]}))
+            self.assertEqual(adapter.failed_attempt_count(cache,'0'),4)
+            self.assertGreaterEqual(adapter.failed_attempt_count(cache,'0'),
+                                    adapter.MAX_FAILED_ATTEMPTS_PER_FRAME)
+
+    def test_missing_frame_timeout_budget_is_enforced_before_dispatch(self):
+        with TemporaryDirectory() as directory:
+            cache=Path(directory)/'scannet'/'offline_scene'
+            attempts=cache/'vlm_transport_attempts'/'0.json'
+            attempts.parent.mkdir(parents=True)
+            attempts.write_text(json.dumps({'image_sha256':'a'*64,'attempts':[
+                {'outcome':'request_exception'} for _ in range(adapter.MAX_FAILED_ATTEMPTS_PER_FRAME)]}))
+            with self.assertRaisesRegex(RuntimeError,'retry budget exhausted'):
+                adapter.inspect_frame_before_request(cache,'0',self.settings,
+                    api.request_fingerprint(self.settings))
+
+    def test_auth_quota_and_unknown_request_exceptions_fail_closed(self):
+        class AuthenticationError(Exception): pass
+        class InsufficientQuotaError(Exception): pass
+        class UnknownRelayError(Exception): pass
+        for error in [AuthenticationError(),InsufficientQuotaError(),UnknownRelayError(),
+                      type('Forbidden',(Exception,),{'status_code':403})(),
+                      type('TooManyRequests',(Exception,),{'status_code':429})()]:
+            self.assertFalse(adapter.exception_is_retryable(error))
+        for error in [TimeoutError(),type('ServiceUnavailable',(Exception,),{'status_code':503})()]:
+            self.assertTrue(adapter.exception_is_retryable(error))
+
+    def test_adapter_checks_budget_and_cached_success_before_calling_transport(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory);manifest=self.fixture(root);cache=root/'cache'
+            dataset,scene,frames=api.load_manifest_images(manifest)
+            scene_root=cache/dataset/scene
+            path=scene_root/'vlm_transport_attempts'/'0.json';path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({'image_sha256':hashlib.sha256(frames[0]['image_path'].read_bytes()).hexdigest(),
+                'attempts':[{'outcome':'request_exception','retryable':False}]}))
+            with patch('vision_api.request_image') as request:
+                adapter.install_transport_attempt_audit(manifest,cache)
+                with self.assertRaisesRegex(RuntimeError,'not eligible'):
+                    api.request_image(object(),self.settings,frames[0]['image_path'].read_bytes(),'PNG')
+                request.assert_not_called()
+
+    def test_request_exception_audit_is_hash_only_and_restartable(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory);manifest=self.fixture(root);cache=root/'cache'
+            rgb=(root/'0.png').read_bytes()
+            with patch('vision_api.request_image',side_effect=TimeoutError('secret-looking-body-must-not-be-saved')) as request:
+                adapter.install_transport_attempt_audit(manifest,cache)
+                with self.assertRaises(TimeoutError):api.request_image(object(),self.settings,rgb,'PNG')
+                self.assertEqual(request.call_count,1)
+            attempt_path=cache/'scannet/offline_scene/vlm_transport_attempts/0.json'
+            saved=json.loads(attempt_path.read_text())
+            self.assertEqual(saved['attempts'][0]['exception_class'],'TimeoutError')
+            self.assertNotIn('secret-looking-body-must-not-be-saved',attempt_path.read_text())
+            self.assertEqual(adapter.failed_attempt_count(cache/'scannet/offline_scene','0'),1)
 
 
 if __name__ == '__main__':
