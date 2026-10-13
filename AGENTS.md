@@ -805,3 +805,53 @@ ThinkGraphs已本地运行官方几何/关联后端：commit eb80df83810ce1c380f
 - 断电或进程在远端可能接受请求但本地尚未持久化完整响应时，远端exactly-once无法证明；不确定尝试计入次数并停止盲目重试。旧suite/resume exit仅是历史状态；需结合PID、最新阶段日志和complete收据判断当前任务。
 - scene0030/0046的统一CORE-V候选全流程重放/独立评价仍待生成完整同域输入；原始/v19三场AP不能代替候选比较。正式默认保持v19，训练未启动，15个方法族数量前提已满足但八场/010验收未完成。
 - 保持现有研究/WSL路径，D盘只用于未来项目外输出；无人授权外部发信。
+# 2026-10-13: three-scene offline transfer replay
+
+- The five-scene preregistration is unchanged. The completed-cache prefix
+  scene0025_00, scene0030_00 and scene0046_00 is frozen for a separate
+  SAGE-CORE-V transfer check. This is a 3/5 partial result, never an eight-scan
+  or full 312-scan benchmark. The three scans become development data if their
+  diagnosis guides further algorithm changes.
+- `scan200_partial_work/setup_partial_candidate.py` verifies the signed
+  manifests, successful shared-cache provenance, frozen v19 graphs, ESAM mask
+  hashes and checkpoint before preparing GT-free construction records. It
+  fixes the previously invalid weight-hash lookup and adds `scene_id` and
+  `processed_scene` aliases without bringing AP or GT into construction.
+- `scan200_partial_work/run_partial_candidate.py` runs the same frozen policy
+  on all three scans in this order: geometric projection, existing GPT-name
+  attachment, local SAM3 text+box evidence, positive-only mask refinement,
+  actual cached point-cloud/scene-graph replay, then separate official point
+  AP evaluation. The exclusive lock, stage logs and `.exit` files prevent
+  duplicate automatic runs; inconsistent partial outputs require audit.
+  `evaluate_partial_candidate.py` reads GT only after all final maps and
+  completion markers exist, checks frozen baseline receipt and GT hashes,
+  and records per-scan AP25/AP50/mean AP. No new GPT/Qwen calls or training.
+- Projection, name attachment, SAM3 verification and verified-mask preparation
+  completed with exit 0. The original background replay stopped during the
+  third scan without an exit receipt; 0025/0030 completion markers existed.
+  The third scene was resumed from its cached `refined_instance` and completed
+  with `scene0046_resume.exit=0`. All three final point clouds and graphs were
+  independently evaluated; see the next section. Never treat the original
+  missing `partial_service.exit` as success. Neither v19 nor any historical
+  final output was replaced.
+
+### 15.16a 新增三场真实重放结果与0050最后一次恢复
+
+同一冻结SAGE-CORE-V算法、同一共享缓存/ESAM预测、实际点云和图、原生独立类无关点掩码
+AP(.50–.90)；逐场AP25/AP50/均值：0025为74.18/49.49/31.03%，0030为
+77.20/54.46/34.11%，0046为84.74/74.74/45.81%。三场相对v19均逐项提高；
+对ESAM，0025为-3.55/-6.42/-2.55个百分点，0030为+5.06/+0.18/+1.68，
+0046为+3.06/+6.04/-0.70。不是全八场胜利，也不能说0030的AP50有显著优势。
+独立结果及图/云/GT哈希在scan200_partial_work/partial_candidate_evaluation.json；
+紧凑收据partial_transfer_summary.json。构建端不读GT，候选重放新增GPT调用0、
+训练0；先前首次缓存另计。正式版保持v19；010相对v19仍未改善。
+
+用户2026-10-13明确授权0050/0063剩余RGB继续送既有中转站，并要求0050再试一次，
+失败即放弃。工作区恢复钩子曾以non-stream实际设置校验stream原失败缓存，
+造成原指纹误拒绝且未发出请求；现仅在工作区修复为原配置验缓存、单独核验
+有证据的non-stream恢复。生产vision_api未改；7项mock离线测试和新增设置契约通过。
+按用户要求的单次最后恢复已在scene0050_final_attempt.log/.exit留下退出1；
+保存43/117可解析帧，停在001720不完整响应。不再重试0050，不换缓存根/模型/
+接口规避失败。0063仍为0/15、未建图。不能把剩余未完成说成授权障碍；
+独立继续既有三场和010的一般算法优化。下一假设是可靠原生实测核心保护加peer
+残余表面融合，必须做GT隔离的点归属因果审计和真实云/图重放，不能据建议填AP。

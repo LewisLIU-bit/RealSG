@@ -1,0 +1,30 @@
+{
+  "desktop": {
+    "version": "v19",
+    "updated": "2026-10-13",
+    "sourceHash": "f9804c682eaca83c240506fac55692c629ed900415bf91eb618f328a6001f50f",
+    "edition": "研究报告 · v19 · 2026-10-13 · LaTeX 公式渲染版",
+    "latestSummary": true,
+    "latestChapter": "26. 版本 v19：少视角身份、真实表面归属与自动支撑残余",
+    "latestNavigation": true,
+    "latestMetrics": true,
+    "preservedGroundTruth": true,
+    "gtAtlasImages": 12,
+    "trees": 1,
+    "branches": 37,
+    "formulas": 244,
+    "formulaErrors": 0,
+    "overflow": false,
+    "images": true,
+    "gtIndexRows": [
+      10,
+      109,
+      10
+    ],
+    "collapseWorks": true
+  },
+  "mobile": {
+    "overflow": false
+  },
+  "errors": []
+}

@@ -1,0 +1,202 @@
+{
+  "complete": true,
+  "partial": true,
+  "formal_default": "v19",
+  "candidate": "sage_verified_core_partial",
+  "full_point_cloud_and_scene_graph": true,
+  "full_five_scan_suite_complete": false,
+  "GT_in_construction": false,
+  "new_vision_API_calls_in_replay": 0,
+  "training": false,
+  "preregistration_sha256": "a222bcd180347c4eb3c7801c86158e39bfc0835b323968e63b16d54abeb7eb94",
+  "setup_receipt_sha256": "40e860627ec45ef0726042532e7dbb330658f1a8eb737ecb2f8d6996f9922430",
+  "independent_evaluation_sha256": "6580de7866e99398044c6942073b4107258aa5691f5f7d01aaad9c922f76253d",
+  "evaluator_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+  "drivers": [
+    {
+      "name": "prepare_projection_verification.py",
+      "frozen_source_sha256": "70ac62b70c5e181297ee737c4d627bbd42028ad1e2c7c36dc8769eec6e07a8f6",
+      "partial_driver_sha256": "ade36c3ca0c6c90fa6a79b01f6930cd0460adfc09ef168edf6cda5b516cac659",
+      "scheduling_substitutions": [
+        [
+          "scan200_expansion_work",
+          "scan200_partial_work"
+        ],
+        [
+          "projection_verification/scannet",
+          "projection_verification_partial/scannet"
+        ]
+      ]
+    },
+    {
+      "name": "add_projection_text.py",
+      "frozen_source_sha256": "9724f8f8824cc1acae98ee53deca0bffd19ebaadf4cf80a5e0e2932b11473677",
+      "partial_driver_sha256": "51810b1c57bfe40d06c78c02b5c6e4383e68051b5bbbe6ca491cc833fb7fd834",
+      "scheduling_substitutions": [
+        [
+          "scan200_expansion_work",
+          "scan200_partial_work"
+        ],
+        [
+          "evaluation_results.json",
+          "construction_catalog.json"
+        ]
+      ]
+    },
+    {
+      "name": "run_projection_worker.py",
+      "frozen_source_sha256": "5951e362946750b28c2d587c35bba789b7f4d3f24d5fc0d3e57cd552e30a9a3b",
+      "partial_driver_sha256": "22a359c93c8f8c0445eaa545ed9ce70866c47dab052651559dc126df25adb5c3",
+      "scheduling_substitutions": [
+        [
+          "scan200_expansion_work",
+          "scan200_partial_work"
+        ]
+      ]
+    },
+    {
+      "name": "build_verified_peer_masks.py",
+      "frozen_source_sha256": "40c78b480fe286bff5689344313f7a25bd876b9f5ee9ebbf40213ae58a7d78fe",
+      "partial_driver_sha256": "d24139c5f39406c2fb4d3bba582f9fd5e2b314b9cfa1c57fe2d17a9fab88cb46",
+      "scheduling_substitutions": [
+        [
+          "scan200_expansion_work",
+          "scan200_partial_work"
+        ]
+      ]
+    },
+    {
+      "name": "replay_source_verified.py",
+      "frozen_source_sha256": "445bb69d8ec8b84ee43210e6c88cba947d91202577829645cb30472ac31e28e8",
+      "partial_driver_sha256": "f8e9460406f6ae4c8675563010be7ceecec1a1c3aeb4d036c9386eb05e0af306",
+      "scheduling_substitutions": [
+        [
+          "scan200_expansion_work",
+          "scan200_partial_work"
+        ],
+        [
+          "evaluation_results.json",
+          "construction_catalog.json"
+        ],
+        [
+          "cycle='sage_verified_core'",
+          "cycle='sage_verified_core_partial'"
+        ],
+        [
+          "projection_verification/scannet",
+          "projection_verification_partial/scannet"
+        ]
+      ]
+    }
+  ],
+  "scans": [
+    {
+      "scene": "scene0025_00",
+      "selected_frames": 49,
+      "manifest_sha256": "b0cc61db7f280527cb3c3b181ff8ec99c5c6ae48af42a28e3acf27be55e3587b",
+      "shared_GPT_request_fingerprint": "42d7eae87469ebe0c431ddaa8b3980cb51230fd45ca2827bb221a2224fa985be",
+      "ESAM_prediction_sha256": "7ed492c33655fdd5afea449b52b6528824c5c6419197bf9b2013e24d682097cd",
+      "ESAM_checkpoint_sha256": "3b50a9b1b67b33bd9a9bd1f50dc9a7f2a140592c0eebc77704166966ba1d3285",
+      "metrics": {
+        "all_ap_25%": 0.7417678211499859,
+        "all_ap_50%": 0.4949075502772338,
+        "all_ap": 0.31028472931311313
+      },
+      "v19": {
+        "all_ap_25%": 0.6622040925552956,
+        "all_ap_50%": 0.37181805051585265,
+        "all_ap": 0.22070917323088823
+      },
+      "ESAM": {
+        "all_ap_25%": 0.7773008291046445,
+        "all_ap_50%": 0.5591284498193505,
+        "all_ap": 0.33582955374371687
+      },
+      "delta_percentage_points_vs_ESAM": {
+        "all_ap_25%": -3.5533007954658635,
+        "all_ap_50%": -6.4220899542116685,
+        "all_ap": -2.5544824430603743
+      },
+      "graph_sha256": "cf59db7f7d3b23aa5aa50e5a38adfc3dd231ad3a3a5622af69ab290e818c6d82",
+      "final_cloud_sha256": "fd847bcb1852cdab311c50f4631fce2e40df0e6cccc1167531a32fc472c9bb5a",
+      "GT_hashes": {
+        "mesh_sha256": "b32e7c910ac77944f96f9ae69b214b36c8e151b8120bf7e7eb9b9bcb04d848b1",
+        "segments_sha256": "03cb779304eca3b0e4121826078c1a936e7c1095721ad7d0c85a47198fad4018",
+        "aggregation_sha256": "3ba40e01e08b68869f04ed1422aed44d39e804b9f1a27f1c93f9af933c9846a5",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      }
+    },
+    {
+      "scene": "scene0030_00",
+      "selected_frames": 63,
+      "manifest_sha256": "84002d7a75dd63e986d19a94d76c5214f95358717855c489399acb20c738ecd3",
+      "shared_GPT_request_fingerprint": "42d7eae87469ebe0c431ddaa8b3980cb51230fd45ca2827bb221a2224fa985be",
+      "ESAM_prediction_sha256": "29961f8bdfa6a731fe1b9a949e37feee165fc074ce5a6fb17f0953d4d4d3d740",
+      "ESAM_checkpoint_sha256": "3b50a9b1b67b33bd9a9bd1f50dc9a7f2a140592c0eebc77704166966ba1d3285",
+      "metrics": {
+        "all_ap_25%": 0.7719863428536388,
+        "all_ap_50%": 0.5446461808698818,
+        "all_ap": 0.3410743495360493
+      },
+      "v19": {
+        "all_ap_25%": 0.5672770599266005,
+        "all_ap_50%": 0.47073114737233046,
+        "all_ap": 0.24053798403550697
+      },
+      "ESAM": {
+        "all_ap_25%": 0.7213553342729764,
+        "all_ap_50%": 0.5428366894905762,
+        "all_ap": 0.3242399038529188
+      },
+      "delta_percentage_points_vs_ESAM": {
+        "all_ap_25%": 5.063100858066239,
+        "all_ap_50%": 0.18094913793056389,
+        "all_ap": 1.6834445683130528
+      },
+      "graph_sha256": "80b595d545741c65df831fbe36974ccc160f689ce2b772b8b7ee2e86834d5fce",
+      "final_cloud_sha256": "781503e995083dd20f974b01332a508a28cf98acde15d4610c001d45b087c2a3",
+      "GT_hashes": {
+        "mesh_sha256": "1541b52e8037f212d1c060b8e89f0cc5ed31b5a1a7be48fb5f446d9ab14b5f69",
+        "segments_sha256": "80e3189c1a3440d43df56a775fa9dc54dc91c7c595e1eb0db545b69660f27242",
+        "aggregation_sha256": "b2ce5891041bdf645955a92e7a3bb5efe55c07a1ba56d6d035c492982066c87e",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      }
+    },
+    {
+      "scene": "scene0046_00",
+      "selected_frames": 62,
+      "manifest_sha256": "a1b964b9e9afd6c745c96c524b1d3dab257e4ed98bbc251ff76400e2f5198601",
+      "shared_GPT_request_fingerprint": "42d7eae87469ebe0c431ddaa8b3980cb51230fd45ca2827bb221a2224fa985be",
+      "ESAM_prediction_sha256": "8b83e5beb04d8b10706de10e029265c09292e99997a1bf3674d2d887d9ba8641",
+      "ESAM_checkpoint_sha256": "3b50a9b1b67b33bd9a9bd1f50dc9a7f2a140592c0eebc77704166966ba1d3285",
+      "metrics": {
+        "all_ap_25%": 0.8474250941996884,
+        "all_ap_50%": 0.7473550107255365,
+        "all_ap": 0.45811174306359637
+      },
+      "v19": {
+        "all_ap_25%": 0.7614304941458406,
+        "all_ap_50%": 0.6374937344734044,
+        "all_ap": 0.3630507251228712
+      },
+      "ESAM": {
+        "all_ap_25%": 0.8168711431458022,
+        "all_ap_50%": 0.6869239224897226,
+        "all_ap": 0.4650899035473615
+      },
+      "delta_percentage_points_vs_ESAM": {
+        "all_ap_25%": 3.055395105388614,
+        "all_ap_50%": 6.043108823581389,
+        "all_ap": -0.697816048376515
+      },
+      "graph_sha256": "bad2899b143eb9113ce59a3dbfa3a53d136c303a9dc91c8563e8b64674a48e7a",
+      "final_cloud_sha256": "e50468d5a1744dbb672f8b3fa40bd99556b49ed69d102b7032374ba0adbd49d4",
+      "GT_hashes": {
+        "mesh_sha256": "36ecb2768178d21996ac36299cd81b2215405e03e9e3a9fdf704f606b7b47b25",
+        "segments_sha256": "69994eeb368ddeb13b28a1957fd4c12715767f59b90f5728c2bdd1d3a31c0d80",
+        "aggregation_sha256": "a752f8d87b1d9facbe67caf577eecf117c10821353aa31800ea65749aba77f65",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      }
+    }
+  ]
+}

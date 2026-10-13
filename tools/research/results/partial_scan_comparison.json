@@ -119,8 +119,8 @@
     {
       "scene": "scene0050_00",
       "selected_frames": 117,
-      "cache_raw_response_count": 33,
-      "cache_parsed_count": 32,
+      "cache_raw_response_count": 44,
+      "cache_parsed_count": 43,
       "cache_complete": false,
       "manifest_sha256": "11d140cff8c313cb373b1bf93cd9d5377e6ece0304bbec24e1c435ef7b381dca",
       "cache_request_fingerprint": null,

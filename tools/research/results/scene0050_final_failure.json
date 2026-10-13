@@ -1,0 +1,23 @@
+{
+  "scene": "scene0050_00",
+  "complete": true,
+  "recognition_complete": false,
+  "selected_frames": 117,
+  "saved_parsed_frames": 43,
+  "raw_response_files": 44,
+  "final_attempt_exit": 1,
+  "last_requested_frame": "001720",
+  "failure": "GPT Responses request is incomplete",
+  "last_attempt_was_single_bounded_run": true,
+  "further_scene0050_retries": false,
+  "reason_to_stop": "User requested one final scene0050 attempt, then abandon on failure",
+  "existing_successful_cache_preserved": true,
+  "failed_request_billing": "unknown",
+  "alternate_relay_or_model_used": false,
+  "production_vision_api_changed": false,
+  "manifest_sha256": "11d140cff8c313cb373b1bf93cd9d5377e6ece0304bbec24e1c435ef7b381dca",
+  "final_attempt_log_sha256": "f38dc7cd30a7ae46b093044b261c1ae028ac4a821c1016c1b67547a7cd91da04",
+  "final_preflight_log_sha256": "dca35771a03ee580177d0175d9dfa50d547c39cca26c20459e26cc322c861782",
+  "recovery_adapter_sha256": "23fd096b600d8c03d811f4670a5d0f897fb287ea3c01912d6679eeee25f52601",
+  "offline_recovery_tests_sha256": "a84d434ef8c9b771283fb025cc20e41d921213b1558234b04404ea608b5e6eda"
+}

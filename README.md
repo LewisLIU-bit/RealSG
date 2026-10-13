@@ -101,14 +101,38 @@ complete for the first three; frozen v19 is below ESAM on all three metrics.
 | scene0025_00 | complete | 66.22/37.18/22.07 | 77.73/55.91/33.58 |
 | scene0030_00 | complete | 56.73/47.07/24.05 | 72.14/54.28/32.42 |
 | scene0046_00 | complete | 76.14/63.75/36.31 | 81.69/68.69/46.51 |
-| scene0050_00 | paused (32/117 cached) | — | — |
-| scene0063_00 | paused (0/15 cached) | — | — |
+| scene0050_00 | stopped after final attempt (43/117 cached) | — | — |
+| scene0063_00 | not yet cached (0/15) | — | — |
 
-Further RGB transfer for 0050/0063 is paused because existing image-sharing
-authorization does not clearly include these additional scans. No alternate
-relay/model is used. Existing successful cache frames remain; downstream calls
-reuse each scan's one shared cache. The eight-scan goal remains incomplete, and
-formal default stays v19. See `tools/research/results/partial_scan_comparison.json`.
+The user subsequently authorized remaining RGB transfer through the existing
+relay. One final bounded recovery attempt on 0050_00 saved 43 of 117 frames,
+then stopped at an incomplete response; per the user, 0050_00 will not be
+retried. The 0063_00 cache has not been collected. Successful cache bytes are
+preserved, with failed-request billing unknown. Existing ESAM predictions are
+not rerun. The eight-scan goal remains incomplete and formal default stays
+v19. See `tools/research/results/partial_scan_comparison.json`.
+
+## Frozen transfer on three additional scans (2026-10-13)
+
+The same SAGE-CORE-V research policy was replayed into final point clouds and
+scene graphs on the three scans with complete shared caches, then evaluated
+with the unchanged class-agnostic point-mask protocol. AP25/AP50/mean AP
+(.50–.90), in percent:
+
+| Scan | v19 | SAGE-CORE-V | ESAM |
+| --- | --- | --- | --- |
+| scene0025_00 | 66.22/37.18/22.07 | 74.18/49.49/31.03 | 77.73/55.91/33.58 |
+| scene0030_00 | 56.73/47.07/24.05 | 77.20/54.46/34.11 | 72.14/54.28/32.42 |
+| scene0046_00 | 76.14/63.75/36.31 | 84.74/74.74/45.81 | 81.69/68.69/46.51 |
+
+All three improve on v19. Scene0025_00 remains below ESAM on all three
+metrics; scene0046_00 remains below ESAM on mean AP. This is a 3/5 partial
+transfer check, not an eight-scan or full ScanNet200 result. The kitchen
+ai_001_010 still has no accepted improvement over v19, so the formal default
+is unchanged. The replay made no new vision API calls and used no training;
+the earlier shared-cache collection is accounted for separately. The compact
+[input, code and output receipt](tools/research/results/partial_transfer_3scene.json)
+and [full report](RESEARCH_LOG.html) record the fixed comparison.
 
 At least 15 distinct algorithm attempts precede optional small-head training;
 the conservative ledger currently groups 15 families, counting parameter/replay
