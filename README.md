@@ -134,20 +134,43 @@ the earlier shared-cache collection is accounted for separately. The compact
 [input, code and output receipt](tools/research/results/partial_transfer_3scene.json)
 and [full report](RESEARCH_LOG.html) record the fixed comparison.
 
-### Native-anchor candidate remains under evaluation
+### Rejected anchor candidate and coherent next bundle
 
 Local evaluation/synchronization is now explicitly approved. The completed
 0011 native-anchor/residual replay scored 71.69/49.58/26.96% AP25/AP50/mean,
 below v19's 72.90/71.93/41.61%; the candidate is rejected for promotion.
 Signed original-track references bind the 19 inherited native scores that
 were absent from graph nodes; predictions and AP protocol were unchanged.
-The 010 observed-voxel publisher remains an untested real-scene prototype.
+The 010 observed-voxel route still awaits actual integrated replay and evaluation.
 The user requests a coherent bundle before the next scene evaluation: final
 residual identity admission, native measured extension, ownership, semantic
 inheritance, and independent frozen entity proposals. Original evidence for
 0015/0019 is prepared; the old failed strategy is not being rerun first.
 The formal default remains v19. See report27.13 for the measured failure and
 the boundary between implementation, interface checks, and completed results.
+
+The integrated next policy is isolated in `v20_work/coherent_identity_bundle`:
+final residual identity, repeated frozen entity correspondences, exclusive
+measured ownership, final-mask evidence ranking, semantic/part permissions and
+a canonical publication guard. Independent entity evidence is associated via
+shared measurements in original views; missing detections remain unknown.
+No new whole-scene AP is reported for this bundle yet.
+
+The unmodified CropFormer full-model original-frame path actually failed with
+OOM. An isolated same-resolution chunked postprocessing adapter then completed
+the same frame: exact masks/classes in the actual intermediate check and a
+one-ULP float32 score difference within a declared two-ULP bound. This is a
+numerical compatibility variant, not bitwise official inference or a paper
+reproduction. Allocator peaks exceed dedicated 8 GB VRAM; memory requirements
+remain uncharacterized. Its frozen 399-original-frame cache scope is registered
+for six completed-cache ScanNet scans and 010, with no image API or training.
+The first worker stopped on a numeric guard; other inputs were dispatched
+independently. Complete entity caches are 0011 (60), 0019 (15), and 0025 (49);
+partial/failed sources are retained. The integrated 52-contract WSL suite and
+independent review pass. Actual core-stage control captures reached publication
+input and exposed a metadata enumeration defect; signed recovery is in progress.
+No coherent candidate AP is available yet. Report27.14–27.15 and AGENTS15.21–15.22
+record source signatures, actual failures, completed interfaces and next gates.
 
 The receipt-only six-scan audit also finds that improved AP does not establish
 uniformly better fine geometry: 0025 loses best-IoU >.50 coverage while AP50

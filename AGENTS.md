@@ -1,6 +1,6 @@
 # EviScene 项目协作与实验记录
 
-最后更新：2026-10-12。项目原名 PartAware-SG；Linux仓库路径仍兼容旧名。
+最后更新：2026-10-14。项目原名 PartAware-SG；Linux仓库路径仍兼容旧名。
 这是后续 Codex 的项目入口，记录结构、数据契约、环境、结果、失败和待办。
 每次有效修改/实验后更新，不得将方法计划改写为已实现成果。
 
@@ -886,3 +886,44 @@ AP(.50–.90)；逐场AP25/AP50/均值：0025为74.18/49.49/31.03%，0030为
 0011原生锚点候选AP25/AP50/均值为71.69/49.58/26.96%，相对v19为-1.21/-22.34/-14.65个百分点，拒绝升级。实际结果/图云代码GT哈希在`scene0011_00_independent_evaluation.json`；`scene0011_00_evaluator_score_audit.json`保留调用前后不变检查与逐节点分数来源。GT-free原查询沿袭核验确认三个残余仅保留精修peer约8.38%/5.86%/6.73%，却沿用完整提案分数；诊断索引不得进构建，未知名称不作不存在证据。
 
 用户最新要求“多改一点再测，而不是小打小闹就测”。后续以一套完整修正统一重跑：最终残余独立实体准入、同原生身份实测扩展、唯一点归属、名称/部件继承，以及独立冻结二维实体候选的接入；轻量契约检查用于防代码错误，不每改小阈值跑整场。0015/0019原始证据准备均退出0，`prepare_remaining_scans_receipt.json.complete=true`，没有API/GT/建图AP；不再先跑旧失败方案，等整套新策略完成。新代码分别在`v20_work/final_residual_identity_candidate/`及`v20_work/independent_entity_frontend/`，目前均为隔离实现/集成工作，不写作部署或精度收益。正式v19保持、0050禁止重试、0063授权有效但不阻断本地优化；本候选尚未全三扫描/010验收，不新计完成方法族。
+
+### 15.21 成套实体/所有权/发布集成与真实独立前端
+
+本轮执行用户的成套修改要求，新的隔离工作目录为`v20_work/coherent_identity_bundle/`。旧锚点方案不再先跑0015/0019整场，正式v19及历史SAGE成品不变。已批准的0011独立评价、AGENTS/报告/README/紧凑收据WSL同步及哈希核验已完成，本地提交`575a2f8`保存旧候选退步和分数来源；未推送，既有OP3DSG_NOTICE/GSA脏项未提交。后续不能继续说本地执行待批准。
+
+| 新文件/家族 | 已实现职责与下一集成边界 |
+| --- | --- |
+| `final_residual_identity_candidate` | 原帧证据重新检查精确最终残余；同native只延长已证明身份；未知实测点未归属；不返回评分 |
+| `independent_adjudication.py` | 共享实测点建立跨原帧双向唯一二维实体对应，重复核心/共视分离/原SAM整体冲突一起决策；独立2D互斥ID不能单独证明对象分离 |
+| `final_quality.py` | 按最终掩码的正身份精度、源实体已观测范围召回、分离原帧重复支持重算排序；只有逐点完全未变且图/轨迹分数来源已签署的native可沿用旧分数；不是校准IoU/存在概率 |
+| `final_package_export.py` | 最后仲裁/平滑后的XYZ/掩码/原生身份键/源行、同阶段图轨迹和原帧绑定；原像素去重，不以重复网格采样造图像证据；磁盘标签/像素数组避免010瞬态多GB复制 |
+| `bundle_replay.py` | 实际FINAL_GEOMETRY回调，mesh/observed-voxel同一身份策略；名称/部件须遵循精确最终身份权限；全部实测域含未归属哨兵发布；canonical之后验证真实PLY、节点/轨迹/分数和部件状态 |
+| `cached_bundle_launcher.py` | 复用同一GPT/原mask，从真实fusion到发布；源输入前后不变；声明以最终证明替换旧POST_PUBLICATION scene_review，防止验后再改掩码；禁止自动覆盖失败/完成目标 |
+| `run_coherent_suite.py` | 同一冻结代码策略逐场重放，阶段日志/.exit/完成收据；单场失败记录后继续其他可用场景；完整重放和独立AP分开，不产生合并平均升级结论 |
+| `capture_core_stage.py`及原证据准备入口 | 对缺同阶段快照的域先实际重放冻结核心、签图/轨迹/提案云/独立实测云，再准备原帧锚点；不是新方法族或候选AP |
+
+目前这些文件仍在集成/独立审查，不能说七域完整建图已经完成。独立审查已定位并修复：两个合格视角虽各有独立像素，却只覆盖残余不同半边，低质量重复像素视角错误连接成新身份；现在重复核心只从合格原帧重算，而且同一分离视角对在共享核心上各需16个不同像素。源原生小于发布门槛的实测补回必须在最终证据之前，且只用单独签署的实际observed/cleaned样本，绝不能将regularized/completed云当相机实测点。未知命名不作不存在证明。稳定部件可能被独立模型判成不同实体，后续逐场AP和粒度诊断必须检验此风险。
+
+冻结CropFormer实际官方原分辨率/四crop+全图整模型第一原帧试跑已执行：全部222151746参数严格加载/冻结、CUDA模型前向后在官方`inference_whole_views`约1GB float掩码分配处OOM，退出1，未产有效缓存。原失败收据在`independent_entity_frontend/official_one_frame_pilot/`保留。新的隔离4-query分块后处理保持模型、800/1333缩放、crop数、阈值和公式，未改作者原源码；预声明数值界限为float32 2ULP。32个参考张量案例及实际模型中间4-query核验，掩码/类别/dtype一致，实测分数差1ULP（5.9604644775e-8）；整原帧968×1296缓存通过验证，48.68秒、退出0。它是数值兼容适配，不是位级相同官方推理，也不是场景精度或论文复现。
+
+Torch记录峰值allocated约11.82GiB、reserved约14.90GiB，超过8151MiB专用显存；共享分配机制尚未完整剖析，不能写“只需8GB显存”。这一运行没有API/新训练/AP。`independent_entity_frontend/bulk_cache_service_run/`已隐藏后台启动，Windows PID54660、WSL PID198255；固定399原帧：0011/0015/0019为60/50/15，新0025/0030/0046为49/63/62，010为100。首场帧缓存已实际产出，整七域未完成。`service_status.json`、`service.pid/.exit`、`stage_logs`和每场签名index共同判定当前状态。已有作业不重复启动，不改运行中的冻结源码；仅哈希核验后恢复成功帧，失败/中断禁止盲重试。0050/0063不在本轮离线缓存服务范围，不发送图像。
+
+010旧manifest没有显式RGB-D配准字段，新适配器不按数据集默认True。`verify_rendered_registration.py`在完全不读实例/语义GT的输入审计中，从同source_camera/frame的原RGB渲染、距离深度、相机元数据和米制位姿重现100帧；RGB/深度解码数组与十位小数位姿逐项一致。有效收据`rendered_registration_010_v2.json`读取前签所有原文件并结束复核，manifest不改；早期未全覆盖读取前签名的收据保留历史，不用于新的构建。此项只解决标定来源，不是010重放/AP。
+
+下一执行门槛：完成并审查整套回调及实际加载源码/BOX_FITTING配置、同阶段分数/实测云契约；等待/核验独立原帧实体index，准备七域实际同阶段控制/原证据，统一冻结context/suite来源后真实重跑。完整云/图退出0且最终证明通过，再调用原固定独立评价器；010109GT严格框与104可计GT共同观测点分别保存。0011旧负结果只为单场否决，不新增第16个完成方法族；15方法族数量门槛不触发自动训练。0050永久停止，0063授权有效但不阻断上述工作。每小时原heartbeat已更新这些入口及成套修改规则，时序未变、未创建重复自动任务。
+
+### 15.22 2026-10-14真实运行交接
+
+整套回调、唯一锚点生产器、最终排序、部件归属与发布守卫已实现，独立审查关闭已确认的接口/来源缺陷。生产WSL的52项合成契约测试退出0，其中8项直接执行原帧缓存的mesh/voxel回调及锚点生产器；不是54项，不代表场景精度。原冻结回调SHA `2b9170fc7c276f176643699d0703e78214007bcbec9093d453fd78fc786d14e4`、exporter SHA `501c2f8746341355c0705fb4f5e49f9309275edcc9b6e7c9eb82920f4fe8cf67`，见`bundle_callback_validation_receipt.json`。元数据修复必须另签恢复链，不重写原执行来源；v19及旧候选算法源文件未改。
+
+`part_ownership.py`签署实际`parts/<part_id>.points.npy`，同固定5cm转移范围内每个部件样本均须属于真实父对象。等距近邻若所有权冲突则未知；原provisional不自动提升，mixed/missing/unobserved改provisional并撤销confirmed part_of边，关系目标须等于parent_id。物理文件不删，不新增部件语义。5项WSL行为/坐标/点序测试通过。Windows内置Python无SciPy，全部52项须用现有生产WSL环境，不能混装依赖后虚报原环境通过。
+
+原399帧服务在0015帧000560分数等价守卫失败后退出1，此前14帧成功字节保留。独立五域分发器已实际继续：完整实体cache为0011 60/60、0019 15/15、0025 49/49；0030/0046/010分别保留失败并继续其他域，入口`unaffected_dispatch_run`。这些是输入/运行失败，不能写成候选AP退步。旧worker、模型/缩放/crop/2ULP界限及成功字节不改，不重跑0050，不发API。后续数量由签名frame/index收据读取，不能拿PID当完成。
+
+0015真实原帧的单次明确数值诊断退出0，4-query真实张量已签名保存：全部分数有限，此次chunk4与参考逐位相同；chunk1一个低分差3ULP、绝对1.7462298274e-10。这没有完全重现旧bulk chunk4失败，旧差值/确切原因仍未知，不能改写为已解决。新`fullshape_bool_postprocessing.py`保留全部查询原插值/激活/归约形状，bool/原位运算减分配；16 CPU及16 CUDA参考案例逐位相同。真实整模型试跑与一致来源恢复另留收据，不能把旧成功cache重贴新代码来源。
+
+七域实际核心取证plan SHA `e7bed2797cd2163eaa2c4526f690945bf7884b14d9c6abc33810f37b8dfd49f0`。已实际完成0011/0015/0019融合/部件至pre-publication并保存四份副本，随后在内置sys模块没有源文件的枚举处失败；0025中断。只停止本作业及其子进程，旧plan/代码/日志/.exit归档，禁止同一确定性错误重复七域。通用修复跳过无__file__模块；副本须逐字匹配live图/轨迹/提案云/独立实测云，再封存来源并publish-only，明确恢复未重跑模型。v19旧scene_review对Hypersim含GT独立诊断，仅取证恢复必须弃权并记录，不谎报GT未读；没有新coherent云/图AP。恢复审计及新控制声明待核，部分副本不当完成。
+
+`continue_coherent_cycle.py`/`evaluate_coherent_suite.py`是后续统一锚点→真实完整重放→独立评价入口，见`orchestration_notes.md`；28个临时合成断言与语法检查通过，没有启动实际候选/AP。`coherent_construction_items.json`固定七域几何、已完成ESAM/refined来源，SHA `4d5b78c365d236e4f4955a6eaea6723a7eae15987a2bbd0d28ba3d7fac14bc3e`，不带GT标签、不重新ESAM推理。旧回调对不完整独立cache整源弃权，0015的14帧不能冒称已消费；新驱动对部分输入显式pending_partial_independent_consumer，完成cache域仍可推进，不按场景切策略。
+
+`publish_construction_record.py`只从真实coherent completion创建新的gpt_comparison.json；旧010包装器historical_construction字段承载本次真实来源，不伪造v19历史。109GT框保留原strict=False的>=阈值与.50–.95；104共同观测点保留原>阈值/.50–.90，分别签来源/分数/云/GT。“严格框”旧名称不能被解释成换成>。正式版v19、本候选方法族未完成、训练未启动；下一轮先查实际恢复/缓存/退出状态再继续。

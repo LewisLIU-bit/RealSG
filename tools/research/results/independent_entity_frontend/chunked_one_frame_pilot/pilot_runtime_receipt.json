@@ -1,0 +1,119 @@
+{
+  "complete": true,
+  "pilot_only": true,
+  "original_frame_limit": 1,
+  "manifest": {
+    "path": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0011_00/manifest.json",
+    "sha256": "5959b53975f375d8e42fbae2902e214fcc13e2fb8855f79da03f544c52dac291"
+  },
+  "capture": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_one_frame_pilot/pilot_original_rgb_capture.json",
+    "sha256": "14b4609878b31ff69e72ab864cd1bb194bf59dd3f8245b52373afaa4e8011a10"
+  },
+  "command": [
+    "/home/lewisliu/baselines/cropformer-preflight-env/bin/python",
+    "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/cache_frozen_cropformer.py",
+    "infer",
+    "--capture",
+    "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_one_frame_pilot/pilot_original_rgb_capture.json",
+    "--output",
+    "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_one_frame_pilot/cache",
+    "--device",
+    "cuda",
+    "--postprocess-mode",
+    "chunked_numeric"
+  ],
+  "model_process_exit_status": 0,
+  "elapsed_seconds": 48.67892879599822,
+  "log": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_one_frame_pilot/pilot_model.log",
+    "sha256": "4d2d3abe3432afb04b8621ce1418aa342b822eb0612173438a38f7615e16ecd5"
+  },
+  "new_API_calls": 0,
+  "training": false,
+  "scene_AP_computed": false,
+  "full_scene_replay": false,
+  "new_graph_nodes_published": false,
+  "postprocessing_mode": "chunked_numeric",
+  "cache_validation": {
+    "complete": true,
+    "frames": 1,
+    "model_inference": false,
+    "new_API_calls": 0,
+    "training": false,
+    "scene_AP_computed": false
+  },
+  "cache_index": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_one_frame_pilot/cache/cache_index.json",
+    "sha256": "5c26608540421c004e9e4231acd2ba77be590b45c5e222c80036fea233c9b0ef"
+  },
+  "actual_runtime_record": {
+    "strict_checkpoint_load": true,
+    "all_parameters_frozen": true,
+    "full_model_image_forward": true,
+    "training": false,
+    "new_API_calls": 0,
+    "adapter": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/cache_frozen_cropformer.py",
+      "sha256": "d91be364bceb37920fb4877baa2c31397ca2a93a6e18613c08051abacc63fc42"
+    },
+    "cache_contract": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/entity_cache.py",
+      "sha256": "a611de288c4de4dc21468d8778b398c6a44431587a5d03ec07100b6421703a62"
+    },
+    "parameter_count": 222151746,
+    "effective_config_sha256": "c5073fd91d9434f8701cfaacefbcf92343ac1a488c99f1928341a1024de56495",
+    "configured_short_side": 800,
+    "configured_long_side": 1333,
+    "crop_sample_num_test": 4,
+    "crop_area_ratio": 0.7,
+    "torch": "2.14.0+cu130",
+    "cuda": "13.0",
+    "detectron2": "0.6",
+    "timm": "0.6.13",
+    "pillow": "9.3.0",
+    "precision": "official float32; no AMP",
+    "feature_provenance": "official Instances has no embedding output",
+    "global_gpu_lock": "/home/lewisliu/.cache/partaware-sg/gpu.lock",
+    "official_predictor": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/cropformer_model_source/demo_cropformer/predictor.py",
+      "sha256": "cdc964ef375fd1d1d33eea8d03dc40d198443543fcc7c53192836fe7de271f69"
+    },
+    "postprocessing_mode": "chunked_numeric",
+    "memory_compatibility_adapter": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_postprocessing.py",
+      "sha256": "a57512293b5220e8ce40b6d4c01bba8223482149c298e90ff7055208e1e710c8"
+    },
+    "memory_equivalence_receipt": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_postprocessing_equivalence.json",
+      "sha256": "fec50a4c33d4f20bd39587fabab4ae95428f50f95c69527feb8a28e952ca2a09"
+    },
+    "query_chunk_size": 4,
+    "original_source_mutated": false,
+    "declared_score_maximum_ULP": 2,
+    "declared_score_absolute_cap": 1.1920928955078125e-07,
+    "NOT_bitwise_score_equivalence": true,
+    "actual_intermediate_output_equivalence": {
+      "actual_model_intermediate_subset": true,
+      "query_count": 4,
+      "exact_masks_classes_and_dtype": true,
+      "score_numerical_equivalence": {
+        "passed": true,
+        "bitwise_equal": false,
+        "maximum_absolute_difference": 5.960464477539063e-08,
+        "maximum_ULP_difference": 1.0,
+        "declared_maximum_ULP": 2,
+        "declared_absolute_cap": 1.1920928955078125e-07
+      },
+      "NOT_bitwise_score_equivalence": true,
+      "fields": {
+        "pred_masks": true,
+        "pred_classes": true
+      },
+      "no_scene_AP": true
+    },
+    "peak_cuda_allocated_bytes": 12696105472,
+    "peak_cuda_reserved_bytes": 15994978304
+  },
+  "frame_id": "000000"
+}

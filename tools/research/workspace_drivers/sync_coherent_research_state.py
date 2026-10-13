@@ -53,6 +53,43 @@ def main():
     pairs += [(OLD / name, REPO / "tools/research/workspace_drivers/native_anchor_candidate" / name)
               for name in sources]
     pairs += [(Path(__file__), REPO / "tools/research/workspace_drivers/sync_coherent_research_state.py")]
+    bundle = WORK / "coherent_identity_bundle"
+    bundle_sources = ["bundle_replay.py", "final_package_export.py", "independent_adjudication.py",
+        "final_quality.py", "part_ownership.py", "cached_bundle_launcher.py", "run_coherent_suite.py",
+        "capture_core_stage.py", "prepare_core_capture_plan.py", "run_core_capture_plan.py",
+        "prepare_stage_anchor_evidence.py", "publish_construction_record.py", "continue_coherent_cycle.py",
+        "evaluate_coherent_suite.py", "verify_rendered_registration.py", "run_core_capture_service.sh",
+        "run_render_registration_010.sh", "README.md", "orchestration_notes.md",
+        "test_bundle_replay.py", "test_independent_adjudication.py", "test_final_quality.py",
+        "test_part_ownership.py", "test_prepare_stage_anchor_evidence.py"]
+    for name in bundle_sources:
+        pairs.append((bundle / name, REPO / "tools/research/workspace_drivers/coherent_identity_bundle" / name))
+    for name in ["bundle_callback_validation_receipt.json", "rendered_registration_010_v2.json",
+                 "coherent_construction_items.json"]:
+        pairs.append((bundle / name, REPO / "tools/research/results/coherent_identity_bundle" / name))
+    for name in ["final_residual_identity.py", "cached_original_adapter.py", "test_final_residual_identity.py",
+                 "test_cached_original_adapter.py", "validate_offline.py", "README.md"]:
+        path = WORK / "final_residual_identity_candidate" / name
+        if path.is_file():
+            pairs.append((path, REPO / "tools/research/workspace_drivers/final_residual_identity_candidate" / name))
+    frontend = WORK / "independent_entity_frontend"
+    for name in ["cache_frozen_cropformer.py", "entity_cache.py", "source_entity_evidence.py",
+                 "chunked_postprocessing.py", "fullshape_bool_postprocessing.py", "diagnose_score_guard.py",
+                 "unaffected_dispatch.py", "bulk_cache_service.py", "test_independent_entity_frontend.py",
+                 "test_fullshape_bool_postprocessing.py", "README.md"]:
+        path = frontend / name
+        if path.is_file():
+            pairs.append((path, REPO / "tools/research/workspace_drivers/independent_entity_frontend" / name))
+    for name in ["adapter_validation.json", "readonly_failure_diagnosis.json", "chunked_postprocessing_equivalence.json",
+                 "fullshape_bool_cpu_equivalence.json", "fullshape_bool_cuda_equivalence.json",
+                 "official_one_frame_pilot/failure_analysis.json", "chunked_one_frame_pilot/pilot_runtime_receipt.json",
+                 "bulk_cache_service_run/bulk_service_spec.json", "unaffected_dispatch_run/unaffected_dispatch_spec.json",
+                 "score_guard_diagnosis_prepared/actual_score_diagnosis.json"]:
+        path = frontend / name
+        if path.is_file():
+            pairs.append((path, REPO / "tools/research/results/independent_entity_frontend" / name))
+    pairs += [(ROOT / "scan200_partial_work/report_qa.cjs", REPO / "tools/research/workspace_drivers/scan200_partial_work/report_qa.cjs"),
+              (WORK / "prepare_coherent_construction_catalog.py", REPO / "tools/research/workspace_drivers/prepare_coherent_construction_catalog.py")]
     source_files = {str(src): sha(src) for src, _ in pairs}
     copied = []
     for source, target in pairs:
@@ -77,6 +114,12 @@ def main():
                  next_experiment_workflow="integrate_coherent_bundle_before_full_scene_AP",
                  local_evaluation_and_sync_approved=True,
                  latex_compilation="success", AGENTS_sha256=sha(ROOT / "AGENTS.md"))
+    cycle["coherent_bundle"] = dict(implemented=True, synthetic_WSL_contract_tests=52,
+        independent_source_review_complete=True, actual_candidate_AP_available=False, promoted=False,
+        actual_core_stage_metadata_recovery_pending=True, new_API_calls=0, training=False,
+        completed_independent_entity_caches={"scene0011_00":60, "scene0019_00":15, "scene0025_00":49},
+        partial_independent_consumer_pending=True,
+        construction_catalog_sha256=sha(bundle / "coherent_construction_items.json"))
     ledger_path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n")
     local_pub_path = OLD / "local_publication_receipt.json"
     local_pub = json.loads(local_pub_path.read_text())

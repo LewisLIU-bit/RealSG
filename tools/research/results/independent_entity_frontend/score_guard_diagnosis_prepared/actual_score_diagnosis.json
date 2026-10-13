@@ -1,0 +1,296 @@
+{
+  "complete": true,
+  "diagnostic_only": true,
+  "failed_frame": {
+    "frame_id": "000560",
+    "rgb": {
+      "path": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0015_00/frame-000560.color.jpg",
+      "sha256": "69b9c7ba0dac96b4a0df311098bb1882f68973807c3ab5e1fff445ef2dbd97e0"
+    }
+  },
+  "model_record": {
+    "model_name": "CropFormer HorNet official entity segmentation checkpoint",
+    "source_repository": "https://github.com/qqlu/Entity",
+    "source_commit": "6e7e13ac91ef508088e1b848167c01f19b00b512",
+    "official_archive": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/Entity_source.zip",
+      "sha256": "a0eff03e7dd86e49eda08ec733b30c4d6ff029c1118e504c080893e71a01f812"
+    },
+    "executed_source": {
+      "root": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/cropformer_model_source",
+      "prefixes": [
+        "mask2former",
+        "configs",
+        "demo_cropformer/predictor.py"
+      ],
+      "suffixes": [
+        ".cpp",
+        ".cu",
+        ".cuh",
+        ".h",
+        ".py",
+        ".yaml",
+        ".yml"
+      ],
+      "file_count": 92,
+      "tree_sha256": "6d8e2e7980ed833f204e693a7d98e87371a62dc91127b7ddb31949c68d987c4e"
+    },
+    "executed_source_verified_against_official": true,
+    "compared_official_file_count": 92,
+    "full_checkpoint": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/weights/CropFormer_hornet_3x_03823a.pth",
+      "sha256": "71915b7e9dc63fc662b32c59dff513530a06221c3b22f6de7ff4d6ef82df1128"
+    },
+    "top_config": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/cropformer_model_source/configs/entityv2/entity_segmentation/cropformer_hornet_3x.yaml",
+      "sha256": "bf2bc90b8a890078615d8e4d9e7b156fbbe58e498875fbb23c72b03b8f9e4f17"
+    },
+    "attention_source": {
+      "root": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/compat_cdis_ops",
+      "prefixes": [
+        "."
+      ],
+      "suffixes": [
+        ".cpp",
+        ".cu",
+        ".cuh",
+        ".h",
+        ".py",
+        ".yaml",
+        ".yml"
+      ],
+      "file_count": 13,
+      "tree_sha256": "330d3e023ac21c51f9615b8cf1d4d0de3ed118befa61739779b60dba5b19e608"
+    },
+    "attention_binary": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/compat_cdis_ops/MultiScaleDeformableAttention.cpython-310-x86_64-linux-gnu.so",
+      "sha256": "531a01887cced3ebfc453325fc4bda0c93751d7089bb169acce698a2bce5fa6a"
+    },
+    "attention_compatibility_patch": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/msda_torch_api.patch",
+      "sha256": "51d9380fabf5d6b969f818b4e514c52e52c5dade693cdd849fca892959528753"
+    },
+    "compatibility_is_two_Tensor_type_API_changes": true,
+    "detectron_source": {
+      "root": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/source/detectron2-d1e04565d3bec8719335b88be9e9b961bf3ec464",
+      "prefixes": [
+        "detectron2"
+      ],
+      "suffixes": [
+        ".py",
+        ".so"
+      ],
+      "file_count": 142,
+      "tree_sha256": "56dcd0ae3e801b29b4a55f1eda6bee8eafe44df382cb515ca2becc1ffec3c1d7"
+    },
+    "detectron_commit": "d1e04565d3bec8719335b88be9e9b961bf3ec464",
+    "evidence_receipts": {
+      "strict_model_load.json": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/strict_model_load.json",
+        "sha256": "62ad0b19a0b1318352dcadd3f59a9a630bbdfe70bcce9e136617f66b604eae1d"
+      },
+      "checkpoint_retrieval.json": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/checkpoint_retrieval.json",
+        "sha256": "9e792ea8328cad014583b5ff0292aebc7366f8c0cf9c61e7bb47926db6d0cb0a"
+      },
+      "compat_extension_build_receipt.json": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/compat_extension_build_receipt.json",
+        "sha256": "a145087e526419ab7956e3a607f092838d552e98344d538d688024c50af16312"
+      },
+      "cuda_compatibility_test.json": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/cuda_compatibility_test.json",
+        "sha256": "166d1a1d75cb968d0ba7aaafdbbdbe3cadace5aa6907364aa1bf0991df8f5bb4"
+      },
+      "detectron_installation.json": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cropformer_preflight/detectron_installation.json",
+        "sha256": "43b341c359b418d7d02ec53b7c3c7a9aa6ebaedab2ccadbbc2d9a6bdac493d78"
+      }
+    },
+    "learned_instance_classes": 1,
+    "class_agnostic_instance_output": true,
+    "original_preprocessing_and_postprocessing": false,
+    "new_training": false,
+    "features_exported": false,
+    "model_import_or_forward_executed_for_this_record": false,
+    "model_signature": "c362b95b1b622d286f7323434c32c162b465a9b1a9a83f92bb26870474325a0b",
+    "output_memory_adapter": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_postprocessing.py",
+      "sha256": "a57512293b5220e8ce40b6d4c01bba8223482149c298e90ff7055208e1e710c8"
+    },
+    "output_memory_adapter_equivalence": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/chunked_postprocessing_equivalence.json",
+      "sha256": "fec50a4c33d4f20bd39587fabab4ae95428f50f95c69527feb8a28e952ca2a09"
+    },
+    "original_preprocessing": true,
+    "official_postprocessing_algebra_preserved": true
+  },
+  "tensor_finite_counts": {
+    "pred_cls": {
+      "shape": [
+        4,
+        2
+      ],
+      "dtype": "torch.float32",
+      "finite": 8,
+      "elements": 8,
+      "minimum": -2.9701972007751465,
+      "maximum": 3.7477686405181885
+    },
+    "pred_masks": {
+      "shape": [
+        4,
+        5,
+        800,
+        1088
+      ],
+      "dtype": "torch.float32",
+      "finite": 17408000,
+      "elements": 17408000,
+      "minimum": -324.97015380859375,
+      "maximum": 18.172929763793945
+    },
+    "pred_cls_2d": {
+      "shape": [
+        5,
+        4,
+        2
+      ],
+      "dtype": "torch.float32",
+      "finite": 40,
+      "elements": 40,
+      "minimum": -3.630612850189209,
+      "maximum": 4.370789527893066
+    },
+    "pred_masks_2d": {
+      "shape": [
+        5,
+        4,
+        800,
+        1088
+      ],
+      "dtype": "torch.float32",
+      "finite": 17408000,
+      "elements": 17408000,
+      "minimum": -250.12847900390625,
+      "maximum": 20.274921417236328
+    }
+  },
+  "comparisons": {
+    "1": {
+      "score_check": {
+        "passed": false,
+        "bitwise_equal": false,
+        "maximum_absolute_difference": 1.7462298274040222e-10,
+        "maximum_ULP_difference": 3.0,
+        "declared_maximum_ULP": 2,
+        "declared_absolute_cap": 1.1920928955078125e-07
+      },
+      "reference_scores": [
+        0.522847592830658,
+        0.0017514138016849756,
+        0.0013280102284625173,
+        0.0008006151765584946
+      ],
+      "candidate_scores": [
+        0.522847592830658,
+        0.0017514138016849756,
+        0.0013280102284625173,
+        0.0008006153511814773
+      ],
+      "reference_score_bits": [
+        1057347927,
+        988123058,
+        984486049,
+        978444384
+      ],
+      "candidate_score_bits": [
+        1057347927,
+        988123058,
+        984486049,
+        978444387
+      ],
+      "absolute_differences": [
+        0.0,
+        0.0,
+        0.0,
+        1.7462298274040222e-10
+      ],
+      "ULP_differences": [
+        0.0,
+        0.0,
+        0.0,
+        3.0
+      ],
+      "dtype_reference": "torch.float32",
+      "dtype_candidate": "torch.float32",
+      "reference_finite": 4,
+      "candidate_finite": 4,
+      "pred_masks_exact": true,
+      "pred_classes_exact": true
+    },
+    "4": {
+      "score_check": {
+        "passed": true,
+        "bitwise_equal": true,
+        "maximum_absolute_difference": 0.0,
+        "maximum_ULP_difference": 0.0,
+        "declared_maximum_ULP": 2,
+        "declared_absolute_cap": 1.1920928955078125e-07
+      },
+      "reference_scores": [
+        0.522847592830658,
+        0.0017514138016849756,
+        0.0013280102284625173,
+        0.0008006151765584946
+      ],
+      "candidate_scores": [
+        0.522847592830658,
+        0.0017514138016849756,
+        0.0013280102284625173,
+        0.0008006151765584946
+      ],
+      "reference_score_bits": [
+        1057347927,
+        988123058,
+        984486049,
+        978444384
+      ],
+      "candidate_score_bits": [
+        1057347927,
+        988123058,
+        984486049,
+        978444384
+      ],
+      "absolute_differences": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ULP_differences": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dtype_reference": "torch.float32",
+      "dtype_candidate": "torch.float32",
+      "reference_finite": 4,
+      "candidate_finite": 4,
+      "pred_masks_exact": true,
+      "pred_classes_exact": true
+    }
+  },
+  "actual_intermediates": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/score_guard_diagnosis_prepared/actual_four_query_intermediates.pt",
+    "sha256": "b9914534bbfa2a791bdaf1f639e08d12f553d8a1a455fe5d0e1d3e84d3845ec1"
+  },
+  "no_score_bound_change": true,
+  "no_resolution_crop_weight_change": true,
+  "all_parameters_frozen": true,
+  "actual_model_intermediates": true,
+  "entity_cache_created": false,
+  "new_API_calls": 0,
+  "training": false,
+  "scene_AP_computed": false
+}

@@ -1,0 +1,136 @@
+{
+  "schema": "eviscene.unaffected_frozen_entity_dispatch.v1",
+  "source_spec": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/bulk_service_spec.json",
+    "sha256": "de33393b7f62801b197240dce6924ddbac5cb88b32f03235f1f6a10e0a48b4aa"
+  },
+  "dispatcher": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/unaffected_dispatch.py",
+    "sha256": "58063525fdc8f3634f7d1919cc23b832caed1a8b5536b18b62b5e8dc2b652f0e"
+  },
+  "pending_entries": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0019_00",
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0019_00/manifest.json",
+      "manifest_sha256": "0be3768df15263bde3b58fa255b68147f12f923c300b647f40b5437a8c60a2d7",
+      "frozen_input_receipt": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/scene0019_00_input.json",
+        "sha256": "86809e5d8e6fcd680cfe4bd0cf00f771b02d67a58bf77242aee44fc5f0857785"
+      },
+      "capture": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/captures/scannet_scene0019_00.json",
+        "sha256": "38bd3a9c9025c2fec0f3ea9888e3ab513faf6659b3abac91695e402b2f697fa5"
+      },
+      "original_frames": 15,
+      "cache_directory": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0019_00",
+      "cache_index_path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0019_00/cache_index.json"
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0025_00",
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0025_00/manifest.json",
+      "manifest_sha256": "b0cc61db7f280527cb3c3b181ff8ec99c5c6ae48af42a28e3acf27be55e3587b",
+      "frozen_input_receipt": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_partial_work/scene0025_00_input.json",
+        "sha256": "22cd3e3ff93203d806f31295edf77d96f5fb492c17467dd6c5c5a208ca0f2f40"
+      },
+      "capture": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/captures/scannet_scene0025_00.json",
+        "sha256": "dacf976975e0cb00ee618a2ef37c01c4cb6677548ba3eaa9dd84ffeffc96404f"
+      },
+      "original_frames": 49,
+      "cache_directory": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0025_00",
+      "cache_index_path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0025_00/cache_index.json"
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0030_00",
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0030_00/manifest.json",
+      "manifest_sha256": "84002d7a75dd63e986d19a94d76c5214f95358717855c489399acb20c738ecd3",
+      "frozen_input_receipt": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_partial_work/scene0030_00_input.json",
+        "sha256": "2642e40d39d24a9dc52e8b70eb6ac1dc350b7b58eb07c611977214963a36fad5"
+      },
+      "capture": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/captures/scannet_scene0030_00.json",
+        "sha256": "4de3b520e7fa5c81dd47d3e2eb592a92bfdd861101af825cc7280769cdb87698"
+      },
+      "original_frames": 63,
+      "cache_directory": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0030_00",
+      "cache_index_path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0030_00/cache_index.json"
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0046_00",
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/scannet/scene0046_00/manifest.json",
+      "manifest_sha256": "a1b964b9e9afd6c745c96c524b1d3dab257e4ed98bbc251ff76400e2f5198601",
+      "frozen_input_receipt": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_partial_work/scene0046_00_input.json",
+        "sha256": "0b1dd333cd9c6dc9febb1c34abc03640a062ce6d598a2b1a36afe233fd97ebc3"
+      },
+      "capture": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/captures/scannet_scene0046_00.json",
+        "sha256": "541703c66f194cbc4da247ccca2ec376931e06af982a6a0fc70edf9ad3e1964e"
+      },
+      "original_frames": 62,
+      "cache_directory": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0046_00",
+      "cache_index_path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0046_00/cache_index.json"
+    },
+    {
+      "dataset": "hypersim",
+      "scene": "ai_001_010",
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/hypersim/ai_001_010_v3/manifest.json",
+      "manifest_sha256": "475f536ff40ac56a34e85f80d0d27269cc141905c3831609bc4a06a0250f1453",
+      "frozen_input_receipt": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/four_domain_confirmation_registration.json",
+        "sha256": "41e6ca69c68ddabb133eb2fa1db29f4813559b95e24cbde8004b6626ccd2c8e4"
+      },
+      "capture": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/captures/hypersim_ai_001_010.json",
+        "sha256": "f3f0f3766a523d9d2344c2935b8f8371a110e29237255d0c59ad6b6bd79603b1"
+      },
+      "original_frames": 100,
+      "cache_directory": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/hypersim/ai_001_010",
+      "cache_index_path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/hypersim/ai_001_010/cache_index.json"
+    }
+  ],
+  "retained_entries": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0011_00",
+      "state": "validated_complete_retained",
+      "cache_index": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0011_00/cache_index.json",
+        "sha256": "9d9e3d890e2ba6103d80341e9b7aa8c3fdfef4ff465adece8c40e30af4995817"
+      },
+      "validation": {
+        "complete": true,
+        "frames": 60,
+        "model_inference": false,
+        "new_API_calls": 0,
+        "training": false,
+        "scene_AP_computed": false
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0015_00",
+      "state": "failed_scene_retained_no_retry",
+      "failure": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service_run/cache/scannet/scene0015_00/failure.json",
+        "sha256": "b96a17a2c6caaf9d86d8662b2a307b3c34444844f5229a6d3a305f093a28ed9b"
+      },
+      "signed_success_frames": 14
+    }
+  ],
+  "unchanged_worker": true,
+  "unchanged_score_bound": true,
+  "unchanged_resolution_crop_weights": true,
+  "automatic_failed_scene_retry": false,
+  "new_API_calls": 0,
+  "training": false,
+  "scene_AP_computed": false,
+  "prepared_at_utc": "2026-10-13T16:01:19.585086+00:00",
+  "signature": "5e44f218379894c7bec43ecb122923ab855b485565e118e65be87b3e53361ea1"
+}
