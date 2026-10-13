@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="source-sha256" content="c31bfb40c0bbd9970b4a0af94ab7be11b3b99ba13ca0addb3d2047f2fded3f63">
+<meta name="source-sha256" content="30d59a4360941649787b4f6115aaadc2d65222818432c0e8238c4067611dd705">
 <meta name="report-version" content="v19">
 <meta name="report-updated" content="2026-10-14">
 <meta name="math-display-count" content="88">
@@ -329,6 +329,7 @@ footer { border-top:1px solid var(--line); margin-top:40px; padding-top:18px; co
 <a class="toc-depth-3" href="#section-27-14">27.14 成套身份、独立前端与不可变发布</a>
 <a class="toc-depth-3" href="#section-27-15">27.15 成套修改冻结与真实运行边界</a>
 <a class="toc-depth-3" href="#section-27-16">27.16 统一v2来源接入、实际读入核验与持续执行队列</a>
+<a class="toc-depth-3" href="#section-27-17">27.17 发布阶段声明失败的取证与统一恢复</a>
 <a class="toc-depth-2" href="#section-28">28. 保留数据、日志与直接可视化命令</a>
 <a class="toc-depth-2" href="#section-29">29. 数学、组件与论文对应</a>
 <a class="toc-depth-3" href="#section-29-1">29.1 参考文献</a></nav>
@@ -8745,6 +8746,14 @@ GRAPH  部件、关系与发布
 <p>旧0025中断副本已经清理141769655字节，保留逐文件哈希/大小、阶段日志及源缓存哈希的紧凑收据。删除前核实解析绝对路径位于指定失败控制根、没有活进程引用、没有可恢复阶段或完成收据；删除后复核原v19观测缓存不变。三份恢复控制、正式v19和历史成品均保留，新的四域控制目标尚未构建。这项清理不是新实验或收益。</p>
 <p>第一轮CLI准备把等待v2 index的异常类因<code>__main__</code>与命名模块的重复导入记成<code>context_guard_failure/PendingIndependentInterface</code>；原始状态和退出1保留，含义是输入待办，没有失败的完整候选或可填AP。持续队列通过正常命名导入调用同一个公开<code>continue_coherent_cycle.main</code>，共享该异常类型；没有运行时替换函数，没有修改已冻结源。这一入口修正避免把待办写成算法失败。</p>
 <p>记录时已由签署index验证的v2完整来源为：scene0011_00: 60 original frames, scene0015_00: 50 original frames, scene0019_00: 15 original frames；其余来源继续由原服务顺序执行。实时成功帧数以实际frame/index收据为准，状态中的初始missing数量不代表当前剩余。缓存、锚点和接口探针都不计完整云图/AP。正式默认仍v19，15方法族计数不增加、训练未启动；0050永久停止，0063没有共享识图缓存/地图/AP。010仍分别保留109GT历史严格框（<code>strict=False</code>、&gt;=、平均.50–.95）与104可计GT共同观测点（&gt;、平均.50–.90），都要相对冻结v19验证。全部目标尚未完成。</p>
+<h3 id="section-27-17">27.17 发布阶段声明失败的取证与统一恢复</h3>
+<p>七域fullshape v2的399个原帧输入已全部完成，各场index验证及退出均为0：0011/0015/0019为60/50/15帧，0025/0030/0046为49/63/62帧，010为100帧。原v1字节及失败不变，v2没有混合或改贴来源，也没有新API或训练。随后四个缺失的真实核心控制均完成并退出0，010也已取得同阶段实际图、轨迹、原生云、独立实测云和完整来源收据。这些是构建输入成果，尚不是新候选AP。</p>
+<p>原<code>coherent_identity_bundle_v2</code>的实际候选重放在0011/0015/0019/0025被同一个配置守卫拒绝。声明生成器把<code>configure_profile</code>之后的初始<code>plane_boxes</code>（SHA <code>6254a437…</code>）当作最终发布组件；v19的<code>face_boxes.construct</code>在后续FINAL_GEOMETRY内会把注册切换为<code>face_boxes</code>（SHA <code>853dab397…</code>）。因此原守卫正确阻止了声明与实际状态不一致，四场均退出1、没有候选完成证明和AP。0030刚开始时已只停止本队列及其三个核实进程，0046/010没有继续撞同一错误。旧声明、代码、日志和退出全部封存；中断没有伪造成正常退出。</p>
+<p>此次错误来自阶段声明，而不是可报告的算法精度退步。修复不关闭守卫、不把实际face组件强换回plane、不针对场景换策略。新<code>publication_configuration</code>从实际配置的有序组件源码中解析直接自模块安装，显式绑定初始到发布的转换；未知动态安装拒绝。在昂贵建图之前执行这一预检，发布回调与最终审计仍核实实际组件路径及组件SHA。阶段绑定和实际源复用检查已有67项通过，完整原源码闭包加入后70项契约通过；这些数量不作为新算法尝试或准确率。</p>
+<p>四个失败前缀的原生节点/部件状态、轨迹和云哈希均与签署的实际核心快照一致。七个控制都已经真正执行上游融合、部件及原几何，因此新队列统一复用这些实际阶段，运行候选最终身份/唯一归属/精确排序/部件权限、真实PLY和图发布及canonical审计。不会再重复上游模型。每个新完成收据必须明确承载原实际控制、独立实测云、部件样本、共享缓存及新回调/发布来源；只有新回调和云图证明全部通过，才标为完整建图。已有历史v19图绝不能代替阶段快照；仅复制快照或筛mask不能写AP。</p>
+<p>010另有一个来源声明边界：<code>verified_cuboids</code>晚加载<code>image_shape</code>，原初始模块清单没有单列它，因此准备守卫先拒绝。该文件实际字节为<code>fbd3e291…</code>，已包含在原固定构建指纹<code>250368fb…</code>的全部pipeline源码枚举中。新的独立审计对88个原文件逐项签名，复算枚举聚合值并和未修改的权威<code>construction_fingerprint</code>核对；仅允许这个既有完整指纹内的精确源成员，不跳过文件、不给010开例外。遗漏或加入外国文件的闭包测试拒绝。第一次独立审计进程缺正常本地导入路径，在产生声明前退出；补齐生产脚本路径后，鲜进程已核验88文件及七个实际快照，没有模型调用。原010控制和旧声明不改。</p>
+<p>六个已经由唯一<code>prepare_stage_anchor_evidence</code>实际生成的锚点输出已按原CLI/生产器/快照/输入逐字节验证后直接复用，010由同一生产器补齐。七域现在统一绑定完整v2 index（399帧），缺失原帧为0。当前正式恢复源是<code>v20_work/coherent_identity_bundle_closed</code>：seed <code>9bb329cd1070879a819b7c5a6d653616be7ca3cacec8bd22a5c0aa5834d3b578</code>，固定评价seed <code>b6706ad8ee199ceeb93860e1c06aa057b688f97173f262c030171040ec9adddb</code>，队列spec <code>9521a9dd53c0872a8be33ef7d6965a35dd2f8347dfe6cc7db19138bbb28291e0</code>。实际队列PID 332886已处于<code>uniform_full_replay</code>，先前准备锁已释放；0011实际新云图与来源、唯一归属、分数、部件和点序证明已通过，退出0；它包含56个发布对象与257441个实测域点，尚未计算独立AP。其余六域继续同一策略，不凭首场完成宣布收益。每场仍用同一策略，失败域不得填成绩，已有作业不重复启动。</p>
+<p>正式默认仍v19，15个完成方法族不增加，新增训练/识图API为0。源码与配置修复不是收益；当前没有新候选AP。后续仍按各扫描AP25/AP50/平均AP逐场与ESAM对照；010保留109GT历史框的&gt;=和平均.50–.95、104可计GT共同观测点的&gt;和平均.50–.90，分别与v19比较。0050永久停止、0063没有共享识图缓存/地图/AP，不把七个可用域冒称八扫描全部验收。新云图成绩出来后继续分析退步并成套修改。</p>
 <h2 id="section-28">28. 保留数据、日志与直接可视化命令</h2>
 <p>数据只保留ScanNet/Hypersim及scene0802。每个PartAware版本归并到一个partaware_vN目录，v12保留既有参照，v13、v14、v15、v16、v17、v18和v19各只保留一套包含两个场景的最终成品；原始RAM、GPT原始和Qwen→DINO对照分别保留。scene0802的矫正输入、基础/改进流程结果及fuse点云保留，443份矫正位姿与输入逐文件一致。3RScan/KITTI、中途试验和无用调试日志按用户要求删除，没有备份。</p>
 <p>最新命令显示正式完成点云；RSI下层曲面是已标记的形状假设。改成instance_cloud_cleaned.ply可只查看真实观测，配合topology_map_observed.json查看实测框。</p>

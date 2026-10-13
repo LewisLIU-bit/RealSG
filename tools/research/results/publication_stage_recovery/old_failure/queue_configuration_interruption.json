@@ -1,0 +1,13 @@
+{
+  "complete": true,
+  "queue_and_descendants_stopped": [
+    257843,
+    305839,
+    317264
+  ],
+  "surviving_active_processes": [],
+  "reason": "Repeated deterministic publication-stage box fitter declaration mismatch",
+  "normal_service_exit_fabricated": false,
+  "other_jobs_stopped": false,
+  "no_candidate_AP": true
+}

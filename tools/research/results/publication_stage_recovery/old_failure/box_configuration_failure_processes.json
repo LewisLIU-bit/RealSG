@@ -1,0 +1,20 @@
+{
+  "verified_queue_paused": true,
+  "reason": "Repeated deterministic active box fitting declaration guard",
+  "processes": [
+    {
+      "pid": 257843,
+      "command": "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/run_coherent_v2_cycle.py run --spec /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/queued_cycle/service_spec.json "
+    },
+    {
+      "pid": 305839,
+      "command": "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/run_coherent_v2_cycle.py continuation-worker --seed /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/continuation_seed.json --seed-sha256 f26a8c31c8309bf1120ccf8feb73c3f0241fd9409d286f06fcd6770392a463bb --phase replay "
+    },
+    {
+      "pid": 317264,
+      "command": "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cached_bundle_launcher.py --spec /mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/continuation/contexts/scannet__scene0030_00.json --spec-sha256 c844eff1fa2ff3305a99650a427423f6765bb711920c0a6c6b05c04696e53d6d "
+    }
+  ],
+  "other_jobs_stopped": false,
+  "AP_computed": false
+}

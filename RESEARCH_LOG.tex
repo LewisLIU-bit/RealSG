@@ -5999,6 +5999,37 @@ SAGE相对v19在五个扫描增加了最佳IoU > 0.50的GT数量，但几何收�
 
 
 
+\subsection*{27.17 发布阶段声明失败的取证与统一恢复}
+\addcontentsline{toc}{subsection}{27.17 发布阶段声明失败的取证与统一恢复}
+
+七域fullshape v2的399个原帧输入已全部完成，各场index验证及退出均为0：0011/0015/0019为60/50/15帧，0025/0030/0046为49/63/62帧，010为100帧。原v1字节及失败不变，v2没有混合或改贴来源，也没有新API或训练。随后四个缺失的真实核心控制均完成并退出0，010也已取得同阶段实际图、轨迹、原生云、独立实测云和完整来源收据。这些是构建输入成果，尚不是新候选AP。
+
+
+
+原\texttt{coherent\_\allowbreak{}identity\_\allowbreak{}bundle\_\allowbreak{}v2}的实际候选重放在0011/0015/0019/0025被同一个配置守卫拒绝。声明生成器把\texttt{configure\_\allowbreak{}profile}之后的初始\texttt{plane\_\allowbreak{}boxes}（SHA \texttt{6254a437…}）当作最终发布组件；v19的\texttt{face\_\allowbreak{}boxes.\allowbreak{}construct}在后续FINAL\_GEOMETRY内会把注册切换为\texttt{face\_\allowbreak{}boxes}（SHA \texttt{853dab397…}）。因此原守卫正确阻止了声明与实际状态不一致，四场均退出1、没有候选完成证明和AP。0030刚开始时已只停止本队列及其三个核实进程，0046/010没有继续撞同一错误。旧声明、代码、日志和退出全部封存；中断没有伪造成正常退出。
+
+
+
+此次错误来自阶段声明，而不是可报告的算法精度退步。修复不关闭守卫、不把实际face组件强换回plane、不针对场景换策略。新\texttt{publication\_\allowbreak{}configuration}从实际配置的有序组件源码中解析直接自模块安装，显式绑定初始到发布的转换；未知动态安装拒绝。在昂贵建图之前执行这一预检，发布回调与最终审计仍核实实际组件路径及组件SHA。阶段绑定和实际源复用检查已有67项通过，完整原源码闭包加入后70项契约通过；这些数量不作为新算法尝试或准确率。
+
+
+
+四个失败前缀的原生节点/部件状态、轨迹和云哈希均与签署的实际核心快照一致。七个控制都已经真正执行上游融合、部件及原几何，因此新队列统一复用这些实际阶段，运行候选最终身份/唯一归属/精确排序/部件权限、真实PLY和图发布及canonical审计。不会再重复上游模型。每个新完成收据必须明确承载原实际控制、独立实测云、部件样本、共享缓存及新回调/发布来源；只有新回调和云图证明全部通过，才标为完整建图。已有历史v19图绝不能代替阶段快照；仅复制快照或筛mask不能写AP。
+
+
+
+010另有一个来源声明边界：\texttt{verified\_\allowbreak{}cuboids}晚加载\texttt{image\_\allowbreak{}shape}，原初始模块清单没有单列它，因此准备守卫先拒绝。该文件实际字节为\texttt{fbd3e291…}，已包含在原固定构建指纹\texttt{250368fb…}的全部pipeline源码枚举中。新的独立审计对88个原文件逐项签名，复算枚举聚合值并和未修改的权威\texttt{construction\_\allowbreak{}fingerprint}核对；仅允许这个既有完整指纹内的精确源成员，不跳过文件、不给010开例外。遗漏或加入外国文件的闭包测试拒绝。第一次独立审计进程缺正常本地导入路径，在产生声明前退出；补齐生产脚本路径后，鲜进程已核验88文件及七个实际快照，没有模型调用。原010控制和旧声明不改。
+
+
+
+六个已经由唯一\texttt{prepare\_\allowbreak{}stage\_\allowbreak{}anchor\_\allowbreak{}evidence}实际生成的锚点输出已按原CLI/生产器/快照/输入逐字节验证后直接复用，010由同一生产器补齐。七域现在统一绑定完整v2 index（399帧），缺失原帧为0。当前正式恢复源是\texttt{v20\_\allowbreak{}work/\allowbreak{}coherent\_\allowbreak{}identity\_\allowbreak{}bundle\_\allowbreak{}closed}：seed \texttt{9bb329cd1070879a819b7c5a6d653616be7ca3cacec8bd22a5c0aa5834d3b578}，固定评价seed \texttt{b6706ad8ee199ceeb93860e1c06aa057b688f97173f262c030171040ec9adddb}，队列spec \texttt{9521a9dd53c0872a8be33ef7d6965a35dd2f8347dfe6cc7db19138bbb28291e0}。实际队列PID 332886已处于\texttt{uniform\_\allowbreak{}full\_\allowbreak{}replay}，先前准备锁已释放；0011实际新云图与来源、唯一归属、分数、部件和点序证明已通过，退出0；它包含56个发布对象与257441个实测域点，尚未计算独立AP。其余六域继续同一策略，不凭首场完成宣布收益。每场仍用同一策略，失败域不得填成绩，已有作业不重复启动。
+
+
+
+正式默认仍v19，15个完成方法族不增加，新增训练/识图API为0。源码与配置修复不是收益；当前没有新候选AP。后续仍按各扫描AP25/AP50/平均AP逐场与ESAM对照；010保留109GT历史框的>=和平均.50–.95、104可计GT共同观测点的>和平均.50–.90，分别与v19比较。0050永久停止、0063没有共享识图缓存/地图/AP，不把七个可用域冒称八扫描全部验收。新云图成绩出来后继续分析退步并成套修改。
+
+
+
 \section*{28. 保留数据、日志与直接可视化命令}
 \addcontentsline{toc}{section}{28. 保留数据、日志与直接可视化命令}
 
