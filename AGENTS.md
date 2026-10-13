@@ -927,3 +927,7 @@ Torch记录峰值allocated约11.82GiB、reserved约14.90GiB，超过8151MiB专�
 `continue_coherent_cycle.py`/`evaluate_coherent_suite.py`是后续统一锚点→真实完整重放→独立评价入口，见`orchestration_notes.md`；28个临时合成断言与语法检查通过，没有启动实际候选/AP。`coherent_construction_items.json`固定七域几何、已完成ESAM/refined来源，SHA `4d5b78c365d236e4f4955a6eaea6723a7eae15987a2bbd0d28ba3d7fac14bc3e`，不带GT标签、不重新ESAM推理。旧回调对不完整独立cache整源弃权，0015的14帧不能冒称已消费；新驱动对部分输入显式pending_partial_independent_consumer，完成cache域仍可推进，不按场景切策略。
 
 `publish_construction_record.py`只从真实coherent completion创建新的gpt_comparison.json；旧010包装器historical_construction字段承载本次真实来源，不伪造v19历史。109GT框保留原strict=False的>=阈值与.50–.95；104共同观测点保留原>阈值/.50–.90，分别签来源/分数/云/GT。“严格框”旧名称不能被解释成换成>。正式版v19、本候选方法族未完成、训练未启动；下一轮先查实际恢复/缓存/退出状态再继续。
+
+2026-10-14本次交接追加：0011/0015/0019三份实际控制阶段的元数据封存与publish-only均退出0，独立复核云和轨迹仍等于原pre-stage字节；未重跑融合/模型、未运行GT/AP。57项当前WSL契约检查通过，0025中断部分仍待处理。有效来源索引`coherent_identity_bundle/recovered_core_capture_sources.json` SHA `1d65181eaade18fd099d05db8b9f329cae4d3db219e0e8b189fb2817024dd2bc`，新bundle SHA `b4f728ac00a356c1101110f037ac994c49918ac099fe897e2024303c44b5981a`，恢复driver SHA `81464fdf1697734b7130f39b8973296c3a105d8d3505da5b1706f9d25ea6bbd7`。旧plan/job不改，新控制注册要明确链接恢复completion的原context hash和新元数据执行链；不得以新spec hash不等而重复已完成模型。
+
+fullshape v2在0015原000560帧的真实整模型试跑已退出0，61.08秒，同RGB/权重/缩放/crop/float32；实际4-query参考掩码/分数/类别/dtype零误差，200行原968×1296输出契约及有限分数验证通过，未与200行官方整体作逐位对照。v2只生成独立来源缓存，旧v1完整/部分/失败保持原字节；新统一七域399原帧缓存与读取接口要另冻结后运行，不能混合/改贴v1来源。新实际峰值allocated约14.24GiB、reserved约20.01GiB，不能说8GB专用显存足够。没有新候选AP/训练/API。源码/详细报告的选择性本地提交`b6ec6b3`未推送，无关OP3DSG/GSA脏项保留。

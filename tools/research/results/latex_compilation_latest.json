@@ -3,10 +3,10 @@
   "kind": "success",
   "message": "Current 2026-10-14 report compiled successfully using the built-in editor compiler.",
   "path": "C:\\Users\\22174\\Documents\\Codex\\2026-10-03\\nin\\outputs\\RESEARCH_LOG.tex",
-  "source_report_sha256": "0ffd61934a5b5d7381450598e0e9abd157ead46ad6d8fba9e1de5cad0f27b122",
+  "source_report_sha256": "123b99baf4fd149ce6631a7e8e02ab171c0bcd18e1dd8eb6762c6684ddd7ab78",
   "editor_preserved": true,
   "alternate_document_created": false,
   "earlier_failure": "Previous attempts returned sandbox timeout; current built-in compiler succeeded.",
-  "tex_sha256": "ef1790741bab5f8162127d77251b9bb058d72c2ea97bb0be59e8ca5ed4355a77",
-  "compiled_at_local": "2026-10-14T01:13:30.0060821+08:00"
+  "tex_sha256": "81412ec549f56374c32d65ab849b4724092d35d5028a41940179eeddfd8606fd",
+  "compiled_at_local": "2026-10-14T01:28:33.7239085+08:00"
 }

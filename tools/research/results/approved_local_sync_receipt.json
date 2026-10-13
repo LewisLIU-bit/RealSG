@@ -1,7 +1,7 @@
 {
   "complete": true,
   "operation": "approved_local_report_and_compact_receipt_sync",
-  "source_report_sha256": "0ffd61934a5b5d7381450598e0e9abd157ead46ad6d8fba9e1de5cad0f27b122",
+  "source_report_sha256": "123b99baf4fd149ce6631a7e8e02ab171c0bcd18e1dd8eb6762c6684ddd7ab78",
   "formal_default": "v19",
   "candidate_promoted": false,
   "scene0011_independent_evaluation": "complete_rejected",
@@ -13,37 +13,37 @@
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_REPORT.md",
       "target": "/home/lewisliu/PartAware-SG/docs/RESEARCH_REPORT.md",
-      "sha256": "0ffd61934a5b5d7381450598e0e9abd157ead46ad6d8fba9e1de5cad0f27b122"
+      "sha256": "123b99baf4fd149ce6631a7e8e02ab171c0bcd18e1dd8eb6762c6684ddd7ab78"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.html",
       "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.html",
-      "sha256": "6cd1f6e472cd57a634244f83de8823e5067e31db0d797d2b624fb5ebd09654da"
+      "sha256": "53d495cacf57c9991a506e657005ad508bf17201b1a4a4d18582f33ebe63a759"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.tex",
       "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.tex",
-      "sha256": "ef1790741bab5f8162127d77251b9bb058d72c2ea97bb0be59e8ca5ed4355a77"
+      "sha256": "81412ec549f56374c32d65ab849b4724092d35d5028a41940179eeddfd8606fd"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/README_PartAware-SG.md",
       "target": "/home/lewisliu/PartAware-SG/README.md",
-      "sha256": "ee7d9cddfc4a8a07a2ff510b0b12907a5ea32c3cec77e6155602175cba2fbc6c"
+      "sha256": "4141ce5ea88ab122b942feef4575e2d6ee9b8741d58429b934612612dddf958f"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/AGENTS.md",
       "target": "/home/lewisliu/PartAware-SG/AGENTS.md",
-      "sha256": "e2ea17e9140bc9486ba4db8ab51bd138d875aa40a7712452b0fdfc889d11afdb"
+      "sha256": "50adf2f68f2aaa818fa8511495d2b9f0a577d66afaffa28522d75a0d7f8b132f"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/latex_compilation_latest.json",
       "target": "/home/lewisliu/PartAware-SG/tools/research/results/latex_compilation_latest.json",
-      "sha256": "d6a4a503b9402ff0e04c389992f26388f5d2b91a96ba35de34031d3c10f01788"
+      "sha256": "315e1959d59866bb53e2b0c76c48be86158a7804f2f233fb12700e4c4c59d36f"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/continuous_report_qa.json",
       "target": "/home/lewisliu/PartAware-SG/tools/research/results/continuous_report_qa.json",
-      "sha256": "dba2cb2fec397cfb7d99e90a544717d717752a6a50da14b43c446a75b9d4a607"
+      "sha256": "beeefa8b947ff854d05789a1d1e8c36b2becd422aaf909b6dfaac591be641e56"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/scene0011_00_independent_evaluation.json",
@@ -103,7 +103,7 @@
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/sync_coherent_research_state.py",
       "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/sync_coherent_research_state.py",
-      "sha256": "36695e210b238486a49ce872af78272f117d0ed8947f8f408203763f7f79639e"
+      "sha256": "2dd33db1c60e8c4968dce892fe9df9ec22ae36beefa64232db24b6a73fc38c08"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/bundle_replay.py",
@@ -226,6 +226,16 @@
       "sha256": "b426281dd3d021c700b807e33de7b4b6f478665c9c6cf66976e582321c6610c8"
     },
     {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/recover_core_capture.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle/recover_core_capture.py",
+      "sha256": "81464fdf1697734b7130f39b8973296c3a105d8d3505da5b1706f9d25ea6bbd7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/test_recover_core_capture.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle/test_recover_core_capture.py",
+      "sha256": "ff00553f32d67ba8ed72896d35e1a233ff7409b35ce6a44850fe5623a786f8ee"
+    },
+    {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/bundle_callback_validation_receipt.json",
       "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle/bundle_callback_validation_receipt.json",
       "sha256": "0f8ad3622bf9636f63607120e029eefcc474927836f72484a3eedc8906e0252c"
@@ -239,6 +249,11 @@
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/coherent_construction_items.json",
       "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle/coherent_construction_items.json",
       "sha256": "4d5b78c365d236e4f4955a6eaea6723a7eae15987a2bbd0d28ba3d7fac14bc3e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle/recovered_core_capture_sources.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle/recovered_core_capture_sources.json",
+      "sha256": "1d65181eaade18fd099d05db8b9f329cae4d3db219e0e8b189fb2817024dd2bc"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/final_residual_identity_candidate/final_residual_identity.py",
@@ -309,6 +324,21 @@
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/bulk_cache_service.py",
       "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/bulk_cache_service.py",
       "sha256": "49dad65a018bfe0fd6a39ccaa39fa275f7bf1f414bb500259856da877790e029"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/cache_fullshape_v2.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/cache_fullshape_v2.py",
+      "sha256": "d6bc4a828f08e1e2f74e6e8d738589e52100e7cdfd27c56d38363890b46a9175"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/entity_cache_v2.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/entity_cache_v2.py",
+      "sha256": "32cc0efd05cb58d353ce0895e0016409df001e6a6953ffa61ae76f3db7424334"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/fullshape_v2_pilot.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/fullshape_v2_pilot.py",
+      "sha256": "ae83a616c2f7c5283ad75a1f2c60982972dfc5aae21da5eb84abdc09b9866306"
     },
     {
       "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/test_independent_entity_frontend.py",

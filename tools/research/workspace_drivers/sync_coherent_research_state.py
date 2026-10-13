@@ -64,8 +64,14 @@ def main():
         "test_part_ownership.py", "test_prepare_stage_anchor_evidence.py"]
     for name in bundle_sources:
         pairs.append((bundle / name, REPO / "tools/research/workspace_drivers/coherent_identity_bundle" / name))
+    for name in ["recover_core_capture.py", "test_recover_core_capture.py"]:
+        path = bundle / name
+        if path.is_file():
+            pairs.append((path, REPO / "tools/research/workspace_drivers/coherent_identity_bundle" / name))
     for name in ["bundle_callback_validation_receipt.json", "rendered_registration_010_v2.json",
-                 "coherent_construction_items.json"]:
+                 "coherent_construction_items.json", "recovered_core_capture_sources.json"]:
+        if not (bundle / name).is_file():
+            continue
         pairs.append((bundle / name, REPO / "tools/research/results/coherent_identity_bundle" / name))
     for name in ["final_residual_identity.py", "cached_original_adapter.py", "test_final_residual_identity.py",
                  "test_cached_original_adapter.py", "validate_offline.py", "README.md"]:
@@ -75,7 +81,8 @@ def main():
     frontend = WORK / "independent_entity_frontend"
     for name in ["cache_frozen_cropformer.py", "entity_cache.py", "source_entity_evidence.py",
                  "chunked_postprocessing.py", "fullshape_bool_postprocessing.py", "diagnose_score_guard.py",
-                 "unaffected_dispatch.py", "bulk_cache_service.py", "test_independent_entity_frontend.py",
+                 "unaffected_dispatch.py", "bulk_cache_service.py", "cache_fullshape_v2.py", "entity_cache_v2.py",
+                 "fullshape_v2_pilot.py", "test_independent_entity_frontend.py",
                  "test_fullshape_bool_postprocessing.py", "README.md"]:
         path = frontend / name
         if path.is_file():
@@ -120,6 +127,11 @@ def main():
         completed_independent_entity_caches={"scene0011_00":60, "scene0019_00":15, "scene0025_00":49},
         partial_independent_consumer_pending=True,
         construction_catalog_sha256=sha(bundle / "coherent_construction_items.json"))
+    recovered = bundle / "recovered_core_capture_sources.json"
+    if recovered.is_file():
+        cycle["coherent_bundle"].update(actual_core_stage_metadata_recovery_pending=False,
+            current_WSL_contract_tests=57, recovered_core_sources_sha256=sha(recovered),
+            completed_core_stage_recovery_scenes=["scene0011_00", "scene0015_00", "scene0019_00"])
     ledger_path.write_text(json.dumps(ledger, indent=2, ensure_ascii=False) + "\n")
     local_pub_path = OLD / "local_publication_receipt.json"
     local_pub = json.loads(local_pub_path.read_text())

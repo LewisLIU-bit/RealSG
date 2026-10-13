@@ -168,7 +168,9 @@ The first worker stopped on a numeric guard; other inputs were dispatched
 independently. Complete entity caches are 0011 (60), 0019 (15), and 0025 (49);
 partial/failed sources are retained. The integrated 52-contract WSL suite and
 independent review pass. Actual core-stage control captures reached publication
-input and exposed a metadata enumeration defect; signed recovery is in progress.
+input and exposed a metadata enumeration defect; three signed recoveries exited
+zero without model/GT/AP replay. The fullshape v2 original-frame pilot passed
+its exact four-query model-intermediate guard; uniform v2 input preparation follows.
 No coherent candidate AP is available yet. Report27.14–27.15 and AGENTS15.21–15.22
 record source signatures, actual failures, completed interfaces and next gates.
 

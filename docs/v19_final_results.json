@@ -2571,15 +2571,15 @@
   "raw_fusion_rerun": false,
   "v18_byte_identical": true,
   "strict_target_reached": false,
-  "report_source_sha256": "0ffd61934a5b5d7381450598e0e9abd157ead46ad6d8fba9e1de5cad0f27b122",
+  "report_source_sha256": "123b99baf4fd149ce6631a7e8e02ab171c0bcd18e1dd8eb6762c6684ddd7ab78",
   "report_qa_passed": true,
   "report_version": "v19",
   "latex_compile_confirmed": false,
   "latex_compile_limitation": "Built-in compile_latex_document failed before source compilation: windows sandbox helper_unknown_error: setup refresh had errors. No TeX compiler diagnostic was returned. Existing source preserved; no separate PDF compiled.",
   "published_html": "RESEARCH_LOG.html",
   "published_latex": "RESEARCH_LOG.tex",
-  "html_sha256": "6cd1f6e472cd57a634244f83de8823e5067e31db0d797d2b624fb5ebd09654da",
-  "latex_sha256": "ef1790741bab5f8162127d77251b9bb058d72c2ea97bb0be59e8ca5ed4355a77",
+  "html_sha256": "53d495cacf57c9991a506e657005ad508bf17201b1a4a4d18582f33ebe63a759",
+  "latex_sha256": "81412ec549f56374c32d65ab849b4724092d35d5028a41940179eeddfd8606fd",
   "duplicate_rendered_docs_removed": true,
   "baseline_report_qa_passed": true,
   "independent_benchmarks": {
@@ -2746,7 +2746,7 @@
     },
     "kitchen_causal_audit": "tools/research/results/cross_domain_audit/audit_010.json",
     "training_gate_passed": false,
-    "AGENTS_sha256": "e2ea17e9140bc9486ba4db8ab51bd138d875aa40a7712452b0fdfc889d11afdb",
+    "AGENTS_sha256": "50adf2f68f2aaa818fa8511495d2b9f0a577d66afaffa28522d75a0d7f8b132f",
     "research_report_QA": {
       "complete": true,
       "source_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
@@ -2799,7 +2799,7 @@
       "independent_source_review_complete": true,
       "actual_candidate_AP_available": false,
       "promoted": false,
-      "actual_core_stage_metadata_recovery_pending": true,
+      "actual_core_stage_metadata_recovery_pending": false,
       "new_API_calls": 0,
       "training": false,
       "completed_independent_entity_caches": {
@@ -2808,7 +2808,14 @@
         "scene0025_00": 49
       },
       "partial_independent_consumer_pending": true,
-      "construction_catalog_sha256": "4d5b78c365d236e4f4955a6eaea6723a7eae15987a2bbd0d28ba3d7fac14bc3e"
+      "construction_catalog_sha256": "4d5b78c365d236e4f4955a6eaea6723a7eae15987a2bbd0d28ba3d7fac14bc3e",
+      "current_WSL_contract_tests": 57,
+      "recovered_core_sources_sha256": "1d65181eaade18fd099d05db8b9f329cae4d3db219e0e8b189fb2817024dd2bc",
+      "completed_core_stage_recovery_scenes": [
+        "scene0011_00",
+        "scene0015_00",
+        "scene0019_00"
+      ]
     }
   },
   "previous_research_cycle": {
