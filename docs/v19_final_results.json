@@ -2571,15 +2571,15 @@
   "raw_fusion_rerun": false,
   "v18_byte_identical": true,
   "strict_target_reached": false,
-  "report_source_sha256": "123b99baf4fd149ce6631a7e8e02ab171c0bcd18e1dd8eb6762c6684ddd7ab78",
+  "report_source_sha256": "c31bfb40c0bbd9970b4a0af94ab7be11b3b99ba13ca0addb3d2047f2fded3f63",
   "report_qa_passed": true,
   "report_version": "v19",
   "latex_compile_confirmed": false,
   "latex_compile_limitation": "Built-in compile_latex_document failed before source compilation: windows sandbox helper_unknown_error: setup refresh had errors. No TeX compiler diagnostic was returned. Existing source preserved; no separate PDF compiled.",
   "published_html": "RESEARCH_LOG.html",
   "published_latex": "RESEARCH_LOG.tex",
-  "html_sha256": "53d495cacf57c9991a506e657005ad508bf17201b1a4a4d18582f33ebe63a759",
-  "latex_sha256": "81412ec549f56374c32d65ab849b4724092d35d5028a41940179eeddfd8606fd",
+  "html_sha256": "835970fc403401a774b708ac4e678b9469cca900b7dea544a3891e97715a7b6d",
+  "latex_sha256": "1644b47fd21f1f8a2b38637aaf8f7b0f177d4c47d6765c96be7dcbd9ba152775",
   "duplicate_rendered_docs_removed": true,
   "baseline_report_qa_passed": true,
   "independent_benchmarks": {
@@ -2746,7 +2746,7 @@
     },
     "kitchen_causal_audit": "tools/research/results/cross_domain_audit/audit_010.json",
     "training_gate_passed": false,
-    "AGENTS_sha256": "50adf2f68f2aaa818fa8511495d2b9f0a577d66afaffa28522d75a0d7f8b132f",
+    "AGENTS_sha256": "a875b915e71c3684f77a9edd68dd13e86f1ddbfe3cefc79142576b8ac9183ca2",
     "research_report_QA": {
       "complete": true,
       "source_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
@@ -2816,6 +2816,30 @@
         "scene0015_00",
         "scene0019_00"
       ]
+    },
+    "coherent_bundle_v2": {
+      "formal_default": "v19",
+      "candidate_promoted": false,
+      "candidate_AP_available": false,
+      "contract_tests_passed": 60,
+      "actual_source_probe_original_frames": 60,
+      "actual_source_probe_measured_points": 4096,
+      "actual_source_probe_is_full_reconstruction": false,
+      "actual_recovered_controls_reused": 3,
+      "missing_controls": 4,
+      "persistent_queue_pid": 257843,
+      "persistent_queue_state": "waiting_existing_source_GPU_job",
+      "continuation_seed_sha256": "f26a8c31c8309bf1120ccf8feb73c3f0241fd9409d286f06fcd6770392a463bb",
+      "evaluation_seed_sha256": "6eb022643cc123d97478157506fc0451de790fadca83658e67557def60166253",
+      "queue_spec_sha256": "68f75fbc7c002720d50c246c67abc787f52a9d6b77508e6fcc6bbe17a9642cf6",
+      "new_API_calls": 0,
+      "training": false,
+      "source_v1_v2_mixed": false,
+      "method_family_count_increased": false,
+      "failed_0025_intermediate_bytes_removed": 141769655,
+      "stopped_0050_never_retried": true,
+      "report_section": "27.16",
+      "report_source_sha256": "c31bfb40c0bbd9970b4a0af94ab7be11b3b99ba13ca0addb3d2047f2fded3f63"
     }
   },
   "previous_research_cycle": {

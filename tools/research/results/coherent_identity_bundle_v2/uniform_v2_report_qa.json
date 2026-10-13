@@ -1,0 +1,11 @@
+{
+  "complete": true,
+  "source_sha256": "c31bfb40c0bbd9970b4a0af94ab7be11b3b99ba13ca0addb3d2047f2fded3f63",
+  "actual_source_probe_separate_from_AP": true,
+  "queue_and_source_bindings_explicit": true,
+  "unavailable_scope_explicit": true,
+  "fixed_010_protocols_preserved": true,
+  "formulas": 244,
+  "GT_atlases": 12,
+  "desktop_mobile_no_body_overflow": true
+}

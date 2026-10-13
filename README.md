@@ -609,3 +609,7 @@ The retained v12 results share `scannet-sg-processed/partaware_v12/hypersim/`, w
 report section 28;
 `--show_parts --show_part_points` optionally displays the retained panel parts.
 Edges and picking remain opt-in.
+
+### Uniform v2 consumer and durable local cycle
+
+The isolated `v20_work/coherent_identity_bundle_v2` consumes only complete same-source v2 original indexes. Sixty WSL contracts pass, including actual recovery-chain checks. A real 60-original/4096-measured-point source probe passes; it is an interface result, not full reconstruction or AP. Three existing controls and their original context hashes are reused. The signed local queue (WSL PID 257843) waits for the existing source GPU worker, then runs four missing controls, the unified real cloud/graph candidate, and separate fixed evaluations. No source retries, new API requests, training or baseline inference are introduced. See report27.16, AGENTS15.23 and `queued_cycle/service_status.json`; running queues must not be duplicated. Formal default v19 and the stopped0050/uncached0063 boundaries remain.

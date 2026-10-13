@@ -1,0 +1,281 @@
+{
+  "complete": true,
+  "copied": [
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/bundle_replay.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/bundle_replay.py",
+      "sha256": "5734d2b74e05960279c249a4ae6bcbd81f68900dfd849a3aa4e67217a38a5bff"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cached_bundle_launcher.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/cached_bundle_launcher.py",
+      "sha256": "4e08c6e0e25908517415168bb0d3dc59c49ee3fe6f8d806a81a21e4de27b0919"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/capture_core_stage.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/capture_core_stage.py",
+      "sha256": "6ac3eb47b78bd33d6ce6f3dfd431636f4e8d943485fdbc36f8cdc251dfc07e62"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/continue_coherent_cycle.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/continue_coherent_cycle.py",
+      "sha256": "ac19a25c784921a9c634e31d2a062a03ff43d96e16d106e629d93aecd4f3fab0"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/evaluate_coherent_suite.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/evaluate_coherent_suite.py",
+      "sha256": "3199d2a544d74ed935af8b3ddeeecf2ff69246c00357df49cf5aa218f7d2da0c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/final_package_export.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/final_package_export.py",
+      "sha256": "501c2f8746341355c0705fb4f5e49f9309275edcc9b6e7c9eb82920f4fe8cf67"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/final_quality.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/final_quality.py",
+      "sha256": "6ad3a67f134795bb3cbcf4d4c5cb7c2fa2bf52da56c626de46db7d80f7ae99a4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/independent_adjudication.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/independent_adjudication.py",
+      "sha256": "4541c835be1635cdc17e5834dca2a4e73d55c0c426a10889f1641c9ccd4d3a5c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/part_ownership.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/part_ownership.py",
+      "sha256": "8161a92f5eb9e1ce47b1c0178d085b061ddf5b30ee882a1f77a673d337550c76"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/prepare_core_capture_plan.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/prepare_core_capture_plan.py",
+      "sha256": "db962624facb2e9f0bb588de1b7e9c49a3e750481627cdf67a2bf61c9186ba07"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/prepare_stage_anchor_evidence.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/prepare_stage_anchor_evidence.py",
+      "sha256": "203c90c6ca3cb17142bcfaecdcb7434498a24c932430c9a5a0cf5303c5342872"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/prepare_v2_cycle.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/prepare_v2_cycle.py",
+      "sha256": "b477daf8b602e690192571dd2396c74aade7544dd034f8dc2e3935e40e9b95ce"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/publish_construction_record.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/publish_construction_record.py",
+      "sha256": "eb5eb1dc7717c72cdd6595b2970bc210d94bba2fa64e909072a5fbb099923504"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/recovered_control_binding.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/recovered_control_binding.py",
+      "sha256": "185ace5a05f2debf89ad8cadbdbf70281b91cfd5e672075eb11fc75f06cac09b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/recover_core_capture.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/recover_core_capture.py",
+      "sha256": "81464fdf1697734b7130f39b8973296c3a105d8d3505da5b1706f9d25ea6bbd7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/run_coherent_suite.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/run_coherent_suite.py",
+      "sha256": "d639073cd8493a9dd2ab10d7671edeb3fd709038ad77c7cfd86b428b2463f64a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/run_core_capture_plan.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/run_core_capture_plan.py",
+      "sha256": "77917f169a32f7bab5c34c97bc5c1700fb59dd35e6ae35544c5d02b2419acb2f"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_bundle_replay.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_bundle_replay.py",
+      "sha256": "691430fca9bec29361a9b6a727414d1aa2fa4cb88b740af9248813a61f839352"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_final_quality.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_final_quality.py",
+      "sha256": "c6582543070fda4f187554eb8604d3aea3d1ee766af767fffbb03aa50841399e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_independent_adjudication.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_independent_adjudication.py",
+      "sha256": "ac4bfc1fb0f813672df6314b6ad36ea3c2b8551e82d74a0086e66d272454cbec"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_part_ownership.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_part_ownership.py",
+      "sha256": "70029063674391db7dd25e23cf0bd18fd4401175ed9e3a30ce257bc8987f2dd5"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_prepare_stage_anchor_evidence.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_prepare_stage_anchor_evidence.py",
+      "sha256": "b426281dd3d021c700b807e33de7b4b6f478665c9c6cf66976e582321c6610c8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_recover_core_capture.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_recover_core_capture.py",
+      "sha256": "034c12fb7f28234b81fc527a267d49dc07fdc990e2567649f0105ba31aa79b06"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/test_v2_bindings.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/test_v2_bindings.py",
+      "sha256": "8f6642a7d92d45ab344c35705f03ec177646168ee1805155c03abe71783be7f4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/uniform_v2_binding.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/uniform_v2_binding.py",
+      "sha256": "0acf987148c0e8bbdac27d9ad032e0c701a6c1e4db86af3c6d29db3c960c1231"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/verify_rendered_registration.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/verify_rendered_registration.py",
+      "sha256": "1323416656a582287d722d598fb79f5e38daa17e97b63e26ff00b039e79ba076"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/README.md",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/README.md",
+      "sha256": "d90eea03068ef3542943597d8af39a70d393ddaf0233d39eb25a506d06a45fac"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/orchestration_notes.md",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/coherent_identity_bundle_v2/orchestration_notes.md",
+      "sha256": "985f5a6f20b5b2b20627415b8561f7a9001b9040641e80b4b2d590c14ebb0f93"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/prepare_v2_fixed_evaluation.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/prepare_v2_fixed_evaluation.py",
+      "sha256": "6d2e92ecc73851d215c1bba487734f713f6cc5d882b9de42b9d0407dc2758930"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/run_coherent_v2_cycle.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/run_coherent_v2_cycle.py",
+      "sha256": "964e1471d923db371c207221d80984c5617e8996a399dc01bee1ace072fec668"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/probe_actual_v2_evidence.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/probe_actual_v2_evidence.py",
+      "sha256": "1191b439f575970ed6a0789065798fb322a00cdb174d8d5dfc8218157b1c0e58"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/cleanup_interrupted_core.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/cleanup_interrupted_core.py",
+      "sha256": "2dd27f4c582963cc4737ccc262f4a76c901fa19ec44e3494ab2d3b1e5d9ca6bb"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/record_uniform_v2_state.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/record_uniform_v2_state.py",
+      "sha256": "b9f067dec3125d78b190fd15be4ee3142d1754448df06871d3bfca226579e36e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/publish_uniform_v2_state.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/publish_uniform_v2_state.py",
+      "sha256": "61edaf191fa736e13140eefa789e2d520032a7551fdd30fea141f6472d5a1fe6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/uniform_v2_report_qa.cjs",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/uniform_v2_report_qa.cjs",
+      "sha256": "d019b2eef4f5e3fe946671d3d9484468894ff77c71d0ff08cb9753d997170304"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/fullshape_v2_service.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/fullshape_v2_service.py",
+      "sha256": "42572bb76ce4ad7d1f7252395388684943f662451a143e9c8434352420e5f4e1"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/source_entity_evidence_v2.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/independent_entity_frontend/source_entity_evidence_v2.py",
+      "sha256": "ba66f877855c59e95a51686c3db661102ea063dc9602206682ca3cf51f94f639"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/integration_record.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/integration_record.json",
+      "sha256": "7d66602af992abb0af10702344cd61bc533917039d8c0c9e9191d9aac7978745"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/interrupted_control_cleanup.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/interrupted_control_cleanup.json",
+      "sha256": "b31602f192ed42904139aa25e0436f23328723da28959dd2c4ae30496ea649de"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/contract_validation_receipt.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/contract_validation_receipt.json",
+      "sha256": "44606208d50f7d5c82d8d31f6dc9e79ab08f8ae739f6b7570c6dbc878b46177b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/construction_items.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/construction_items.json",
+      "sha256": "a75429296dc1ed13a3223b2cb371c4eba91f0fffed93bb08faf1cf87afdd42f3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/continuation_seed.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/continuation_seed.json",
+      "sha256": "f26a8c31c8309bf1120ccf8feb73c3f0241fd9409d286f06fcd6770392a463bb"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/evaluation_seed.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/evaluation_seed.json",
+      "sha256": "6eb022643cc123d97478157506fc0451de790fadca83658e67557def60166253"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/joined_core_plan.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/joined_core_plan.json",
+      "sha256": "1ecbeb265ba3a8a7bdd64584f0138ede721fcda462921bd878179f4c96f4802d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/missing_core_plan.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/missing_core_plan.json",
+      "sha256": "15c157acf49a25971a44bdcd63ae558c2206b31975ec3766d1770489cf00abd6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/uniform_v2_scope.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/uniform_v2_scope.json",
+      "sha256": "f007f1fd11027c315eb02799b5b48abe7e7013f2b867f2c139a4d6e42bc4a7f1"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/core_specs/hypersim__ai_001_010.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/core_specs/hypersim__ai_001_010.json",
+      "sha256": "4b5e0ee53282c6d41c4b1c4b0efe6438d1d7628a14011f8f244478597cdc5dc8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0025_00.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0025_00.json",
+      "sha256": "c24752de64bf6b54c3bd8eaa043e987b35704cffe7132de611168767a93ef876"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0030_00.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0030_00.json",
+      "sha256": "fa16850d05c0187d7cd5f1157311c23e2ced50be3ff222f635ecc5b8c188b16b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0046_00.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/cycle_declarations/core_specs/scannet__scene0046_00.json",
+      "sha256": "fc277c363a0c2f3ae781729424aa26c3c8f8467a1c0dc94ee252ed5d2bf0a344"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/actual_source_probe/probe_receipt.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/actual_source_probe/probe_receipt.json",
+      "sha256": "31f60bb74de1380f19685a5785d46b36bd7fe4add2809d5ad39d082bcee785d9"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/actual_source_probe/bundle_independent_evidence/source_entity_evidence_v2.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/actual_source_probe/bundle_independent_evidence/source_entity_evidence_v2.json",
+      "sha256": "7737efca120009ef7542893015da1f465889ae651488a86d22679d732d1b02de"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_v2/queued_cycle/service_spec.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/queued_cycle/service_spec.json",
+      "sha256": "68f75fbc7c002720d50c246c67abc787f52a9d6b77508e6fcc6bbe17a9642cf6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/uniform_v2_report_qa.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/coherent_identity_bundle_v2/uniform_v2_report_qa.json",
+      "sha256": "916c2b5e33f7b3efd408a55532bc99c37a641e4a38853fef14e52f4f3e9e563f"
+    }
+  ],
+  "report_source_sha256": "c31bfb40c0bbd9970b4a0af94ab7be11b3b99ba13ca0addb3d2047f2fded3f63",
+  "canonical_ledger_sha256": "a32cbf2e167955f50778979282c3363de7edd9e0aec6b148fd84b63262541eda",
+  "no_raw_images_or_weights_or_secrets_copied": true,
+  "actual_cloud_arrays_not_copied": true,
+  "candidate_AP_available": false,
+  "no_push": true
+}
