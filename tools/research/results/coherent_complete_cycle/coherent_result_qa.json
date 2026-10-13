@@ -1,0 +1,10 @@
+{
+  "complete": true,
+  "source_sha256": "6af447ee8b3786065818efa60a922fb71f52601b92662f5aa31c3c0466e23b4a",
+  "actual_six_scan_and_two_kitchen_metrics_checked": true,
+  "diagnostic_oracle_not_actual_AP": true,
+  "next_plan_not_claimed_improvement": true,
+  "formulas": 244,
+  "GT_atlases": 12,
+  "desktop_mobile_no_overflow": true
+}

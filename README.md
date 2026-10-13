@@ -617,3 +617,7 @@ The isolated `v20_work/coherent_identity_bundle_v2` consumes only complete same-
 ### Publication-stage binding recovery
 
 The old v2 candidate queue was stopped after four repeated plane/face publication binding guard failures; no AP was produced. `coherent_identity_bundle_closed` binds the actual final face fitter, authenticates late dependencies through the unchanged complete88-file v19 fingerprint, and uniformly reuses seven actual completed upstream stages. Six sole-producer anchor outputs are reused;010 preparation is complete. The real queue PID 332886 is active. See report27.17/AGENTS15.24 and its queued_cycle/continuation receipts before dispatch. Seventy contracts and fresh source verification are input checks, not accuracy. Formal v19, the fixed separate010 protocols, stopped0050 and unavailable0063 remain.
+
+### Completed coherent negative result and evidence-preserving next batch
+
+All seven closed maps and fixed evaluations completed. The original three development scans and010 regressed;0030 improved but no scan surpassed ESAM in all three metrics. Formal v19 is retained. Independent geometry/ranking diagnosis shows real geometry losses and zero fresh independent admissions. The next uniform `evidence_preserving_local_identity` batch protects complete native measurements, uses local positive duplicate/whole vetoes, and requires stable dual-source native extensions.75 contracts pass; real queue PID 383225 is active, with no new AP/training/API yet. See report27.18 and AGENTS15.25; no duplicate dispatch.

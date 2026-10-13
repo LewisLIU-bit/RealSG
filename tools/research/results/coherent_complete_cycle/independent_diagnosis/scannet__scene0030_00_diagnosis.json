@@ -1,0 +1,43 @@
+{
+  "dataset": "scannet",
+  "scene": "scene0030_00",
+  "v19": {
+    "eligible_GT": 83,
+    "predictions": 218,
+    "possible_one_to_one_geometry_matches": {
+      "0.25": 55,
+      "0.5": 47,
+      "0.75": 29
+    },
+    "mean_best_GT_IoU": 0.5204733130200343,
+    "GT_oracle_ordering_AP_diagnostic_only": {
+      "all_ap_25%": 0.6573848244904571,
+      "all_ap_50%": 0.5662650602409637,
+      "all_ap": 0.3895582329317268
+    },
+    "oracle_scores_not_usable_by_algorithm": true,
+    "GT_used_only_in_independent_diagnosis": true,
+    "zero_overlap_predictions": 105
+  },
+  "candidate": {
+    "eligible_GT": 83,
+    "predictions": 124,
+    "possible_one_to_one_geometry_matches": {
+      "0.25": 55,
+      "0.5": 48,
+      "0.75": 29
+    },
+    "mean_best_GT_IoU": 0.516069828400171,
+    "GT_oracle_ordering_AP_diagnostic_only": {
+      "all_ap_25%": 0.6572505549871867,
+      "all_ap_50%": 0.578313253012048,
+      "all_ap": 0.39491298527443086
+    },
+    "oracle_scores_not_usable_by_algorithm": true,
+    "GT_used_only_in_independent_diagnosis": true,
+    "zero_overlap_predictions": 37
+  },
+  "construction_modified": false,
+  "evaluator_unchanged": true,
+  "GT_not_exported_to_builder": true
+}

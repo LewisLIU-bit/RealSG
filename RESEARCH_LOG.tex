@@ -6030,6 +6030,80 @@ SAGE相对v19在五个扫描增加了最佳IoU > 0.50的GT数量，但几何收�
 
 
 
+\subsection*{27.18 七域完整候选实测、否决原因与下一组成套修复}
+\addcontentsline{toc}{subsection}{27.18 七域完整候选实测、否决原因与下一组成套修复}
+
+\texttt{coherent\_\allowbreak{}identity\_\allowbreak{}bundle\_\allowbreak{}closed}的七域实际云图重放、独立固定评价和队列全部退出0，七份完成/点序/分数/部件/来源证明及评价收据已核验。它是完整构建成绩；输入取证和筛mask结果没有混入本表。本轮构成第16个完成的独立方法族，当前共16个方法族；源码配置修复、参数变体及75项契约不另凑次数，训练门槛不自动触发。其研究假设是：跨源原生锚点保护、重复独立实体与精确最终排序能恢复误合并和遗漏。实测不支持整体升级，正式默认保留v19。
+
+
+
+下表三项依次为AP25/AP50/平均AP，均为相同GT、原5cm域转移、几何分段平滑和.50–.90阈值范围。没有重新推理ESAM，没有按场景选不同策略。
+
+
+
+{\small
+\begin{longtable}{|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/4-2\tabcolsep-2\arrayrulewidth\relax}|}
+\hline
+扫描 & 本轮完整候选 & 冻结v19 & 官方ESAM \\ \hline
+\endfirsthead
+\hline
+扫描 & 本轮完整候选 & 冻结v19 & 官方ESAM \\ \hline
+\endhead
+scene0011\_00 & 64.03/63.81/35.85\% & 72.90/71.93/41.61\% & 90.17/70.25/30.89\% \\ \hline
+scene0015\_00 & 87.31/54.62/37.45\% & 93.48/61.13/40.77\% & 88.02/63.46/46.17\% \\ \hline
+scene0019\_00 & 44.37/33.07/21.13\% & 51.96/35.80/27.73\% & 78.62/44.69/28.60\% \\ \hline
+scene0025\_00 & 62.10/36.78/21.94\% & 66.22/37.18/22.07\% & 77.73/55.91/33.58\% \\ \hline
+scene0030\_00 & 60.08/52.56/27.61\% & 56.73/47.07/24.05\% & 72.14/54.28/32.42\% \\ \hline
+scene0046\_00 & 79.79/63.39/36.57\% & 76.14/63.75/36.31\% & 81.69/68.69/46.51\% \\ \hline
+\end{longtable}
+}
+
+仅0030三项较v19提高3.35/5.49/3.55个百分点；0046的AP25/平均稍升而AP50降低。原0011/0015/0019三项均下降，0025也未进步。六个扫描均未达到三项全部超过ESAM，不能靠0030、0011平均AP超过ESAM或合并平均宣布升级。
+
+
+
+010原口径分别实测：109GT历史严格框（>=、.50–.95）为54.09/28.69/9.81\%，v19为66.53/43.55/20.96\%；104可计GT共同观测点（>、.50–.90）为70.99/49.17/29.45\%，v19为72.73/56.41/35.33\%。框AP25/AP50分别下降12.44/14.86个百分点，点AP25/AP50/平均分别下降1.73/7.23/5.88个百分点，010没有满足必须进步的要求。本轮完整候选否决，不能以其仍胜ESAM弱迁移结果替代与v19的比较。
+
+
+
+独立诊断将几何和排序分开：复用原评价域读取v19与候选实际掩码，统计固定阈值下最大一对一可匹配数量；另外用GT最大IoU作纯诊断排序，明确标为不可用于算法的oracle。GT没有导出给构建或训练，oracle数字不能当本方法AP或可实现收益。几何诊断如下，最佳GT IoU仍是独立描述，不能冒称最终AP：
+
+
+
+{\small
+\begin{longtable}{|p{\dimexpr\linewidth/3-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/3-2\tabcolsep-2\arrayrulewidth\relax}|p{\dimexpr\linewidth/3-2\tabcolsep-2\arrayrulewidth\relax}|}
+\hline
+场景 & 可一对一匹配GT数@50\% & 平均最佳GT IoU \\ \hline
+\endfirsthead
+\hline
+场景 & 可一对一匹配GT数@50\% & 平均最佳GT IoU \\ \hline
+\endhead
+scene0011\_00 & 23 → 21 & 65.39 → 59.55\% \\ \hline
+scene0015\_00 & 30 → 27 & 70.89 → 67.16\% \\ \hline
+scene0019\_00 & 7 → 7 & 54.24 → 49.21\% \\ \hline
+scene0025\_00 & 25 → 24 & 62.25 → 59.78\% \\ \hline
+scene0030\_00 & 47 → 48 & 52.05 → 51.61\% \\ \hline
+scene0046\_00 & 31 → 29 & 66.88 → 64.91\% \\ \hline
+ai\_001\_010 & 82 → 75 & 71.38 → 66.97\% \\ \hline
+\end{longtable}
+}
+
+0011可匹配数量23→21、0015 30→27、0046 31→29；010 82→75。0019虽然@50\%数量仍7，高IoU覆盖及平均最佳IoU下降。因此退步不能只归咎于排序。实际原生实例发布数也明显减少：0019由50降至21，0015由77降至63，0011由63降至56；没有独立实体替换和新身份获准进入，七域最终独立新身份数均为0。独立模型确实被读取并产生重复几何，但准入被\texttt{competitor\_\allowbreak{}identity\_\allowbreak{}unknown\_\allowbreak{}or\_\allowbreak{}shared}拦住（0019为32次）；不能把接口读入说成已解决叠放椅子。
+
+
+
+根因审计指向两处一般机制：初始归属只锁原生正锚点，并允许peer在其余原生实测区域竞争，原生弱/小/少视角实例会损失表面或发布行；新的独立身份又要求对所有可见竞争者各有两视角明确分离，使远处或模型未分配的对象也能阻塞准入。随后很多被改动的原生掩码改用未校准的精确像素/足迹/重复性分数，排序尺度也产生损失。以上是本轮实际证据与一般机制解释，不用GT或已知节点数量作为构建条件。
+
+
+
+下一组\texttt{evidence\_\allowbreak{}preserving\_\allowbreak{}local\_\allowbreak{}identity}已经成套实现并通过75项WSL契约：完整原生实测所有权先保留，peer只在原生并集外的残余域竞争，不再以跨源分数或<100原生点过滤删除原生；分裂仍交给完整最终身份证据。新身份仅被重复的正重复/原SAM整体证据否决，远处未知竞争者中性；保留原整体现象防部件误升，不能凭两个二维ID断定两实体。已有身份扩展必须有同一个稳定独立实体在同一分离原帧对内共同支持原生和残余。最后仍重新核验精确掩码、分数、实际PLY、部件与canonical，未改判定统计。不是小调阈值，也没有新训练/API。
+
+
+
+新源位于\texttt{v20\_\allowbreak{}work/\allowbreak{}evidence\_\allowbreak{}preserving\_\allowbreak{}bundle}。七份实际原生控制和唯一生产器锚点逐字节复用，399原帧保持同一缓存；新seed \texttt{2e478e022987952a1e24f38c9c30da8a9157b52f1bc9b102e1fcc9a04df28d9b}，原协议评价seed \texttt{58500206ee69498f3bc8d78bddfa0b71d803740afea07d7ee40492c189510e81}，队列spec \texttt{cbe84d4d26a51f3f1447d69174715bbfa67922ce87f17b777d9597ecc1f43ea2}。实际新队列PID 383225已处于\texttt{uniform\_\allowbreak{}full\_\allowbreak{}replay}，会统一重放七域真实云图、独立评价、分析退步继续。新方案尚无AP，75项测试与计划不写成改善。上一候选七域负结果保持可核验，正式v19/历史最终产物不动；0050永久停止、0063缺缓存仍明确缺失。
+
+
+
 \section*{28. 保留数据、日志与直接可视化命令}
 \addcontentsline{toc}{section}{28. 保留数据、日志与直接可视化命令}
 

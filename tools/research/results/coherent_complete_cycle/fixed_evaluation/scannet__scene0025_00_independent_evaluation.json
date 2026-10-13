@@ -1,0 +1,2027 @@
+{
+  "schema": "eviscene.coherent_independent_context_evaluation.v1",
+  "complete": true,
+  "dataset": "scannet",
+  "scene": "scene0025_00",
+  "result": {
+    "complete": true,
+    "protocol": "scannet_native_mesh_points",
+    "result": {
+      "scene_id": "scene0025_00",
+      "processed_scene": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00",
+      "metrics": {
+        "all_ap": 0.21944904848795663,
+        "all_ap_50%": 0.3677816622131132,
+        "all_ap_25%": 0.6209931177059242,
+        "classes": {
+          "object": {
+            "ap": 0.21944904848795663,
+            "ap50%": 0.3677816622131132,
+            "ap25%": 0.6209931177059242
+          }
+        }
+      },
+      "predicted_objects": 110,
+      "eligible_GT_instances": 38,
+      "GT": [
+        {
+          "gt_id": 0,
+          "raw_label": "monitor",
+          "category_id": 19,
+          "encoded_id": 3001,
+          "vertices": 2099,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "5",
+            "label": "computer monitor",
+            "point_IoU": 0.8808602150537634
+          }
+        },
+        {
+          "gt_id": 1,
+          "raw_label": "monitor",
+          "category_id": 19,
+          "encoded_id": 3002,
+          "vertices": 3263,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "23",
+            "label": "computer monitor",
+            "point_IoU": 0.8231688630095004
+          }
+        },
+        {
+          "gt_id": 2,
+          "raw_label": "monitor",
+          "category_id": 19,
+          "encoded_id": 3003,
+          "vertices": 1609,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "12",
+            "label": "computer monitor",
+            "point_IoU": 0.22882376555600162
+          }
+        },
+        {
+          "gt_id": 3,
+          "raw_label": "couch",
+          "category_id": 6,
+          "encoded_id": 3004,
+          "vertices": 6005,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "112",
+            "label": "sofa",
+            "point_IoU": 0.5230542838456508
+          }
+        },
+        {
+          "gt_id": 4,
+          "raw_label": "couch",
+          "category_id": 6,
+          "encoded_id": 3005,
+          "vertices": 4528,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "72",
+            "label": "sofa",
+            "point_IoU": 0.49558879938626776
+          }
+        },
+        {
+          "gt_id": 7,
+          "raw_label": "door",
+          "category_id": 5,
+          "encoded_id": 3008,
+          "vertices": 7268,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "99",
+            "label": "door",
+            "point_IoU": 0.9577600440286186
+          }
+        },
+        {
+          "gt_id": 8,
+          "raw_label": "windowsill",
+          "category_id": 141,
+          "encoded_id": 3009,
+          "vertices": 3230,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "174",
+            "label": "desk",
+            "point_IoU": 0.10030959752321982
+          }
+        },
+        {
+          "gt_id": 9,
+          "raw_label": "desk",
+          "category_id": 9,
+          "encoded_id": 3010,
+          "vertices": 4011,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "34",
+            "label": "desk",
+            "point_IoU": 0.4068215521502719
+          }
+        },
+        {
+          "gt_id": 10,
+          "raw_label": "desk",
+          "category_id": 9,
+          "encoded_id": 3011,
+          "vertices": 6184,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "51",
+            "label": "desk",
+            "point_IoU": 0.5968992248062015
+          }
+        },
+        {
+          "gt_id": 11,
+          "raw_label": "shelf",
+          "category_id": 8,
+          "encoded_id": 3012,
+          "vertices": 15330,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "118",
+            "label": "cabinet",
+            "point_IoU": 0.6026308934618391
+          }
+        },
+        {
+          "gt_id": 12,
+          "raw_label": "office chair",
+          "category_id": 10,
+          "encoded_id": 3013,
+          "vertices": 1910,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "53",
+            "label": "office chair",
+            "point_IoU": 0.8654450261780104
+          }
+        },
+        {
+          "gt_id": 13,
+          "raw_label": "office chair",
+          "category_id": 10,
+          "encoded_id": 3014,
+          "vertices": 2018,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "1",
+            "label": "office chair",
+            "point_IoU": 0.8768115942028986
+          }
+        },
+        {
+          "gt_id": 15,
+          "raw_label": "cabinet",
+          "category_id": 7,
+          "encoded_id": 3016,
+          "vertices": 1902,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "196",
+            "label": "desk",
+            "point_IoU": 0.40302267002518893
+          }
+        },
+        {
+          "gt_id": 16,
+          "raw_label": "cabinet",
+          "category_id": 7,
+          "encoded_id": 3017,
+          "vertices": 6074,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "50",
+            "label": "bookshelf",
+            "point_IoU": 0.7211244979919679
+          }
+        },
+        {
+          "gt_id": 17,
+          "raw_label": "file cabinet",
+          "category_id": 75,
+          "encoded_id": 3018,
+          "vertices": 1323,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "51",
+            "label": "desk",
+            "point_IoU": 0.06077057793345009
+          }
+        },
+        {
+          "gt_id": 18,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3019,
+          "vertices": 555,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "13",
+            "label": "wastebasket",
+            "point_IoU": 0.6882882882882883
+          }
+        },
+        {
+          "gt_id": 19,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3020,
+          "vertices": 1053,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "2",
+            "label": "plastic crate",
+            "point_IoU": 0.35422602089268757
+          }
+        },
+        {
+          "gt_id": 20,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3021,
+          "vertices": 458,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "29",
+            "label": "wastebasket",
+            "point_IoU": 0.7423014586709886
+          }
+        },
+        {
+          "gt_id": 21,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3022,
+          "vertices": 1615,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "39",
+            "label": "window",
+            "point_IoU": 0.3445378151260504
+          }
+        },
+        {
+          "gt_id": 22,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3023,
+          "vertices": 2657,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "17",
+            "label": "window",
+            "point_IoU": 0.21248669741042922
+          }
+        },
+        {
+          "gt_id": 23,
+          "raw_label": "blinds",
+          "category_id": 86,
+          "encoded_id": 3024,
+          "vertices": 6363,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "37",
+            "label": "window",
+            "point_IoU": 0.08767739215961781
+          }
+        },
+        {
+          "gt_id": 24,
+          "raw_label": "book",
+          "category_id": 22,
+          "encoded_id": 3025,
+          "vertices": 547,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "57",
+            "label": "box",
+            "point_IoU": 0.6860282574568289
+          }
+        },
+        {
+          "gt_id": 25,
+          "raw_label": "monitor",
+          "category_id": 19,
+          "encoded_id": 3026,
+          "vertices": 1278,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "243",
+            "label": "speaker",
+            "point_IoU": 0.057902973395931145
+          }
+        },
+        {
+          "gt_id": 26,
+          "raw_label": "monitor",
+          "category_id": 19,
+          "encoded_id": 3027,
+          "vertices": 1537,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "12",
+            "label": "computer monitor",
+            "point_IoU": 0.3623518687329079
+          }
+        },
+        {
+          "gt_id": 27,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3028,
+          "vertices": 1315,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "218",
+            "label": "desk",
+            "point_IoU": 0.9522085445329471
+          }
+        },
+        {
+          "gt_id": 28,
+          "raw_label": "telephone",
+          "category_id": 101,
+          "encoded_id": 3029,
+          "vertices": 321,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "186",
+            "label": "telephone",
+            "point_IoU": 0.75
+          }
+        },
+        {
+          "gt_id": 29,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3030,
+          "vertices": 365,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "260",
+            "label": "box",
+            "point_IoU": 0.6564748201438849
+          }
+        },
+        {
+          "gt_id": 30,
+          "raw_label": "keyboard",
+          "category_id": 46,
+          "encoded_id": 3031,
+          "vertices": 192,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "277",
+            "label": "keyboard",
+            "point_IoU": 0.8177083333333334
+          }
+        },
+        {
+          "gt_id": 31,
+          "raw_label": "cup",
+          "category_id": 130,
+          "encoded_id": 3032,
+          "vertices": 138,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "58",
+            "label": "bottle",
+            "point_IoU": 0.6376811594202898
+          }
+        },
+        {
+          "gt_id": 32,
+          "raw_label": "cup",
+          "category_id": 130,
+          "encoded_id": 3033,
+          "vertices": 150,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "7",
+            "label": "bottle",
+            "point_IoU": 0.7075471698113207
+          }
+        },
+        {
+          "gt_id": 33,
+          "raw_label": "headphones",
+          "category_id": 312,
+          "encoded_id": 3034,
+          "vertices": 105,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "323",
+            "label": "headphones",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 34,
+          "raw_label": "keyboard",
+          "category_id": 46,
+          "encoded_id": 3035,
+          "vertices": 354,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "6",
+            "label": "keyboard",
+            "point_IoU": 0.9194805194805195
+          }
+        },
+        {
+          "gt_id": 35,
+          "raw_label": "paper towel roll",
+          "category_id": 138,
+          "encoded_id": 3036,
+          "vertices": 336,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "47",
+            "label": "paper",
+            "point_IoU": 0.9107142857142857
+          }
+        },
+        {
+          "gt_id": 36,
+          "raw_label": "shelf",
+          "category_id": 8,
+          "encoded_id": 3037,
+          "vertices": 2598,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "18",
+            "label": "computer tower",
+            "point_IoU": 0.8329787234042553
+          }
+        },
+        {
+          "gt_id": 38,
+          "raw_label": "file cabinet",
+          "category_id": 75,
+          "encoded_id": 3039,
+          "vertices": 1438,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "10",
+            "label": "stool",
+            "point_IoU": 0.4721835883171071
+          }
+        },
+        {
+          "gt_id": 39,
+          "raw_label": "fan",
+          "category_id": 76,
+          "encoded_id": 3040,
+          "vertices": 1641,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "110",
+            "label": "fan",
+            "point_IoU": 0.596228508042152
+          }
+        },
+        {
+          "gt_id": 40,
+          "raw_label": "object",
+          "category_id": 1163,
+          "encoded_id": 3041,
+          "vertices": 591,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "111",
+            "label": "box",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 41,
+          "raw_label": "pillow",
+          "category_id": 13,
+          "encoded_id": 3042,
+          "vertices": 731,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "100",
+            "label": "cushion",
+            "point_IoU": 0.38303693570451436
+          }
+        }
+      ],
+      "predictions": [
+        {
+          "node_id": "99",
+          "label": "door",
+          "confidence": 0.9280927472706706,
+          "vertices": 6961
+        },
+        {
+          "node_id": "118",
+          "label": "cabinet",
+          "confidence": 0.7910191542423609,
+          "vertices": 9280
+        },
+        {
+          "node_id": "61",
+          "label": "whiteboard",
+          "confidence": 0.3678075447241477,
+          "vertices": 1195
+        },
+        {
+          "node_id": "8",
+          "label": "whiteboard",
+          "confidence": 0.2897609245409563,
+          "vertices": 345
+        },
+        {
+          "node_id": "72",
+          "label": "sofa",
+          "confidence": 0.9193480114508155,
+          "vertices": 3270
+        },
+        {
+          "node_id": "112",
+          "label": "sofa",
+          "confidence": 0.7388519764423349,
+          "vertices": 3310
+        },
+        {
+          "node_id": "51",
+          "label": "desk",
+          "confidence": 0.6531952082431542,
+          "vertices": 4734
+        },
+        {
+          "node_id": "50",
+          "label": "bookshelf",
+          "confidence": 0.592153103045323,
+          "vertices": 4640
+        },
+        {
+          "node_id": "75",
+          "label": "cushion",
+          "confidence": 0.6792739868532272,
+          "vertices": 2163
+        },
+        {
+          "node_id": "12",
+          "label": "computer monitor",
+          "confidence": 0.8299588231117461,
+          "vertices": 1452
+        },
+        {
+          "node_id": "161",
+          "label": "cushion",
+          "confidence": 0.6836808118437546,
+          "vertices": 1772
+        },
+        {
+          "node_id": "1",
+          "label": "office chair",
+          "confidence": 0.8707968251216586,
+          "vertices": 1867
+        },
+        {
+          "node_id": "173",
+          "label": "roller blind",
+          "confidence": 0.6305838765893705,
+          "vertices": 526
+        },
+        {
+          "node_id": "24",
+          "label": "desk",
+          "confidence": 0.6015619810971414,
+          "vertices": 2247
+        },
+        {
+          "node_id": "171",
+          "label": "roller blind",
+          "confidence": 0.681900887123264,
+          "vertices": 242
+        },
+        {
+          "node_id": "23",
+          "label": "computer monitor",
+          "confidence": 0.859819654338344,
+          "vertices": 2686
+        },
+        {
+          "node_id": "5",
+          "label": "computer monitor",
+          "confidence": 0.8334725515829341,
+          "vertices": 2274
+        },
+        {
+          "node_id": "18",
+          "label": "computer tower",
+          "confidence": 0.6526800705396066,
+          "vertices": 2571
+        },
+        {
+          "node_id": "53",
+          "label": "office chair",
+          "confidence": 0.9103248114109166,
+          "vertices": 1653
+        },
+        {
+          "node_id": "37",
+          "label": "window",
+          "confidence": 0.45730969882773465,
+          "vertices": 1378
+        },
+        {
+          "node_id": "19",
+          "label": "whiteboard",
+          "confidence": 0.47996558283204543,
+          "vertices": 246
+        },
+        {
+          "node_id": "34",
+          "label": "desk",
+          "confidence": 0.6886063042274667,
+          "vertices": 1681
+        },
+        {
+          "node_id": "10",
+          "label": "stool",
+          "confidence": 0.7925675693609623,
+          "vertices": 679
+        },
+        {
+          "node_id": "32",
+          "label": "cubicle partition",
+          "confidence": 0.7449874092356141,
+          "vertices": 1142
+        },
+        {
+          "node_id": "218",
+          "label": "desk",
+          "confidence": 0.6096142534248503,
+          "vertices": 1381
+        },
+        {
+          "node_id": "100",
+          "label": "cushion",
+          "confidence": 0.7855631943999617,
+          "vertices": 280
+        },
+        {
+          "node_id": "27",
+          "label": "computer monitor",
+          "confidence": 0.2640625453603482,
+          "vertices": 40
+        },
+        {
+          "node_id": "39",
+          "label": "window",
+          "confidence": 0.2942410650047011,
+          "vertices": 1265
+        },
+        {
+          "node_id": "264",
+          "label": "whiteboard",
+          "confidence": 0.5958768550133312,
+          "vertices": 127
+        },
+        {
+          "node_id": "31",
+          "label": "cushion",
+          "confidence": 0.6791986880368067,
+          "vertices": 433
+        },
+        {
+          "node_id": "110",
+          "label": "fan",
+          "confidence": 0.8090929287849725,
+          "vertices": 1237
+        },
+        {
+          "node_id": "196",
+          "label": "desk",
+          "confidence": 0.5491145590127579,
+          "vertices": 883
+        },
+        {
+          "node_id": "111",
+          "label": "box",
+          "confidence": 0.7546154477925591,
+          "vertices": 591
+        },
+        {
+          "node_id": "17",
+          "label": "window",
+          "confidence": 0.7894203854092369,
+          "vertices": 761
+        },
+        {
+          "node_id": "101",
+          "label": "pillow",
+          "confidence": 0.6645149200881337,
+          "vertices": 66
+        },
+        {
+          "node_id": "6",
+          "label": "keyboard",
+          "confidence": 0.8448773758375827,
+          "vertices": 385
+        },
+        {
+          "node_id": "57",
+          "label": "box",
+          "confidence": 0.14915949134585368,
+          "vertices": 527
+        },
+        {
+          "node_id": "260",
+          "label": "box",
+          "confidence": 0.7488742286069958,
+          "vertices": 556
+        },
+        {
+          "node_id": "120",
+          "label": "book",
+          "confidence": 0.5917163795106922,
+          "vertices": 328
+        },
+        {
+          "node_id": "30",
+          "label": "box",
+          "confidence": 0.0,
+          "vertices": 29
+        },
+        {
+          "node_id": "16",
+          "label": "desk lamp",
+          "confidence": 0.0,
+          "vertices": 272
+        },
+        {
+          "node_id": "186",
+          "label": "telephone",
+          "confidence": 0.7921515566015601,
+          "vertices": 428
+        },
+        {
+          "node_id": "277",
+          "label": "keyboard",
+          "confidence": 0.84962224786645,
+          "vertices": 157
+        },
+        {
+          "node_id": "56",
+          "label": "bottle",
+          "confidence": 0.8915547058020682,
+          "vertices": 123
+        },
+        {
+          "node_id": "116",
+          "label": "box",
+          "confidence": 0.7687806718922641,
+          "vertices": 377
+        },
+        {
+          "node_id": "29",
+          "label": "wastebasket",
+          "confidence": 0.5106043052702043,
+          "vertices": 617
+        },
+        {
+          "node_id": "40",
+          "label": "paper",
+          "confidence": 0.046314035011097696,
+          "vertices": 0
+        },
+        {
+          "node_id": "122",
+          "label": "paper",
+          "confidence": 0.19269162974566353,
+          "vertices": 463
+        },
+        {
+          "node_id": "13",
+          "label": "wastebasket",
+          "confidence": 0.8640258499503296,
+          "vertices": 382
+        },
+        {
+          "node_id": "244",
+          "label": "speaker",
+          "confidence": 0.5114480550766123,
+          "vertices": 480
+        },
+        {
+          "node_id": "42",
+          "label": "papers",
+          "confidence": 0.7897112950407099,
+          "vertices": 335
+        },
+        {
+          "node_id": "174",
+          "label": "desk",
+          "confidence": 0.4668872524286756,
+          "vertices": 324
+        },
+        {
+          "node_id": "58",
+          "label": "bottle",
+          "confidence": 0.6121943964234245,
+          "vertices": 88
+        },
+        {
+          "node_id": "310",
+          "label": "box",
+          "confidence": 0.5393025950110704,
+          "vertices": 640
+        },
+        {
+          "node_id": "7",
+          "label": "bottle",
+          "confidence": 0.7592235284760873,
+          "vertices": 212
+        },
+        {
+          "node_id": "2",
+          "label": "plastic crate",
+          "confidence": 0.45335906827802513,
+          "vertices": 373
+        },
+        {
+          "node_id": "139",
+          "label": "paper",
+          "confidence": 0.5626191137755026,
+          "vertices": 338
+        },
+        {
+          "node_id": "121",
+          "label": "paper",
+          "confidence": 0.5646492021653526,
+          "vertices": 132
+        },
+        {
+          "node_id": "223",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "47",
+          "label": "paper",
+          "confidence": 0.6069628150028122,
+          "vertices": 306
+        },
+        {
+          "node_id": "191",
+          "label": "keyboard",
+          "confidence": 0.25003181272447,
+          "vertices": 0
+        },
+        {
+          "node_id": "143",
+          "label": "box",
+          "confidence": 0.5188301136046675,
+          "vertices": 0
+        },
+        {
+          "node_id": "91",
+          "label": "paper notes and cards",
+          "confidence": 0.8472641159757485,
+          "vertices": 0
+        },
+        {
+          "node_id": "298",
+          "label": "paper",
+          "confidence": 0.6533025159129442,
+          "vertices": 173
+        },
+        {
+          "node_id": "323",
+          "label": "headphones",
+          "confidence": 0.8039612724630246,
+          "vertices": 105
+        },
+        {
+          "node_id": "194",
+          "label": "paper",
+          "confidence": 0.5873608570229654,
+          "vertices": 203
+        },
+        {
+          "node_id": "119",
+          "label": "box",
+          "confidence": 0.48467582381682844,
+          "vertices": 30
+        },
+        {
+          "node_id": "254",
+          "label": "tv stand",
+          "confidence": 0.5075794286679907,
+          "vertices": 89
+        },
+        {
+          "node_id": "105",
+          "label": "cable",
+          "confidence": 0.3914133061552592,
+          "vertices": 0
+        },
+        {
+          "node_id": "313",
+          "label": "coat hanger",
+          "confidence": 0.550636103449364,
+          "vertices": 212
+        },
+        {
+          "node_id": "43",
+          "label": "books",
+          "confidence": 0.6346300030544175,
+          "vertices": 460
+        },
+        {
+          "node_id": "90",
+          "label": "framed picture",
+          "confidence": 0.9348579499184793,
+          "vertices": 0
+        },
+        {
+          "node_id": "333",
+          "label": "box",
+          "confidence": 0.6584383961191322,
+          "vertices": 215
+        },
+        {
+          "node_id": "262",
+          "label": "paper document",
+          "confidence": 0.4893911171836397,
+          "vertices": 344
+        },
+        {
+          "node_id": "3",
+          "label": "bottle",
+          "confidence": 0.8799918942358902,
+          "vertices": 151
+        },
+        {
+          "node_id": "124",
+          "label": "paper",
+          "confidence": 0.8501207250439995,
+          "vertices": 0
+        },
+        {
+          "node_id": "14",
+          "label": "trophy",
+          "confidence": 0.6471413073130908,
+          "vertices": 332
+        },
+        {
+          "node_id": "327",
+          "label": "bottle",
+          "confidence": 0.729151943484714,
+          "vertices": 189
+        },
+        {
+          "node_id": "123",
+          "label": "book",
+          "confidence": 0.6269540737723278,
+          "vertices": 232
+        },
+        {
+          "node_id": "295",
+          "label": "paper",
+          "confidence": 0.44232330687367505,
+          "vertices": 0
+        },
+        {
+          "node_id": "172",
+          "label": "computer mouse",
+          "confidence": 0.5486734158222023,
+          "vertices": 131
+        },
+        {
+          "node_id": "78",
+          "label": "paper note",
+          "confidence": 0.8806793308236736,
+          "vertices": 0
+        },
+        {
+          "node_id": "275",
+          "label": "paper",
+          "confidence": 0.4776806992299471,
+          "vertices": 229
+        },
+        {
+          "node_id": "67",
+          "label": "paper",
+          "confidence": 0.8003938211772129,
+          "vertices": 0
+        },
+        {
+          "node_id": "312",
+          "label": "paper",
+          "confidence": 0.3303082910891038,
+          "vertices": 0
+        },
+        {
+          "node_id": "83",
+          "label": "paper note",
+          "confidence": 0.23122200427246997,
+          "vertices": 0
+        },
+        {
+          "node_id": "190",
+          "label": "cup",
+          "confidence": 0.6975078162380625,
+          "vertices": 70
+        },
+        {
+          "node_id": "45",
+          "label": "bottle",
+          "confidence": 0.8347892495536361,
+          "vertices": 51
+        },
+        {
+          "node_id": "243",
+          "label": "speaker",
+          "confidence": 0.7964854363179282,
+          "vertices": 74
+        },
+        {
+          "node_id": "257",
+          "label": "speaker",
+          "confidence": 0.682074173503557,
+          "vertices": 153
+        },
+        {
+          "node_id": "88",
+          "label": "paper note",
+          "confidence": 0.9057126015497106,
+          "vertices": 0
+        },
+        {
+          "node_id": "79",
+          "label": "paper note",
+          "confidence": 0.513439469926111,
+          "vertices": 0
+        },
+        {
+          "node_id": "354",
+          "label": "window",
+          "confidence": 0.5946587644948601,
+          "vertices": 146
+        },
+        {
+          "node_id": "113",
+          "label": "light switch",
+          "confidence": 0.5707377049180328,
+          "vertices": 0
+        },
+        {
+          "node_id": "286",
+          "label": "bottle",
+          "confidence": 0.6526124110988922,
+          "vertices": 205
+        },
+        {
+          "node_id": "289",
+          "label": "power strip",
+          "confidence": 0.6196316029242669,
+          "vertices": 217
+        },
+        {
+          "node_id": "329",
+          "label": "cable",
+          "confidence": 0.2478485370051635,
+          "vertices": 0
+        },
+        {
+          "node_id": "304",
+          "label": "cup",
+          "confidence": 0.9027851595346611,
+          "vertices": 103
+        },
+        {
+          "node_id": "33",
+          "label": "paper",
+          "confidence": 0.5936089814028376,
+          "vertices": 0
+        },
+        {
+          "node_id": "231",
+          "label": "sticky note",
+          "confidence": 0.8627305542025906,
+          "vertices": 118
+        },
+        {
+          "node_id": "294",
+          "label": "trophy",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "330",
+          "label": "paper",
+          "confidence": 0.5029329716539129,
+          "vertices": 0
+        },
+        {
+          "node_id": "93",
+          "label": "paper notes and cards",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "82",
+          "label": "sticky note",
+          "confidence": 0.7007955415087106,
+          "vertices": 0
+        },
+        {
+          "node_id": "288",
+          "label": "cup",
+          "confidence": 0.27452521059838697,
+          "vertices": 0
+        },
+        {
+          "node_id": "92",
+          "label": "paper notes and cards",
+          "confidence": 0.8633444766651392,
+          "vertices": 0
+        },
+        {
+          "node_id": "164",
+          "label": "marker",
+          "confidence": 0.6498541529212238,
+          "vertices": 0
+        },
+        {
+          "node_id": "166",
+          "label": "desk",
+          "confidence": 0.5615894722084877,
+          "vertices": 328
+        },
+        {
+          "node_id": "73",
+          "label": "whiteboard eraser",
+          "confidence": 0.6404319453386208,
+          "vertices": 0
+        },
+        {
+          "node_id": "80",
+          "label": "sticky note",
+          "confidence": 0.6992226001249392,
+          "vertices": 0
+        }
+      ],
+      "graph_sha256": "7ba2037ede4b9096d14201d02a67721cbaca72c98213eb5d3562ba43d2870f09",
+      "prediction_cloud": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/instance_cloud_bundle_measured.ply",
+      "prediction_cloud_sha256": "956a27a314cc733a125ecdeee9dba9b441c03d906eade7bd03febeec123d6a2a",
+      "GT_hashes": {
+        "mesh_sha256": "b32e7c910ac77944f96f9ae69b214b36c8e151b8120bf7e7eb9b9bcb04d848b1",
+        "segments_sha256": "03cb779304eca3b0e4121826078c1a936e7c1095721ad7d0c85a47198fad4018",
+        "aggregation_sha256": "3ba40e01e08b68869f04ed1422aed44d39e804b9f1a27f1c93f9af933c9846a5",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      },
+      "protocol": "class_agnostic_point_masks_full_official_reconstruction",
+      "GT_grouping": false,
+      "GT_in_construction": false,
+      "transfer": {
+        "method": "nearest canonical instance point within fixed 5cm",
+        "radius_m": 0.05,
+        "within_radius_fraction": 1.0,
+        "GT_registration": false,
+        "segment_smoothing": "author ESAM geometric regions, >0.5 majority; no instance GT"
+      },
+      "scope": "Validation pilot, not full 312-scan benchmark; source sampling/point transfer differ by native output representation.",
+      "profile": "coherent_final_entity_identity",
+      "baselines": {
+        "v19": {
+          "all_ap": 0.22070917323088823,
+          "all_ap_50%": 0.37181805051585265,
+          "all_ap_25%": 0.6622040925552956,
+          "classes": {
+            "object": {
+              "ap": 0.22070917323088823,
+              "ap50%": 0.37181805051585265,
+              "ap25%": 0.6622040925552956
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.33582955374371687,
+          "all_ap_50%": 0.5591284498193505,
+          "all_ap_25%": 0.7773008291046445,
+          "classes": {
+            "object": {
+              "ap": 0.33582955374371687,
+              "ap50%": 0.5591284498193505,
+              "ap25%": 0.7773008291046445
+            }
+          }
+        }
+      },
+      "baseline_receipts": {
+        "v19": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_expansion_work/first_completed_scan_evaluation.json",
+          "sha256": "a000ad1375a0e65d9a134db50fd4ad0723e7d7be38f551711f27b99d7ea4c62b"
+        },
+        "ESAM": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_expansion_work/first_completed_scan_evaluation.json",
+          "sha256": "a000ad1375a0e65d9a134db50fd4ad0723e7d7be38f551711f27b99d7ea4c62b"
+        }
+      },
+      "delta_percentage_points": {
+        "v19": {
+          "all_ap_25%": -4.121097484937131,
+          "all_ap_50%": -0.40363883027394465,
+          "all_ap": -0.12601247429316065
+        },
+        "ESAM": {
+          "all_ap_25%": -15.630771139872024,
+          "all_ap_50%": -19.13467876062373,
+          "all_ap": -11.638050525576023
+        }
+      },
+      "necessary_per_scan_ESAM_improvement": false
+    },
+    "primary_mean_AP_thresholds": ".50 through .90",
+    "score_input_audit": {
+      "schema_version": 2,
+      "complete": true,
+      "audit": "completed_native_anchor_evaluator_score_inputs",
+      "target": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00",
+      "evaluator_wrapper_expected_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+      "score_inputs_sha256": "b833cc16f31cb18fee5022b0be505e221fac0e5e00025d5d7d654b060357c1a9",
+      "validated_tracks_sha256": "112d9d5ff928c6601f53a08b08a822063d3a85a1985b897e53a5c6d63bcfc522",
+      "files": {
+        "evaluator_wrapper": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/evaluate_scan200.py",
+          "sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c"
+        },
+        "completion": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/research_completion.json",
+          "sha256": "e8025d3a735449786a1b5ef5380f4d730d75cbbd39a2c4d18b3168bbeaf49721"
+        },
+        "graph": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/topology_map.json",
+          "sha256": "7ba2037ede4b9096d14201d02a67721cbaca72c98213eb5d3562ba43d2870f09"
+        },
+        "validated_tracks": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/validated_object_tracks.json",
+          "sha256": "112d9d5ff928c6601f53a08b08a822063d3a85a1985b897e53a5c6d63bcfc522"
+        },
+        "signed_score_reference_inputs": [],
+        "updated_frame_confidence_inputs": [
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000000_updated_instance.json",
+            "sha256": "2a66172b85c91d96dab66d44868f0b62c6f9654fd92890c06eeebd08f7a708b4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000040_updated_instance.json",
+            "sha256": "6281b19c281ed7876452a000afb94939f8e997af397ebac21232b44557a5603d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000080_updated_instance.json",
+            "sha256": "5e80e31b0003bf0cb86388f241433a9b61dda6847de0f61742f15e8ec1cde337"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000120_updated_instance.json",
+            "sha256": "8983e5bc9c8ef7b5b737d82b5109ca0501fbc89443836755b320861b000fbf03"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000160_updated_instance.json",
+            "sha256": "756b080de6f9ff881cbe6aaeefd250bcd98a0ba54b77d1b5be8c17093d80a480"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000200_updated_instance.json",
+            "sha256": "da6c020dae4edc3978935b7ed4c7c58b9cbd352ac5f3a1b14d862925143310f4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000240_updated_instance.json",
+            "sha256": "9d2b4f7614bd9fdadd6b0b792d18132979097bf4ce8a7b99bc23be80fa794f6d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000280_updated_instance.json",
+            "sha256": "649214fa2e86b2836d58a6c712aed42185bd68294b0b112083bfff16905ec28b"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000320_updated_instance.json",
+            "sha256": "c515703aafce6fc78cc1093a6ee659256bf30d5007c6d567c970134340c3c9f9"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000360_updated_instance.json",
+            "sha256": "595430c9654142f6cb9d5068e0fc23999b7a85febff21a8cb53e3589290874d9"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000400_updated_instance.json",
+            "sha256": "71cab0a351b0dc8fd6d9837397008b5b115438f918b42ccb54cee2fa5f06674e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000440_updated_instance.json",
+            "sha256": "a4b99b2680d9ca3ac13c9b3d204ceecd136e69a803488dff765ed09e24673ff4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000480_updated_instance.json",
+            "sha256": "baaf156080841b27ca7770f4c165b25ece931ac6252027e9ad3ad802ab821abd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000520_updated_instance.json",
+            "sha256": "8b148a307a44028f414d62797e1379a8defe4535999a2c9c950c0852e63133b3"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000560_updated_instance.json",
+            "sha256": "8ee98af7ad1144c0fad5d72a8dcf5b5c9a8141ce430fe66ee18d7420b6d93062"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000600_updated_instance.json",
+            "sha256": "25aa1493f3d8a14c9f98f8be9605a4dac2ec24b912534106a11adefa5fd023ad"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000640_updated_instance.json",
+            "sha256": "3164bc854a61ad81e48a4e4732c9b2591f06b81c8a3c81727dde3d0b378c2324"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000680_updated_instance.json",
+            "sha256": "56f6aba80c49855b1544d625bfc4771d86b2391b2caeb9e03bbe5f783f8a96df"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000720_updated_instance.json",
+            "sha256": "a3d967f18774d0dbb55fb1d906a080dc48940014762e3f38c86ea8b4d1ea474c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000760_updated_instance.json",
+            "sha256": "2e83792d238c775b2729b389c301419a5e94b3b87d7451bb64b91cc1b7515ad8"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000800_updated_instance.json",
+            "sha256": "8dec75471c7a73d993345609d7832dff9b4938836f96fed3b78eaf97c3612036"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000840_updated_instance.json",
+            "sha256": "99dc5cbb284ddb03e6c8211e58bbf9ca88d1269b8ca1ca622147ed4e2aa0f6b6"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000880_updated_instance.json",
+            "sha256": "a71b3a434de1907e548a0e7135b20347d8ab343e7061c9f1502aeaff2c1ad8f0"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000920_updated_instance.json",
+            "sha256": "78fda2106775a35f864d88d9dee0ae52291d1b8dbac71a044fc4432a1fea46de"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/000960_updated_instance.json",
+            "sha256": "0d8b94aa951582749902f24e1f5cbaca1609c699ebe92b038ef56dd4d186357b"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001000_updated_instance.json",
+            "sha256": "3155b38ff61a2bad0a4bee69a45e7d08c77a9b4d30998eea8da67297e6bdfaa4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001040_updated_instance.json",
+            "sha256": "141c747440e9ad39f34fd83ec6e1f6177ddf1f5168b4aba176f5dbb0ceddd586"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001080_updated_instance.json",
+            "sha256": "6f87d7514936b9e35bf9af79ee33ca9d7481f3dbd9cfddc84e926792470f0805"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001120_updated_instance.json",
+            "sha256": "02481dc73bb080a706ecda93194ff841ea331b153e5fbd99a72ede9e5b6ababa"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001160_updated_instance.json",
+            "sha256": "aa3dcc1c10b276c3fbaf706372a6166235aa6fc427aad3c0486319ea8b5c7836"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001200_updated_instance.json",
+            "sha256": "a4d3b8f528b0d85ae9f7ed48a0c9680e2c806da2b5809cb2f22521f0e759ad21"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001240_updated_instance.json",
+            "sha256": "e0f34763262391f7b5bc913491e6c09e353e71d690e63e2a18086894a44bf538"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001280_updated_instance.json",
+            "sha256": "bef9983afc3189c02d77ac583c010b2422c0d35a88e08947eb98d3a28fd84271"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001320_updated_instance.json",
+            "sha256": "7fc62f6a04af4fa43cba38ff6c0ea7fad419ac492547ad357bdf3c34b935deb5"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001360_updated_instance.json",
+            "sha256": "0cae6b042e692dbd9727d88fa6e6c6705d46828de3a8aefb46bb4e17cfc70c3c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001400_updated_instance.json",
+            "sha256": "e42bbb0b81eb7c90498f0ad826daa590630a924ba2fec391e7b6508b2063e25f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001440_updated_instance.json",
+            "sha256": "55207163763b5544094fc5bf12aefd496393f7af20355d459cc8b90d718c38dd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001480_updated_instance.json",
+            "sha256": "4d8c1fc3b979e47e4cc16d54d1460884b09a52e05392f9ef9ea737c3e049b521"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001520_updated_instance.json",
+            "sha256": "f95758e3116e8f70b301833a9254580ba49cbe45fcb592e9518e37e80c72ff62"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001560_updated_instance.json",
+            "sha256": "eeeee635fff56e433bdf6b4c59e5920095788701045365e32cac28902082c8c7"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001600_updated_instance.json",
+            "sha256": "eaaeceb8ac01e0780dadb73f4843706e0c4cddd4d4042a73a1d3fcf899df4402"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001640_updated_instance.json",
+            "sha256": "a73657956fdd1a97e82030a9c9c8fb527f79e775805034aed4f6f9993271b40c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001680_updated_instance.json",
+            "sha256": "bbd7a4d7402e5c54b447bb09c1bae82aa0a9e1702559851dca4db9bb1d7449d3"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001720_updated_instance.json",
+            "sha256": "52aa36d9d9695f8067ff631d1de5409b01223e715a9420bd4b5eb90dcd4d4054"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001760_updated_instance.json",
+            "sha256": "820ab76005fb5a9c9603d2547e532f72dbebb1a82ba5cb1de1301b1e2b6a4acd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001800_updated_instance.json",
+            "sha256": "474d419e26bc750028a67c1eb7e3d51de0e7c151c90ea6bdf4f74670f9b637dc"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001840_updated_instance.json",
+            "sha256": "9232989213c2ee2931b8b76ddc3e2bd3d1fdff8a71a4823fc47e5ec1ae3bc6b6"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001880_updated_instance.json",
+            "sha256": "0154959bb26b9ae9e2f47a527caca4116b36484317eeb5f4ebf24ff28a66355a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/refined_instance/001920_updated_instance.json",
+            "sha256": "1635486538205b6630c63f6cda4cea7fe2325e0b7ea5fc697ac458c110b0b7f6"
+          }
+        ]
+      },
+      "score_contract": {
+        "graph_nodes": 110,
+        "validated_tracks": 110,
+        "extra_validated_tracks": 0,
+        "updated_frame_rows": 1126,
+        "complete_graph_node_track_coverage": true,
+        "graph_nodes_with_explicit_confidence": 110,
+        "graph_nodes_with_signed_native_reference": 0,
+        "explicit_graph_track_confidences_equal": true,
+        "graph_track_confidences_equal": true,
+        "node_score_origins": {
+          "99": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9280927472706706
+          },
+          "118": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7910191542423609
+          },
+          "61": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.3678075447241477
+          },
+          "8": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2897609245409563
+          },
+          "72": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9193480114508155
+          },
+          "112": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7388519764423349
+          },
+          "51": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6531952082431542
+          },
+          "50": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.592153103045323
+          },
+          "75": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6792739868532272
+          },
+          "12": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8299588231117461
+          },
+          "161": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6836808118437546
+          },
+          "1": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8707968251216586
+          },
+          "173": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6305838765893705
+          },
+          "24": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6015619810971414
+          },
+          "171": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.681900887123264
+          },
+          "23": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.859819654338344
+          },
+          "5": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8334725515829341
+          },
+          "18": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6526800705396066
+          },
+          "53": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9103248114109166
+          },
+          "37": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.45730969882773465
+          },
+          "19": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.47996558283204543
+          },
+          "34": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6886063042274667
+          },
+          "10": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7925675693609623
+          },
+          "32": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7449874092356141
+          },
+          "218": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6096142534248503
+          },
+          "100": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7855631943999617
+          },
+          "27": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2640625453603482
+          },
+          "39": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2942410650047011
+          },
+          "264": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5958768550133312
+          },
+          "31": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6791986880368067
+          },
+          "110": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8090929287849725
+          },
+          "196": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5491145590127579
+          },
+          "111": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7546154477925591
+          },
+          "17": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7894203854092369
+          },
+          "101": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6645149200881337
+          },
+          "6": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8448773758375827
+          },
+          "57": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.14915949134585368
+          },
+          "260": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7488742286069958
+          },
+          "120": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5917163795106922
+          },
+          "30": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "16": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "186": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7921515566015601
+          },
+          "277": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.84962224786645
+          },
+          "56": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8915547058020682
+          },
+          "116": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7687806718922641
+          },
+          "29": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5106043052702043
+          },
+          "40": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.046314035011097696
+          },
+          "122": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.19269162974566353
+          },
+          "13": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8640258499503296
+          },
+          "244": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5114480550766123
+          },
+          "42": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7897112950407099
+          },
+          "174": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4668872524286756
+          },
+          "58": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6121943964234245
+          },
+          "310": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5393025950110704
+          },
+          "7": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7592235284760873
+          },
+          "2": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.45335906827802513
+          },
+          "139": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5626191137755026
+          },
+          "121": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5646492021653526
+          },
+          "223": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "47": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6069628150028122
+          },
+          "191": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.25003181272447
+          },
+          "143": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5188301136046675
+          },
+          "91": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8472641159757485
+          },
+          "298": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6533025159129442
+          },
+          "323": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8039612724630246
+          },
+          "194": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5873608570229654
+          },
+          "119": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.48467582381682844
+          },
+          "254": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5075794286679907
+          },
+          "105": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.3914133061552592
+          },
+          "313": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.550636103449364
+          },
+          "43": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6346300030544175
+          },
+          "90": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9348579499184793
+          },
+          "333": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6584383961191322
+          },
+          "262": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4893911171836397
+          },
+          "3": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8799918942358902
+          },
+          "124": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8501207250439995
+          },
+          "14": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6471413073130908
+          },
+          "327": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.729151943484714
+          },
+          "123": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6269540737723278
+          },
+          "295": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.44232330687367505
+          },
+          "172": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5486734158222023
+          },
+          "78": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8806793308236736
+          },
+          "275": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4776806992299471
+          },
+          "67": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8003938211772129
+          },
+          "312": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.3303082910891038
+          },
+          "83": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.23122200427246997
+          },
+          "190": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6975078162380625
+          },
+          "45": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8347892495536361
+          },
+          "243": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7964854363179282
+          },
+          "257": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.682074173503557
+          },
+          "88": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9057126015497106
+          },
+          "79": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.513439469926111
+          },
+          "354": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5946587644948601
+          },
+          "113": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5707377049180328
+          },
+          "286": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6526124110988922
+          },
+          "289": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6196316029242669
+          },
+          "329": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2478485370051635
+          },
+          "304": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9027851595346611
+          },
+          "33": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5936089814028376
+          },
+          "231": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8627305542025906
+          },
+          "294": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "330": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5029329716539129
+          },
+          "93": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "82": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7007955415087106
+          },
+          "288": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.27452521059838697
+          },
+          "92": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8633444766651392
+          },
+          "164": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6498541529212238
+          },
+          "166": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5615894722084877
+          },
+          "73": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6404319453386208
+          },
+          "80": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6992226001249392
+          }
+        },
+        "comparison": "exact numeric equality after pinned-wrapper float conversion; no tolerance",
+        "signed_native_reference_enabled": false,
+        "native_reference_comparison": "exact canonical JSON native identity excluding only graph position/shape, plus exact full track row",
+        "effective_score_source": "validated_object_tracks.json",
+        "updated_frame_fallback_can_affect_graph_node_scores": false,
+        "scores_rewritten": false
+      },
+      "GT_read": false,
+      "evaluator_called_by_audit": false,
+      "primary_protocol_changed": false,
+      "limitations": [
+        "Additional score-input audit only; existing completion, geometry, code, manifest, official source and GT checks remain required.",
+        "Explicit graph-score equality alone does not authenticate historical track contents; missing graph scores require signed native identity equality excluding only recomputed position/shape, and an unchanged full track row.",
+        "audit_then_invoke rechecks signed files and frame inventory immediately before and after its callback; a standalone audit does not guard a later call.",
+        "No filesystem lock is held: transient changes restored between checks, or changes after an input's last individual check, may escape detection.",
+        "A passing audit is not an AP result or an algorithm improvement."
+      ],
+      "invocation_guard": {
+        "signed_inputs_rechecked_before_callback": true,
+        "signed_inputs_rechecked_after_callback": true,
+        "updated_frame_inventory_rechecked": true,
+        "result_released_only_after_checks": true
+      }
+    },
+    "full_cloud_and_graph_verified": true,
+    "statistical_significance_claimed": false
+  },
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/evaluation_seed.json",
+    "sha256": "b6706ad8ee199ceeb93860e1c06aa057b688f97173f262c030171040ec9adddb"
+  },
+  "evaluator_supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/evaluate_coherent_suite.py",
+    "sha256": "3199d2a544d74ed935af8b3ddeeecf2ff69246c00357df49cf5aa218f7d2da0c"
+  },
+  "publication_files": {
+    "graph": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/topology_map.json",
+      "sha256": "7ba2037ede4b9096d14201d02a67721cbaca72c98213eb5d3562ba43d2870f09"
+    },
+    "tracks": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/validated_object_tracks.json",
+      "sha256": "112d9d5ff928c6601f53a08b08a822063d3a85a1985b897e53a5c6d63bcfc522"
+    },
+    "geometry": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/instance_cloud_bundle_measured.ply",
+      "sha256": "956a27a314cc733a125ecdeee9dba9b441c03d906eade7bd03febeec123d6a2a"
+    },
+    "instance_cloud_cleaned.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/instance_cloud_cleaned.ply",
+      "sha256": "956a27a314cc733a125ecdeee9dba9b441c03d906eade7bd03febeec123d6a2a"
+    },
+    "topology_map_observed.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/topology_map_observed.json",
+      "sha256": "0d2d9cb749b0b578346d88e2c760826a1f0e59aaeba8cb7f5ccc2d0d1f7767e9"
+    },
+    "bundle_final_publication_audit.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/bundle_final_publication_audit.json",
+      "sha256": "005957690837788a01fe6ab2168af223086c962514a9a8cc00612d846b5d1989"
+    },
+    "bundle_publication_proof.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/bundle_publication_proof.json",
+      "sha256": "531aeb25d5135258cff5b57b26cfaa1dbd8f6ed4aff31ed253ea01d663954509"
+    },
+    "instance_cloud_bundle_measured.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/instance_cloud_bundle_measured.ply",
+      "sha256": "956a27a314cc733a125ecdeee9dba9b441c03d906eade7bd03febeec123d6a2a"
+    },
+    "completion": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/research_completion.json",
+      "sha256": "e8025d3a735449786a1b5ef5380f4d730d75cbbd39a2c4d18b3168bbeaf49721"
+    },
+    "context_spec": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/continuation/contexts/scannet__scene0025_00.json",
+      "sha256": "4de02aaeae23c5d75084f600f7b6426c02996f8025a8f866b9644c7697266b56"
+    },
+    "context_binding": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/continuation/contexts/scannet__scene0025_00_binding.json",
+      "sha256": "68157d57ed82c2b9ac29179f624cdc77fadd135ce5a533c0784ecbffe84df6e5"
+    },
+    "actual_construction_metadata": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0025_00/gpt_comparison.json",
+      "sha256": "1d4fcecc66449772d1f80ff7ba191c78e49fec0dfeaae79963539345165a41d1"
+    }
+  },
+  "full_geometry_replay": true,
+  "GT_in_construction": false,
+  "baseline_inference_repeated": false,
+  "API_calls": 0,
+  "training": false,
+  "formal_default": "v19",
+  "candidate_promoted": false,
+  "valid_metrics_available": true,
+  "evaluated_at_utc": "2026-10-13T22:30:50.775595+00:00"
+}

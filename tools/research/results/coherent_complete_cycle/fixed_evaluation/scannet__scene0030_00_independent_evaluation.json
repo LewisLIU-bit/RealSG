@@ -1,0 +1,2808 @@
+{
+  "schema": "eviscene.coherent_independent_context_evaluation.v1",
+  "complete": true,
+  "dataset": "scannet",
+  "scene": "scene0030_00",
+  "result": {
+    "complete": true,
+    "protocol": "scannet_native_mesh_points",
+    "result": {
+      "scene_id": "scene0030_00",
+      "processed_scene": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00",
+      "metrics": {
+        "all_ap": 0.27607070834090003,
+        "all_ap_50%": 0.5256290897041849,
+        "all_ap_25%": 0.6008023142053407,
+        "classes": {
+          "object": {
+            "ap": 0.27607070834090003,
+            "ap50%": 0.5256290897041849,
+            "ap25%": 0.6008023142053407
+          }
+        }
+      },
+      "predicted_objects": 124,
+      "eligible_GT_instances": 83,
+      "GT": [
+        {
+          "gt_id": 0,
+          "raw_label": "office chair",
+          "category_id": 10,
+          "encoded_id": 3001,
+          "vertices": 1077,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "13",
+            "label": "chair",
+            "point_IoU": 0.7437325905292479
+          }
+        },
+        {
+          "gt_id": 1,
+          "raw_label": "office chair",
+          "category_id": 10,
+          "encoded_id": 3002,
+          "vertices": 1994,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "23",
+            "label": "chair",
+            "point_IoU": 0.5115346038114343
+          }
+        },
+        {
+          "gt_id": 2,
+          "raw_label": "office chair",
+          "category_id": 10,
+          "encoded_id": 3003,
+          "vertices": 1935,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "24",
+            "label": "chair",
+            "point_IoU": 0.688475088072471
+          }
+        },
+        {
+          "gt_id": 3,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3004,
+          "vertices": 3692,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "367",
+            "label": "chair",
+            "point_IoU": 0.6146788990825688
+          }
+        },
+        {
+          "gt_id": 4,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3005,
+          "vertices": 3988,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "15",
+            "label": "chair",
+            "point_IoU": 0.7876128385155466
+          }
+        },
+        {
+          "gt_id": 5,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3006,
+          "vertices": 2656,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "366",
+            "label": "chair",
+            "point_IoU": 0.9543657923104564
+          }
+        },
+        {
+          "gt_id": 6,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3007,
+          "vertices": 2034,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "516",
+            "label": "chair",
+            "point_IoU": 0.9503441494591937
+          }
+        },
+        {
+          "gt_id": 7,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3008,
+          "vertices": 2062,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "17",
+            "label": "chair",
+            "point_IoU": 0.9388235294117647
+          }
+        },
+        {
+          "gt_id": 8,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3009,
+          "vertices": 1571,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "383",
+            "label": "chair",
+            "point_IoU": 0.6830941983780412
+          }
+        },
+        {
+          "gt_id": 9,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3010,
+          "vertices": 2544,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "94",
+            "label": "chair",
+            "point_IoU": 0.9834905660377359
+          }
+        },
+        {
+          "gt_id": 10,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3011,
+          "vertices": 1454,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "113",
+            "label": "chair",
+            "point_IoU": 0.917312661498708
+          }
+        },
+        {
+          "gt_id": 11,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3012,
+          "vertices": 1472,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "519",
+            "label": "chair",
+            "point_IoU": 0.8933423913043478
+          }
+        },
+        {
+          "gt_id": 12,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3013,
+          "vertices": 1292,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "6",
+            "label": "chair",
+            "point_IoU": 0.9634601043997018
+          }
+        },
+        {
+          "gt_id": 13,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3014,
+          "vertices": 1614,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "25",
+            "label": "chair",
+            "point_IoU": 0.7556179775280899
+          }
+        },
+        {
+          "gt_id": 14,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3015,
+          "vertices": 603,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "5",
+            "label": "chair",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 15,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3016,
+          "vertices": 1866,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "275",
+            "label": "chair",
+            "point_IoU": 0.9496183206106871
+          }
+        },
+        {
+          "gt_id": 17,
+          "raw_label": "bookshelf",
+          "category_id": 18,
+          "encoded_id": 3018,
+          "vertices": 7331,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "342",
+            "label": "bookshelf",
+            "point_IoU": 0.2643581081081081
+          }
+        },
+        {
+          "gt_id": 18,
+          "raw_label": "bookshelf",
+          "category_id": 18,
+          "encoded_id": 3019,
+          "vertices": 14016,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "125",
+            "label": "bookshelf",
+            "point_IoU": 0.28612229001687656
+          }
+        },
+        {
+          "gt_id": 19,
+          "raw_label": "bookshelf",
+          "category_id": 18,
+          "encoded_id": 3020,
+          "vertices": 5002,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "21",
+            "label": "bookshelf",
+            "point_IoU": 0.5287081339712919
+          }
+        },
+        {
+          "gt_id": 20,
+          "raw_label": "bookshelf",
+          "category_id": 18,
+          "encoded_id": 3021,
+          "vertices": 2522,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "344",
+            "label": "bookshelf",
+            "point_IoU": 0.6385742838107928
+          }
+        },
+        {
+          "gt_id": 21,
+          "raw_label": "blackboard",
+          "category_id": 89,
+          "encoded_id": 3022,
+          "vertices": 16827,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "1",
+            "label": "chair",
+            "point_IoU": 0.007617265802485634
+          }
+        },
+        {
+          "gt_id": 22,
+          "raw_label": "blackboard",
+          "category_id": 89,
+          "encoded_id": 3023,
+          "vertices": 5589,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "382",
+            "label": "chalkboard",
+            "point_IoU": 0.23394555164777908
+          }
+        },
+        {
+          "gt_id": 23,
+          "raw_label": "book",
+          "category_id": 22,
+          "encoded_id": 3024,
+          "vertices": 1172,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "537",
+            "label": "book",
+            "point_IoU": 0.1075085324232082
+          }
+        },
+        {
+          "gt_id": 24,
+          "raw_label": "book",
+          "category_id": 22,
+          "encoded_id": 3025,
+          "vertices": 1198,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "487",
+            "label": "book",
+            "point_IoU": 0.05425709515859766
+          }
+        },
+        {
+          "gt_id": 25,
+          "raw_label": "book",
+          "category_id": 22,
+          "encoded_id": 3026,
+          "vertices": 777,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "344",
+            "label": "bookshelf",
+            "point_IoU": 0.0708502024291498
+          }
+        },
+        {
+          "gt_id": 26,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3027,
+          "vertices": 6162,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "29",
+            "label": "window",
+            "point_IoU": 0.7474883790673265
+          }
+        },
+        {
+          "gt_id": 27,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3028,
+          "vertices": 5420,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "29",
+            "label": "window",
+            "point_IoU": 0.006642066420664207
+          }
+        },
+        {
+          "gt_id": 32,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3033,
+          "vertices": 1391,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "306",
+            "label": "box",
+            "point_IoU": 0.5363048166786485
+          }
+        },
+        {
+          "gt_id": 33,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3034,
+          "vertices": 937,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "95",
+            "label": "box",
+            "point_IoU": 0.716890595009597
+          }
+        },
+        {
+          "gt_id": 34,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3035,
+          "vertices": 1078,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "30",
+            "label": "box",
+            "point_IoU": 0.7506053268765133
+          }
+        },
+        {
+          "gt_id": 35,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3036,
+          "vertices": 691,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "28",
+            "label": "box",
+            "point_IoU": 0.6208718626155878
+          }
+        },
+        {
+          "gt_id": 36,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3037,
+          "vertices": 1018,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "101",
+            "label": "box",
+            "point_IoU": 0.9313815187557182
+          }
+        },
+        {
+          "gt_id": 37,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3038,
+          "vertices": 926,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "83",
+            "label": "box",
+            "point_IoU": 0.7795801526717557
+          }
+        },
+        {
+          "gt_id": 38,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3039,
+          "vertices": 405,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "86",
+            "label": "paper",
+            "point_IoU": 0.8617283950617284
+          }
+        },
+        {
+          "gt_id": 39,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3040,
+          "vertices": 464,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "106",
+            "label": "box",
+            "point_IoU": 0.5072933549432739
+          }
+        },
+        {
+          "gt_id": 40,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3041,
+          "vertices": 361,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "68",
+            "label": "paper stack",
+            "point_IoU": 0.9352331606217616
+          }
+        },
+        {
+          "gt_id": 41,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3042,
+          "vertices": 385,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "67",
+            "label": "paper stack",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 42,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3043,
+          "vertices": 633,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "66",
+            "label": "paper stack",
+            "point_IoU": 0.7906976744186046
+          }
+        },
+        {
+          "gt_id": 43,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3044,
+          "vertices": 318,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "80",
+            "label": "paper stack",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 44,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3045,
+          "vertices": 261,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "81",
+            "label": "paper stack",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 45,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3046,
+          "vertices": 204,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "112",
+            "label": "paper stack",
+            "point_IoU": 0.8947368421052632
+          }
+        },
+        {
+          "gt_id": 46,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3047,
+          "vertices": 321,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "110",
+            "label": "paper",
+            "point_IoU": 0.822429906542056
+          }
+        },
+        {
+          "gt_id": 47,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3048,
+          "vertices": 7420,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "2",
+            "label": "desk",
+            "point_IoU": 0.7225067385444744
+          }
+        },
+        {
+          "gt_id": 48,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3049,
+          "vertices": 3211,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "114",
+            "label": "desk",
+            "point_IoU": 0.9334310850439883
+          }
+        },
+        {
+          "gt_id": 49,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3050,
+          "vertices": 3789,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "33",
+            "label": "desk",
+            "point_IoU": 0.2566394279877426
+          }
+        },
+        {
+          "gt_id": 50,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3051,
+          "vertices": 2952,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "396",
+            "label": "desk",
+            "point_IoU": 0.6234446627373936
+          }
+        },
+        {
+          "gt_id": 51,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3052,
+          "vertices": 4752,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "276",
+            "label": "desk",
+            "point_IoU": 0.8791445948597214
+          }
+        },
+        {
+          "gt_id": 52,
+          "raw_label": "armchair",
+          "category_id": 23,
+          "encoded_id": 3053,
+          "vertices": 5971,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "1",
+            "label": "chair",
+            "point_IoU": 0.906645056726094
+          }
+        },
+        {
+          "gt_id": 53,
+          "raw_label": "door",
+          "category_id": 5,
+          "encoded_id": 3054,
+          "vertices": 6390,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "343",
+            "label": "door",
+            "point_IoU": 0.842560553633218
+          }
+        },
+        {
+          "gt_id": 54,
+          "raw_label": "paper",
+          "category_id": 79,
+          "encoded_id": 3055,
+          "vertices": 504,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "64",
+            "label": "paper stack",
+            "point_IoU": 0.5734126984126984
+          }
+        },
+        {
+          "gt_id": 55,
+          "raw_label": "bag",
+          "category_id": 47,
+          "encoded_id": 3056,
+          "vertices": 844,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "27",
+            "label": "paper bag",
+            "point_IoU": 0.6173120728929385
+          }
+        },
+        {
+          "gt_id": 56,
+          "raw_label": "clock",
+          "category_id": 103,
+          "encoded_id": 3057,
+          "vertices": 356,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "12",
+            "label": "clock",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 57,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3058,
+          "vertices": 651,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "498",
+            "label": "wastebasket",
+            "point_IoU": 0.6553552492046659
+          }
+        },
+        {
+          "gt_id": 58,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3059,
+          "vertices": 768,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "29",
+            "label": "window",
+            "point_IoU": 0.03745442492542261
+          }
+        },
+        {
+          "gt_id": 59,
+          "raw_label": "windowsill",
+          "category_id": 141,
+          "encoded_id": 3060,
+          "vertices": 3282,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "107",
+            "label": "window",
+            "point_IoU": 0.04113345521023766
+          }
+        },
+        {
+          "gt_id": 60,
+          "raw_label": "shower wall",
+          "category_id": 128,
+          "encoded_id": 3061,
+          "vertices": 776,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "382",
+            "label": "chalkboard",
+            "point_IoU": 0.0
+          }
+        },
+        {
+          "gt_id": 61,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3062,
+          "vertices": 646,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "117",
+            "label": "box",
+            "point_IoU": 0.7438136826783115
+          }
+        },
+        {
+          "gt_id": 62,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3063,
+          "vertices": 690,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "108",
+            "label": "box",
+            "point_IoU": 0.8363636363636363
+          }
+        },
+        {
+          "gt_id": 63,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3064,
+          "vertices": 567,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "97",
+            "label": "box",
+            "point_IoU": 1.0
+          }
+        },
+        {
+          "gt_id": 64,
+          "raw_label": "ceiling",
+          "category_id": 41,
+          "encoded_id": 3065,
+          "vertices": 612,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "382",
+            "label": "chalkboard",
+            "point_IoU": 0.0
+          }
+        },
+        {
+          "gt_id": 66,
+          "raw_label": "box",
+          "category_id": 26,
+          "encoded_id": 3067,
+          "vertices": 983,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "308",
+            "label": "box",
+            "point_IoU": 0.5462868769074263
+          }
+        },
+        {
+          "gt_id": 68,
+          "raw_label": "bookshelf",
+          "category_id": 18,
+          "encoded_id": 3069,
+          "vertices": 3229,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "278",
+            "label": "bookshelf",
+            "point_IoU": 0.3450421517462866
+          }
+        },
+        {
+          "gt_id": 69,
+          "raw_label": "doorframe",
+          "category_id": 161,
+          "encoded_id": 3070,
+          "vertices": 1155,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "343",
+            "label": "door",
+            "point_IoU": 0.07801114444920702
+          }
+        },
+        {
+          "gt_id": 70,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3071,
+          "vertices": 1143,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "316",
+            "label": "bookcase",
+            "point_IoU": 0.03137840866641763
+          }
+        },
+        {
+          "gt_id": 71,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3072,
+          "vertices": 1164,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "342",
+            "label": "bookshelf",
+            "point_IoU": 0.08669354838709678
+          }
+        },
+        {
+          "gt_id": 72,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3073,
+          "vertices": 1173,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "316",
+            "label": "bookcase",
+            "point_IoU": 0.20979627221499783
+          }
+        },
+        {
+          "gt_id": 73,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3074,
+          "vertices": 1235,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "342",
+            "label": "bookshelf",
+            "point_IoU": 0.04956896551724138
+          }
+        },
+        {
+          "gt_id": 74,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3075,
+          "vertices": 953,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "398",
+            "label": "book",
+            "point_IoU": 0.10912906610703044
+          }
+        },
+        {
+          "gt_id": 75,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3076,
+          "vertices": 701,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "656",
+            "label": "book",
+            "point_IoU": 0.2995720399429387
+          }
+        },
+        {
+          "gt_id": 76,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3077,
+          "vertices": 1065,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "278",
+            "label": "bookshelf",
+            "point_IoU": 0.155040733197556
+          }
+        },
+        {
+          "gt_id": 77,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3078,
+          "vertices": 1144,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "278",
+            "label": "bookshelf",
+            "point_IoU": 0.3294930875576037
+          }
+        },
+        {
+          "gt_id": 78,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3079,
+          "vertices": 1259,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "125",
+            "label": "bookshelf",
+            "point_IoU": 0.01219162363740677
+          }
+        },
+        {
+          "gt_id": 79,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3080,
+          "vertices": 1505,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "382",
+            "label": "chalkboard",
+            "point_IoU": 0.0
+          }
+        },
+        {
+          "gt_id": 80,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3081,
+          "vertices": 1385,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "132",
+            "label": "bookshelf",
+            "point_IoU": 0.039516242441288145
+          }
+        },
+        {
+          "gt_id": 81,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3082,
+          "vertices": 1035,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "132",
+            "label": "bookshelf",
+            "point_IoU": 0.021912639674938325
+          }
+        },
+        {
+          "gt_id": 82,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3083,
+          "vertices": 1110,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "132",
+            "label": "bookshelf",
+            "point_IoU": 0.1847844181787914
+          }
+        },
+        {
+          "gt_id": 83,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3084,
+          "vertices": 991,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "122",
+            "label": "book",
+            "point_IoU": 0.31062449310624496
+          }
+        },
+        {
+          "gt_id": 84,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3085,
+          "vertices": 974,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "132",
+            "label": "bookshelf",
+            "point_IoU": 0.12815126050420167
+          }
+        },
+        {
+          "gt_id": 85,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3086,
+          "vertices": 1176,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "125",
+            "label": "bookshelf",
+            "point_IoU": 0.05490848585690516
+          }
+        },
+        {
+          "gt_id": 86,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3087,
+          "vertices": 1283,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "133",
+            "label": "bookshelf",
+            "point_IoU": 0.2964705882352941
+          }
+        },
+        {
+          "gt_id": 87,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3088,
+          "vertices": 1127,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "133",
+            "label": "bookshelf",
+            "point_IoU": 0.10454738631534212
+          }
+        },
+        {
+          "gt_id": 88,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3089,
+          "vertices": 1086,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "179",
+            "label": "book",
+            "point_IoU": 0.1445672191528545
+          }
+        },
+        {
+          "gt_id": 89,
+          "raw_label": "books",
+          "category_id": 22,
+          "encoded_id": 3090,
+          "vertices": 395,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "133",
+            "label": "bookshelf",
+            "point_IoU": 0.19756254008980115
+          }
+        }
+      ],
+      "predictions": [
+        {
+          "node_id": "382",
+          "label": "chalkboard",
+          "confidence": 0.8183083908904527,
+          "vertices": 13357
+        },
+        {
+          "node_id": "29",
+          "label": "window",
+          "confidence": 0.8134382218781419,
+          "vertices": 5492
+        },
+        {
+          "node_id": "1",
+          "label": "chair",
+          "confidence": 0.7069005761012113,
+          "vertices": 5793
+        },
+        {
+          "node_id": "2",
+          "label": "desk",
+          "confidence": 0.8966985922080494,
+          "vertices": 5361
+        },
+        {
+          "node_id": "276",
+          "label": "desk",
+          "confidence": 0.876884614823173,
+          "vertices": 4826
+        },
+        {
+          "node_id": "343",
+          "label": "door",
+          "confidence": 0.758986272244659,
+          "vertices": 6390
+        },
+        {
+          "node_id": "16",
+          "label": "desk",
+          "confidence": 0.8303579746721409,
+          "vertices": 943
+        },
+        {
+          "node_id": "114",
+          "label": "desk",
+          "confidence": 0.825091188706097,
+          "vertices": 3382
+        },
+        {
+          "node_id": "21",
+          "label": "bookshelf",
+          "confidence": 0.7156566077211874,
+          "vertices": 3305
+        },
+        {
+          "node_id": "396",
+          "label": "desk",
+          "confidence": 0.851496628509863,
+          "vertices": 2006
+        },
+        {
+          "node_id": "132",
+          "label": "bookshelf",
+          "confidence": 0.5621887255048511,
+          "vertices": 6007
+        },
+        {
+          "node_id": "82",
+          "label": "desk",
+          "confidence": 0.7102059356420194,
+          "vertices": 2267
+        },
+        {
+          "node_id": "125",
+          "label": "bookshelf",
+          "confidence": 0.5759757395979471,
+          "vertices": 5798
+        },
+        {
+          "node_id": "367",
+          "label": "chair",
+          "confidence": 0.6994026965290154,
+          "vertices": 4932
+        },
+        {
+          "node_id": "342",
+          "label": "bookshelf",
+          "confidence": 0.5711118361068093,
+          "vertices": 3148
+        },
+        {
+          "node_id": "344",
+          "label": "bookshelf",
+          "confidence": 0.8377414579319042,
+          "vertices": 2397
+        },
+        {
+          "node_id": "366",
+          "label": "chair",
+          "confidence": 0.8699955779145867,
+          "vertices": 2783
+        },
+        {
+          "node_id": "94",
+          "label": "chair",
+          "confidence": 0.7778979513170424,
+          "vertices": 2502
+        },
+        {
+          "node_id": "33",
+          "label": "desk",
+          "confidence": 0.35215896401186053,
+          "vertices": 1132
+        },
+        {
+          "node_id": "15",
+          "label": "chair",
+          "confidence": 0.8745266206108598,
+          "vertices": 3141
+        },
+        {
+          "node_id": "25",
+          "label": "chair",
+          "confidence": 0.7891067715472807,
+          "vertices": 2136
+        },
+        {
+          "node_id": "113",
+          "label": "chair",
+          "confidence": 0.8315219998963408,
+          "vertices": 1514
+        },
+        {
+          "node_id": "133",
+          "label": "bookshelf",
+          "confidence": 0.22603723708662787,
+          "vertices": 1472
+        },
+        {
+          "node_id": "516",
+          "label": "chair",
+          "confidence": 0.8577622353089694,
+          "vertices": 1933
+        },
+        {
+          "node_id": "17",
+          "label": "chair",
+          "confidence": 0.8747957934678723,
+          "vertices": 2058
+        },
+        {
+          "node_id": "6",
+          "label": "chair",
+          "confidence": 0.8791129380877154,
+          "vertices": 1341
+        },
+        {
+          "node_id": "519",
+          "label": "chair",
+          "confidence": 0.873809242824593,
+          "vertices": 1315
+        },
+        {
+          "node_id": "24",
+          "label": "chair",
+          "confidence": 0.7653203067161406,
+          "vertices": 1420
+        },
+        {
+          "node_id": "278",
+          "label": "bookshelf",
+          "confidence": 0.5795821051957082,
+          "vertices": 3472
+        },
+        {
+          "node_id": "27",
+          "label": "paper bag",
+          "confidence": 0.8220796102455581,
+          "vertices": 576
+        },
+        {
+          "node_id": "275",
+          "label": "chair",
+          "confidence": 0.8487403878480361,
+          "vertices": 1965
+        },
+        {
+          "node_id": "108",
+          "label": "box",
+          "confidence": 0.7915133832346818,
+          "vertices": 825
+        },
+        {
+          "node_id": "23",
+          "label": "chair",
+          "confidence": 0.7902675560753614,
+          "vertices": 1020
+        },
+        {
+          "node_id": "95",
+          "label": "box",
+          "confidence": 0.7934858710541423,
+          "vertices": 852
+        },
+        {
+          "node_id": "13",
+          "label": "chair",
+          "confidence": 0.8889483677749286,
+          "vertices": 801
+        },
+        {
+          "node_id": "5",
+          "label": "chair",
+          "confidence": 0.8470737722161145,
+          "vertices": 603
+        },
+        {
+          "node_id": "83",
+          "label": "box",
+          "confidence": 0.8368353619595679,
+          "vertices": 939
+        },
+        {
+          "node_id": "30",
+          "label": "box",
+          "confidence": 0.6964462094602398,
+          "vertices": 1091
+        },
+        {
+          "node_id": "316",
+          "label": "bookcase",
+          "confidence": 0.0,
+          "vertices": 1618
+        },
+        {
+          "node_id": "308",
+          "label": "box",
+          "confidence": 0.8546693953894992,
+          "vertices": 537
+        },
+        {
+          "node_id": "66",
+          "label": "paper stack",
+          "confidence": 0.7730480395185165,
+          "vertices": 599
+        },
+        {
+          "node_id": "498",
+          "label": "wastebasket",
+          "confidence": 0.816562063961337,
+          "vertices": 910
+        },
+        {
+          "node_id": "101",
+          "label": "box",
+          "confidence": 0.7822284277063449,
+          "vertices": 1093
+        },
+        {
+          "node_id": "117",
+          "label": "box",
+          "confidence": 0.7515128153768819,
+          "vertices": 552
+        },
+        {
+          "node_id": "126",
+          "label": "cushion",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "28",
+          "label": "box",
+          "confidence": 0.7194376852846578,
+          "vertices": 536
+        },
+        {
+          "node_id": "26",
+          "label": "cushion",
+          "confidence": 0.4903398515003495,
+          "vertices": 570
+        },
+        {
+          "node_id": "67",
+          "label": "paper stack",
+          "confidence": 0.7336873234182661,
+          "vertices": 385
+        },
+        {
+          "node_id": "287",
+          "label": "cardboard box",
+          "confidence": 0.8852121808686721,
+          "vertices": 505
+        },
+        {
+          "node_id": "96",
+          "label": "box",
+          "confidence": 0.806642265796792,
+          "vertices": 318
+        },
+        {
+          "node_id": "97",
+          "label": "box",
+          "confidence": 0.7873298941342768,
+          "vertices": 567
+        },
+        {
+          "node_id": "31",
+          "label": "box",
+          "confidence": 0.6764978315871673,
+          "vertices": 221
+        },
+        {
+          "node_id": "306",
+          "label": "box",
+          "confidence": 0.9072373213151881,
+          "vertices": 746
+        },
+        {
+          "node_id": "383",
+          "label": "chair",
+          "confidence": 0.7631613161170123,
+          "vertices": 1127
+        },
+        {
+          "node_id": "20",
+          "label": "paper",
+          "confidence": 0.6315777942743429,
+          "vertices": 212
+        },
+        {
+          "node_id": "210",
+          "label": "chair",
+          "confidence": 0.731989217564263,
+          "vertices": 284
+        },
+        {
+          "node_id": "64",
+          "label": "paper stack",
+          "confidence": 0.6201876004939166,
+          "vertices": 289
+        },
+        {
+          "node_id": "106",
+          "label": "box",
+          "confidence": 0.6149437940409894,
+          "vertices": 466
+        },
+        {
+          "node_id": "65",
+          "label": "paper stack",
+          "confidence": 0.6157723194442122,
+          "vertices": 215
+        },
+        {
+          "node_id": "84",
+          "label": "box",
+          "confidence": 0.18365081398452276,
+          "vertices": 0
+        },
+        {
+          "node_id": "110",
+          "label": "paper",
+          "confidence": 0.6064779363858306,
+          "vertices": 264
+        },
+        {
+          "node_id": "99",
+          "label": "box",
+          "confidence": 0.450679002720429,
+          "vertices": 63
+        },
+        {
+          "node_id": "305",
+          "label": "cardboard box",
+          "confidence": 0.27694218927415865,
+          "vertices": 405
+        },
+        {
+          "node_id": "107",
+          "label": "window",
+          "confidence": 0.6455417484988321,
+          "vertices": 135
+        },
+        {
+          "node_id": "122",
+          "label": "book",
+          "confidence": 0.45088411293731256,
+          "vertices": 625
+        },
+        {
+          "node_id": "86",
+          "label": "paper",
+          "confidence": 0.6249082258524541,
+          "vertices": 349
+        },
+        {
+          "node_id": "12",
+          "label": "clock",
+          "confidence": 0.9141634249843291,
+          "vertices": 356
+        },
+        {
+          "node_id": "80",
+          "label": "paper stack",
+          "confidence": 0.7051889621951937,
+          "vertices": 318
+        },
+        {
+          "node_id": "511",
+          "label": "book",
+          "confidence": 0.3555632728740876,
+          "vertices": 194
+        },
+        {
+          "node_id": "608",
+          "label": "box",
+          "confidence": 0.730676426270504,
+          "vertices": 163
+        },
+        {
+          "node_id": "500",
+          "label": "wastebasket",
+          "confidence": 0.810684357310246,
+          "vertices": 569
+        },
+        {
+          "node_id": "68",
+          "label": "paper stack",
+          "confidence": 0.809753209703474,
+          "vertices": 386
+        },
+        {
+          "node_id": "277",
+          "label": "book",
+          "confidence": 0.5688578140305429,
+          "vertices": 212
+        },
+        {
+          "node_id": "57",
+          "label": "book",
+          "confidence": 0.5458663551467976,
+          "vertices": 190
+        },
+        {
+          "node_id": "134",
+          "label": "box",
+          "confidence": 0.4732380724319614,
+          "vertices": 0
+        },
+        {
+          "node_id": "112",
+          "label": "paper stack",
+          "confidence": 0.6445264890244887,
+          "vertices": 228
+        },
+        {
+          "node_id": "348",
+          "label": "book",
+          "confidence": 0.5538092538409867,
+          "vertices": 109
+        },
+        {
+          "node_id": "307",
+          "label": "paper",
+          "confidence": 0.5048246180799087,
+          "vertices": 0
+        },
+        {
+          "node_id": "115",
+          "label": "box",
+          "confidence": 0.8766028633663281,
+          "vertices": 234
+        },
+        {
+          "node_id": "109",
+          "label": "box",
+          "confidence": 0.6270718938721644,
+          "vertices": 137
+        },
+        {
+          "node_id": "38",
+          "label": "book",
+          "confidence": 0.6689196371716313,
+          "vertices": 0
+        },
+        {
+          "node_id": "100",
+          "label": "box",
+          "confidence": 0.5621973706273931,
+          "vertices": 435
+        },
+        {
+          "node_id": "682",
+          "label": "table",
+          "confidence": 0.7594656347368777,
+          "vertices": 146
+        },
+        {
+          "node_id": "111",
+          "label": "paper",
+          "confidence": 0.13247300003481116,
+          "vertices": 0
+        },
+        {
+          "node_id": "81",
+          "label": "paper stack",
+          "confidence": 0.7400070588328851,
+          "vertices": 261
+        },
+        {
+          "node_id": "131",
+          "label": "box",
+          "confidence": 0.7058227458218552,
+          "vertices": 324
+        },
+        {
+          "node_id": "309",
+          "label": "book",
+          "confidence": 0.6332768807877491,
+          "vertices": 163
+        },
+        {
+          "node_id": "656",
+          "label": "book",
+          "confidence": 0.606486939421363,
+          "vertices": 210
+        },
+        {
+          "node_id": "503",
+          "label": "red container",
+          "confidence": 0.7381599547581466,
+          "vertices": 198
+        },
+        {
+          "node_id": "103",
+          "label": "bottle",
+          "confidence": 0.6065579630618038,
+          "vertices": 161
+        },
+        {
+          "node_id": "150",
+          "label": "box",
+          "confidence": 0.018260696029190473,
+          "vertices": 0
+        },
+        {
+          "node_id": "168",
+          "label": "paper",
+          "confidence": 0.5816343336889938,
+          "vertices": 266
+        },
+        {
+          "node_id": "489",
+          "label": "book",
+          "confidence": 0.4519277379156259,
+          "vertices": 98
+        },
+        {
+          "node_id": "123",
+          "label": "chair",
+          "confidence": 0.10857575947462911,
+          "vertices": 0
+        },
+        {
+          "node_id": "41",
+          "label": "book",
+          "confidence": 0.6958500756876502,
+          "vertices": 0
+        },
+        {
+          "node_id": "478",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "40",
+          "label": "book",
+          "confidence": 0.7854355322255753,
+          "vertices": 0
+        },
+        {
+          "node_id": "310",
+          "label": "wall switch",
+          "confidence": 0.2363786130679461,
+          "vertices": 0
+        },
+        {
+          "node_id": "537",
+          "label": "book",
+          "confidence": 0.4895168161512583,
+          "vertices": 126
+        },
+        {
+          "node_id": "546",
+          "label": "book",
+          "confidence": 0.6699950337559409,
+          "vertices": 0
+        },
+        {
+          "node_id": "42",
+          "label": "book",
+          "confidence": 0.5637050933762553,
+          "vertices": 0
+        },
+        {
+          "node_id": "56",
+          "label": "book",
+          "confidence": 0.4941523704133483,
+          "vertices": 142
+        },
+        {
+          "node_id": "347",
+          "label": "stapler",
+          "confidence": 0.5581333510045139,
+          "vertices": 242
+        },
+        {
+          "node_id": "46",
+          "label": "book",
+          "confidence": 0.641825569100689,
+          "vertices": 0
+        },
+        {
+          "node_id": "487",
+          "label": "book",
+          "confidence": 0.7551908721774238,
+          "vertices": 65
+        },
+        {
+          "node_id": "532",
+          "label": "framed picture",
+          "confidence": 0.8277806039736482,
+          "vertices": 0
+        },
+        {
+          "node_id": "473",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "660",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "441",
+          "label": "book",
+          "confidence": 0.2568620395290863,
+          "vertices": 0
+        },
+        {
+          "node_id": "484",
+          "label": "book",
+          "confidence": 0.07503165811931722,
+          "vertices": 0
+        },
+        {
+          "node_id": "403",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "398",
+          "label": "book",
+          "confidence": 0.47887548007292474,
+          "vertices": 104
+        },
+        {
+          "node_id": "345",
+          "label": "electrical outlet",
+          "confidence": 0.48013385657060287,
+          "vertices": 0
+        },
+        {
+          "node_id": "179",
+          "label": "book",
+          "confidence": 0.4263218031073158,
+          "vertices": 157
+        },
+        {
+          "node_id": "485",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "534",
+          "label": "stapler",
+          "confidence": 0.20743150633349902,
+          "vertices": 0
+        },
+        {
+          "node_id": "468",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "74",
+          "label": "book",
+          "confidence": 0.1949213230550177,
+          "vertices": 0
+        },
+        {
+          "node_id": "356",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "470",
+          "label": "book",
+          "confidence": 0.22650899833492544,
+          "vertices": 0
+        },
+        {
+          "node_id": "488",
+          "label": "book",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "362",
+          "label": "book",
+          "confidence": 0.26882434081822115,
+          "vertices": 0
+        },
+        {
+          "node_id": "284",
+          "label": "book",
+          "confidence": 0.5304185523717238,
+          "vertices": 0
+        },
+        {
+          "node_id": "561",
+          "label": "chalkboard eraser",
+          "confidence": 0.7353659737942063,
+          "vertices": 181
+        }
+      ],
+      "graph_sha256": "81c67d2b31f3a4afa5e0a1e3f09108b54319dda5fee112e56375bc956e46756c",
+      "prediction_cloud": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/instance_cloud_bundle_measured.ply",
+      "prediction_cloud_sha256": "1fc513d32f4b6c74be0b11d40b85bc5a61aa22653a9dc41fb622eb77cf4e6caf",
+      "GT_hashes": {
+        "mesh_sha256": "1541b52e8037f212d1c060b8e89f0cc5ed31b5a1a7be48fb5f446d9ab14b5f69",
+        "segments_sha256": "80e3189c1a3440d43df56a775fa9dc54dc91c7c595e1eb0db545b69660f27242",
+        "aggregation_sha256": "b2ce5891041bdf645955a92e7a3bb5efe55c07a1ba56d6d035c492982066c87e",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      },
+      "protocol": "class_agnostic_point_masks_full_official_reconstruction",
+      "GT_grouping": false,
+      "GT_in_construction": false,
+      "transfer": {
+        "method": "nearest canonical instance point within fixed 5cm",
+        "radius_m": 0.05,
+        "within_radius_fraction": 1.0,
+        "GT_registration": false,
+        "segment_smoothing": "author ESAM geometric regions, >0.5 majority; no instance GT"
+      },
+      "scope": "Validation pilot, not full 312-scan benchmark; source sampling/point transfer differ by native output representation.",
+      "profile": "coherent_final_entity_identity",
+      "baselines": {
+        "v19": {
+          "all_ap": 0.24053798403550697,
+          "all_ap_50%": 0.47073114737233046,
+          "all_ap_25%": 0.5672770599266005,
+          "classes": {
+            "object": {
+              "ap": 0.24053798403550697,
+              "ap50%": 0.47073114737233046,
+              "ap25%": 0.5672770599266005
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3242399038529188,
+          "all_ap_50%": 0.5428366894905762,
+          "all_ap_25%": 0.7213553342729764,
+          "classes": {
+            "object": {
+              "ap": 0.3242399038529188,
+              "ap50%": 0.5428366894905762,
+              "ap25%": 0.7213553342729764
+            }
+          }
+        }
+      },
+      "baseline_receipts": {
+        "v19": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_expansion_work/scene0030_00_independent_evaluation.json",
+          "sha256": "d30e5ec0fd7f88166c38d1a4dee9eb30fadf155fd05d15e85a486ca06ad86e75"
+        },
+        "ESAM": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_expansion_work/scene0030_00_independent_evaluation.json",
+          "sha256": "d30e5ec0fd7f88166c38d1a4dee9eb30fadf155fd05d15e85a486ca06ad86e75"
+        }
+      },
+      "delta_percentage_points": {
+        "v19": {
+          "all_ap_25%": 3.35252542787402,
+          "all_ap_50%": 5.489794233185441,
+          "all_ap": 3.553272430539306
+        },
+        "ESAM": {
+          "all_ap_25%": -12.055302006763569,
+          "all_ap_50%": -1.7207599786391303,
+          "all_ap": -4.816919551201876
+        }
+      },
+      "necessary_per_scan_ESAM_improvement": false
+    },
+    "primary_mean_AP_thresholds": ".50 through .90",
+    "score_input_audit": {
+      "schema_version": 2,
+      "complete": true,
+      "audit": "completed_native_anchor_evaluator_score_inputs",
+      "target": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00",
+      "evaluator_wrapper_expected_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+      "score_inputs_sha256": "1d485a9a89f4ae4501f3007cd8f6e6e76a85a5615f194b44d9d409cfa77cade0",
+      "validated_tracks_sha256": "fe88585cb1059693cd653286fae85dae4c9ef3269feeb16fd8ef58963f59b423",
+      "files": {
+        "evaluator_wrapper": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/evaluate_scan200.py",
+          "sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c"
+        },
+        "completion": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/research_completion.json",
+          "sha256": "354c29a9b68b247c40c2eab3ec78620c66fa6ea8023dcdcb3fb34474c6ccf127"
+        },
+        "graph": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/topology_map.json",
+          "sha256": "81c67d2b31f3a4afa5e0a1e3f09108b54319dda5fee112e56375bc956e46756c"
+        },
+        "validated_tracks": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/validated_object_tracks.json",
+          "sha256": "fe88585cb1059693cd653286fae85dae4c9ef3269feeb16fd8ef58963f59b423"
+        },
+        "signed_score_reference_inputs": [],
+        "updated_frame_confidence_inputs": [
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000000_updated_instance.json",
+            "sha256": "cbe68aa1a6cbcc62d6653ce282aae10bde5a995234eb410b632a70cfe06a7a30"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000040_updated_instance.json",
+            "sha256": "ee1f06a27c7569327561c07eac14c38cdb2f4fda9d24c600021bdb146c6071ea"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000080_updated_instance.json",
+            "sha256": "383f43f17fd434d45c7662e70437f170dcaa118e50c2173784d6039b0a80dd3a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000120_updated_instance.json",
+            "sha256": "bd79a0894c54614c02284125c68e05af22710b90dec5e82fb5d80d6288b91ef1"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000160_updated_instance.json",
+            "sha256": "dce0a91a6697c54b711cef6f8f44b01ebd4a17ac43ddd7e5176d6774cc8fcf8e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000200_updated_instance.json",
+            "sha256": "8e02407796cec0b1efe63e72d995b9096f34e82bd44561f39e2afe4a61f9706f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000240_updated_instance.json",
+            "sha256": "beaa979eaf3b0955bdb0954bd655e95c8a0a044d188879d0acd4e8f6355ee848"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000280_updated_instance.json",
+            "sha256": "f4e5e0e1600b11d5bc6ed8209fbccfd9b374d998979ded5bb7f2719575139237"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000320_updated_instance.json",
+            "sha256": "21bd5e4ad8b43ce3ab197ebe4331ed1aa39f37a82605b81dd458e4696a823d9a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000360_updated_instance.json",
+            "sha256": "be50174608bd693b00145de60e299e3e45d6fd8ebdda163a59fac43bf1367526"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000400_updated_instance.json",
+            "sha256": "37d63fc8fd4726e06db78002c1b86bf556678026ef268225550b6ea77b8734ce"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000440_updated_instance.json",
+            "sha256": "238753026987022f7d79f69db94ce220a7f1b2c66089e72b6cb53ae1a76a6edb"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000480_updated_instance.json",
+            "sha256": "28138fc4cb6d6bd29af906b6d2d9c4d65e74417c3181e857e85ab4eeb0a0511d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000520_updated_instance.json",
+            "sha256": "89197f8915617388ad0e25f4521fb99b3d3d899e36a94fea84a3e97b5980e3b8"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000560_updated_instance.json",
+            "sha256": "6438048786cfd80de7c9b9d2a69d50936274806c5128ecb5247709e38359eb12"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000600_updated_instance.json",
+            "sha256": "d6343a15f428babf532e454aeed0aed5fb29f147a5d4a995da5d25d64af3223c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000640_updated_instance.json",
+            "sha256": "35f5117a30d94c94635b83c8343b1ba8763a10be4c760579ba3fadc625b7760c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000680_updated_instance.json",
+            "sha256": "f3e340e45bef59da118dac9aa58cdec1ec87d6a345574c1e6393395ae2ee32ca"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000720_updated_instance.json",
+            "sha256": "1033eceb0f50e173ed351d5bfa235c1776567be5dd3178a3e6228460fadc22b4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000760_updated_instance.json",
+            "sha256": "76c0cb36e5789b5690a4468073598f534e6eb0287fb33990a3e06335ac2f0d63"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000800_updated_instance.json",
+            "sha256": "553f6f071197d4b14205529266c5a08ab1365dc3184621dc221b8850021284e7"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000840_updated_instance.json",
+            "sha256": "4574d0b79755571b6995fed1b6ac21e3d6070802776dd356e61f638dbfc804da"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000880_updated_instance.json",
+            "sha256": "25daabf86bd1292cece9a86e16e3f74a1cf7a72fcadd3377979ff1a214b41cb0"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000920_updated_instance.json",
+            "sha256": "0ffbbbac508d41e2db93cd1944a9c70e5b6db92582b9de3622c7fd14783de95f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/000960_updated_instance.json",
+            "sha256": "4b9459dcc57ec061c8919452c98e7ed897fc8acad80a768a25fe9e161e2dbda2"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001000_updated_instance.json",
+            "sha256": "113ec3edf753240c8b53766d87ae13acb4918140feba24211d380bd995246c7b"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001040_updated_instance.json",
+            "sha256": "68b2a2b9ed38fb9229f083661a1463ee9e332509b94aaaf2aee9c850fdf5e93a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001080_updated_instance.json",
+            "sha256": "42eac8c83c0ba935bb41ed3cbdf45037235ceeda59a622027b17f508ef14b97e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001120_updated_instance.json",
+            "sha256": "87667a2383f7e98f61e10a73bebe9fda39f0b38181d332f92d085f0691c5830e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001160_updated_instance.json",
+            "sha256": "97ca915a8330eedf6c99502abcff6941a5e561201ae8af6216bfddf3bcb773d0"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001200_updated_instance.json",
+            "sha256": "87aaab865c5e387be645d4820aae41d3fac730c46858d81318fddc985c2aa1b4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001240_updated_instance.json",
+            "sha256": "4016f3ad2977156066a3f6a3856f60034acbb1692aa6d600fd84c1a919b5035d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001280_updated_instance.json",
+            "sha256": "f5cc0a1905641ca7020461aa017677a207b954ca8f7ec0732258fbaf0c43c03e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001320_updated_instance.json",
+            "sha256": "996f09b5177f459a51446c3eab0d5791159416b39fa1c5ccdc4ad1cda31280e0"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001360_updated_instance.json",
+            "sha256": "70f88e29bc9598992df770a589d9cbe6856cd744d47fb27ebd7c1b842f1b12b7"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001400_updated_instance.json",
+            "sha256": "0f2f4ae592c723f3b7ad54feae1429fc436f67d55b81f8ea7bfc541db2511f9f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001440_updated_instance.json",
+            "sha256": "d0805b9309ba5107672987e4762b0da3968be987b4e48ebbc6e778fcb2e60edd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001480_updated_instance.json",
+            "sha256": "3d28051fe7a8dc54e6d12d704b45245246edfcd90be4bdef8fcb5cf6f2f71f15"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001520_updated_instance.json",
+            "sha256": "fe6ad3ab053a2b6529e7524712d6ce1acee23b264cd3feee89edc02dc38be24c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001560_updated_instance.json",
+            "sha256": "6f9e12070bfe5b90e7f329f92062938fc47616e960ec78bef87831ee5052aa09"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001600_updated_instance.json",
+            "sha256": "df2a17e918df495f71d1d1502b33aedd449e3b57fab403b9d036dedce50fc01c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001640_updated_instance.json",
+            "sha256": "fb72bdd7d1b663ed1304264a1905084e1199d77b3062419a9cd3e3bd9685ee31"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001680_updated_instance.json",
+            "sha256": "167d96cdc8f347fa14e490ddaa5c063f6610d998f7b74e0c1c7b9162370cead5"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001720_updated_instance.json",
+            "sha256": "a79e1fb184624ea46b51e1582d2bf325d6ef162d065b8ff31df7eca285f126ce"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001760_updated_instance.json",
+            "sha256": "db8a23ea6d2c9073496e69e48f9bb410001d9d169a9415da22c3f1541d62e9dd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001800_updated_instance.json",
+            "sha256": "9e1f54fb74b2ea6fbb903c86220c142d32a87bb2b59e6f636ffab56015fde396"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001840_updated_instance.json",
+            "sha256": "ddd85eb27a0010962809a401b9ee8a1e26c6e73636b48184efc3091e21292da7"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001880_updated_instance.json",
+            "sha256": "591b60111b6a000eee7358c12b873edde5a584a60da51479341504f27a68ae8e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001920_updated_instance.json",
+            "sha256": "56364ed2afe947acc693756ca871ffd29628fbe3102300712b78dc05ea456634"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/001960_updated_instance.json",
+            "sha256": "91f89599556856da29dde3aec43e64f295a4db77c1ea055478bd8ffeb14079f7"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002000_updated_instance.json",
+            "sha256": "6f0e81f8f70856fd2967ddaf8666d559df79e7541cb18587b0af972d90b56027"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002040_updated_instance.json",
+            "sha256": "2f7f3dd6aecae99de58921383effc059a2b0e8f7f6dac06204ad50c52a947faf"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002080_updated_instance.json",
+            "sha256": "6a6750473326ad48a30fcb11a65b3ece227751bde157522e32fd9f5038972b2d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002120_updated_instance.json",
+            "sha256": "50ad125c3adb716550ff22df4b0424daf9d6a254ede7325cc1780e002db53e4f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002160_updated_instance.json",
+            "sha256": "e9b6e2a5d244926f5a8cf43013bc59ae329f1acc88d816814b8b42e3cf624ebd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002200_updated_instance.json",
+            "sha256": "8a2beae4e76a828d331ae2a15935093fb01eda7a917017cb6a14d27203b6cc1a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002240_updated_instance.json",
+            "sha256": "fbcdb65e19c8a33718c679320a44b68fcece849c727a7927ba2541cad93032fc"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002280_updated_instance.json",
+            "sha256": "54611372e87a2961e9c002c49ca7894d9538a8718dd4e7b4334df7e0a378a41f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002320_updated_instance.json",
+            "sha256": "2551579434b19629aa76ec94a1fc68acdb8e63da6711fdc53fb403cf63f06f7f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002360_updated_instance.json",
+            "sha256": "3e3436f1695ff5e09909676083a8b8f903ce973fd22b4e1db225cea14d04d4f2"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002400_updated_instance.json",
+            "sha256": "d3cfcf892f4e72d28b35ad499dafa40fc95e96ddda80061878f1a7b6d294f552"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002440_updated_instance.json",
+            "sha256": "c8e741b832447e1a4744ff37029b690c2f8603a9bd3f3f53a4d5b5b9cc30afee"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/refined_instance/002480_updated_instance.json",
+            "sha256": "47cb7941a0c7793180ecd87834fb6cbc9e61c3e8bebadc24bc58b17166e73027"
+          }
+        ]
+      },
+      "score_contract": {
+        "graph_nodes": 124,
+        "validated_tracks": 124,
+        "extra_validated_tracks": 0,
+        "updated_frame_rows": 1881,
+        "complete_graph_node_track_coverage": true,
+        "graph_nodes_with_explicit_confidence": 124,
+        "graph_nodes_with_signed_native_reference": 0,
+        "explicit_graph_track_confidences_equal": true,
+        "graph_track_confidences_equal": true,
+        "node_score_origins": {
+          "382": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8183083908904527
+          },
+          "29": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8134382218781419
+          },
+          "1": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7069005761012113
+          },
+          "2": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8966985922080494
+          },
+          "276": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.876884614823173
+          },
+          "343": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.758986272244659
+          },
+          "16": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8303579746721409
+          },
+          "114": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.825091188706097
+          },
+          "21": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7156566077211874
+          },
+          "396": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.851496628509863
+          },
+          "132": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5621887255048511
+          },
+          "82": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7102059356420194
+          },
+          "125": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5759757395979471
+          },
+          "367": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6994026965290154
+          },
+          "342": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5711118361068093
+          },
+          "344": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8377414579319042
+          },
+          "366": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8699955779145867
+          },
+          "94": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7778979513170424
+          },
+          "33": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.35215896401186053
+          },
+          "15": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8745266206108598
+          },
+          "25": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7891067715472807
+          },
+          "113": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8315219998963408
+          },
+          "133": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.22603723708662787
+          },
+          "516": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8577622353089694
+          },
+          "17": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8747957934678723
+          },
+          "6": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8791129380877154
+          },
+          "519": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.873809242824593
+          },
+          "24": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7653203067161406
+          },
+          "278": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5795821051957082
+          },
+          "27": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8220796102455581
+          },
+          "275": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8487403878480361
+          },
+          "108": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7915133832346818
+          },
+          "23": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7902675560753614
+          },
+          "95": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7934858710541423
+          },
+          "13": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8889483677749286
+          },
+          "5": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8470737722161145
+          },
+          "83": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8368353619595679
+          },
+          "30": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6964462094602398
+          },
+          "316": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "308": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8546693953894992
+          },
+          "66": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7730480395185165
+          },
+          "498": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.816562063961337
+          },
+          "101": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7822284277063449
+          },
+          "117": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7515128153768819
+          },
+          "126": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "28": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7194376852846578
+          },
+          "26": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4903398515003495
+          },
+          "67": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7336873234182661
+          },
+          "287": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8852121808686721
+          },
+          "96": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.806642265796792
+          },
+          "97": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7873298941342768
+          },
+          "31": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6764978315871673
+          },
+          "306": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9072373213151881
+          },
+          "383": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7631613161170123
+          },
+          "20": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6315777942743429
+          },
+          "210": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.731989217564263
+          },
+          "64": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6201876004939166
+          },
+          "106": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6149437940409894
+          },
+          "65": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6157723194442122
+          },
+          "84": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.18365081398452276
+          },
+          "110": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6064779363858306
+          },
+          "99": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.450679002720429
+          },
+          "305": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.27694218927415865
+          },
+          "107": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6455417484988321
+          },
+          "122": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.45088411293731256
+          },
+          "86": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6249082258524541
+          },
+          "12": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9141634249843291
+          },
+          "80": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7051889621951937
+          },
+          "511": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.3555632728740876
+          },
+          "608": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.730676426270504
+          },
+          "500": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.810684357310246
+          },
+          "68": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.809753209703474
+          },
+          "277": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5688578140305429
+          },
+          "57": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5458663551467976
+          },
+          "134": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4732380724319614
+          },
+          "112": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6445264890244887
+          },
+          "348": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5538092538409867
+          },
+          "307": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5048246180799087
+          },
+          "115": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8766028633663281
+          },
+          "109": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6270718938721644
+          },
+          "38": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6689196371716313
+          },
+          "100": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5621973706273931
+          },
+          "682": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7594656347368777
+          },
+          "111": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.13247300003481116
+          },
+          "81": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7400070588328851
+          },
+          "131": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7058227458218552
+          },
+          "309": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6332768807877491
+          },
+          "656": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.606486939421363
+          },
+          "503": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7381599547581466
+          },
+          "103": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6065579630618038
+          },
+          "150": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.018260696029190473
+          },
+          "168": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5816343336889938
+          },
+          "489": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4519277379156259
+          },
+          "123": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.10857575947462911
+          },
+          "41": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6958500756876502
+          },
+          "478": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "40": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7854355322255753
+          },
+          "310": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2363786130679461
+          },
+          "537": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4895168161512583
+          },
+          "546": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6699950337559409
+          },
+          "42": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5637050933762553
+          },
+          "56": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4941523704133483
+          },
+          "347": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5581333510045139
+          },
+          "46": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.641825569100689
+          },
+          "487": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7551908721774238
+          },
+          "532": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8277806039736482
+          },
+          "473": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "660": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "441": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.2568620395290863
+          },
+          "484": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.07503165811931722
+          },
+          "403": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "398": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.47887548007292474
+          },
+          "345": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.48013385657060287
+          },
+          "179": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4263218031073158
+          },
+          "485": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "534": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.20743150633349902
+          },
+          "468": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "74": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.1949213230550177
+          },
+          "356": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "470": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.22650899833492544
+          },
+          "488": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "362": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.26882434081822115
+          },
+          "284": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5304185523717238
+          },
+          "561": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7353659737942063
+          }
+        },
+        "comparison": "exact numeric equality after pinned-wrapper float conversion; no tolerance",
+        "signed_native_reference_enabled": false,
+        "native_reference_comparison": "exact canonical JSON native identity excluding only graph position/shape, plus exact full track row",
+        "effective_score_source": "validated_object_tracks.json",
+        "updated_frame_fallback_can_affect_graph_node_scores": false,
+        "scores_rewritten": false
+      },
+      "GT_read": false,
+      "evaluator_called_by_audit": false,
+      "primary_protocol_changed": false,
+      "limitations": [
+        "Additional score-input audit only; existing completion, geometry, code, manifest, official source and GT checks remain required.",
+        "Explicit graph-score equality alone does not authenticate historical track contents; missing graph scores require signed native identity equality excluding only recomputed position/shape, and an unchanged full track row.",
+        "audit_then_invoke rechecks signed files and frame inventory immediately before and after its callback; a standalone audit does not guard a later call.",
+        "No filesystem lock is held: transient changes restored between checks, or changes after an input's last individual check, may escape detection.",
+        "A passing audit is not an AP result or an algorithm improvement."
+      ],
+      "invocation_guard": {
+        "signed_inputs_rechecked_before_callback": true,
+        "signed_inputs_rechecked_after_callback": true,
+        "updated_frame_inventory_rechecked": true,
+        "result_released_only_after_checks": true
+      }
+    },
+    "full_cloud_and_graph_verified": true,
+    "statistical_significance_claimed": false
+  },
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/evaluation_seed.json",
+    "sha256": "b6706ad8ee199ceeb93860e1c06aa057b688f97173f262c030171040ec9adddb"
+  },
+  "evaluator_supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/evaluate_coherent_suite.py",
+    "sha256": "3199d2a544d74ed935af8b3ddeeecf2ff69246c00357df49cf5aa218f7d2da0c"
+  },
+  "publication_files": {
+    "graph": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/topology_map.json",
+      "sha256": "81c67d2b31f3a4afa5e0a1e3f09108b54319dda5fee112e56375bc956e46756c"
+    },
+    "tracks": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/validated_object_tracks.json",
+      "sha256": "fe88585cb1059693cd653286fae85dae4c9ef3269feeb16fd8ef58963f59b423"
+    },
+    "geometry": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/instance_cloud_bundle_measured.ply",
+      "sha256": "1fc513d32f4b6c74be0b11d40b85bc5a61aa22653a9dc41fb622eb77cf4e6caf"
+    },
+    "instance_cloud_cleaned.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/instance_cloud_cleaned.ply",
+      "sha256": "1fc513d32f4b6c74be0b11d40b85bc5a61aa22653a9dc41fb622eb77cf4e6caf"
+    },
+    "topology_map_observed.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/topology_map_observed.json",
+      "sha256": "9af7f0c8dafb57fd84f2f83e1d35fbc0fdd7b722da634fc984242a52c529139a"
+    },
+    "bundle_final_publication_audit.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/bundle_final_publication_audit.json",
+      "sha256": "c82d303ae99aaee16e7bc21772849f29c6d7c3e6273cd3d053e375e27b6bd063"
+    },
+    "bundle_publication_proof.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/bundle_publication_proof.json",
+      "sha256": "95d6bdea4a3792768f7554992eb00ca94d77ab50c74e8261a1272dd4953d2bd4"
+    },
+    "instance_cloud_bundle_measured.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/instance_cloud_bundle_measured.ply",
+      "sha256": "1fc513d32f4b6c74be0b11d40b85bc5a61aa22653a9dc41fb622eb77cf4e6caf"
+    },
+    "completion": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/research_completion.json",
+      "sha256": "354c29a9b68b247c40c2eab3ec78620c66fa6ea8023dcdcb3fb34474c6ccf127"
+    },
+    "context_spec": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/continuation/contexts/scannet__scene0030_00.json",
+      "sha256": "83ebcfaf14592445e828eecf1033199c6b83f7537399a6107d0d08cdadeb7b52"
+    },
+    "context_binding": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/coherent_identity_bundle_closed/cycle_declarations/continuation/contexts/scannet__scene0030_00_binding.json",
+      "sha256": "e4b03bb04b8e46cd9bccf7aa1e773b910b706d3fe20b18b9af33f23582acedb6"
+    },
+    "actual_construction_metadata": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/coherent_identity_closed/scannet/scene0030_00/gpt_comparison.json",
+      "sha256": "7e4ae2d982fc47a4ebfc345e7e3d1a5eee3b0cc848e3cb07ce525773a2b988a0"
+    }
+  },
+  "full_geometry_replay": true,
+  "GT_in_construction": false,
+  "baseline_inference_repeated": false,
+  "API_calls": 0,
+  "training": false,
+  "formal_default": "v19",
+  "candidate_promoted": false,
+  "valid_metrics_available": true,
+  "evaluated_at_utc": "2026-10-13T22:32:37.015100+00:00"
+}
