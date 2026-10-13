@@ -1,0 +1,1037 @@
+{
+  "complete": true,
+  "single_scan_only": true,
+  "full_three_scan_suite_complete": false,
+  "full_geometry_replay": true,
+  "scene": "scene0011_00",
+  "cycle": "native_anchor_residual",
+  "official_evaluator_unchanged": true,
+  "GT_in_construction": false,
+  "training": false,
+  "new_vision_API_calls": 0,
+  "formal_default": "v19",
+  "result": {
+    "scene_id": "scene0011_00",
+    "processed_scene": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_residual/scannet/scene0011_00",
+    "metrics": {
+      "all_ap": 0.26964730973471096,
+      "all_ap_50%": 0.4958434223994264,
+      "all_ap_25%": 0.7168905257275076,
+      "classes": {
+        "object": {
+          "ap": 0.26964730973471096,
+          "ap50%": 0.4958434223994264,
+          "ap25%": 0.7168905257275076
+        }
+      }
+    },
+    "predicted_objects": 93,
+    "eligible_GT_instances": 28,
+    "GT": [
+      {
+        "gt_id": 1,
+        "raw_label": "kitchen cabinets",
+        "category_id": 29,
+        "encoded_id": 3002,
+        "vertices": 6153,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "207",
+          "label": "cabinet",
+          "point_IoU": 0.40845268183094635
+        }
+      },
+      {
+        "gt_id": 2,
+        "raw_label": "table",
+        "category_id": 4,
+        "encoded_id": 3003,
+        "vertices": 12971,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "1",
+          "label": "dining table",
+          "point_IoU": 0.6159229490022173
+        }
+      },
+      {
+        "gt_id": 3,
+        "raw_label": "armchair",
+        "category_id": 23,
+        "encoded_id": 3004,
+        "vertices": 3243,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "147",
+          "label": "chair",
+          "point_IoU": 0.7641073080481036
+        }
+      },
+      {
+        "gt_id": 4,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3005,
+        "vertices": 3781,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "108",
+          "label": "chair",
+          "point_IoU": 0.8843264897346019
+        }
+      },
+      {
+        "gt_id": 5,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3006,
+        "vertices": 3152,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "86",
+          "label": "chair",
+          "point_IoU": 0.8180451127819549
+        }
+      },
+      {
+        "gt_id": 6,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3007,
+        "vertices": 3612,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "5",
+          "label": "chair",
+          "point_IoU": 0.9041610738255034
+        }
+      },
+      {
+        "gt_id": 7,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3008,
+        "vertices": 2694,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "3",
+          "label": "chair",
+          "point_IoU": 0.6901451027811366
+        }
+      },
+      {
+        "gt_id": 8,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3009,
+        "vertices": 3463,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "8",
+          "label": "chair",
+          "point_IoU": 0.8492636442390991
+        }
+      },
+      {
+        "gt_id": 9,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3010,
+        "vertices": 3356,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "4",
+          "label": "chair",
+          "point_IoU": 0.7844387755102041
+        }
+      },
+      {
+        "gt_id": 10,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3011,
+        "vertices": 3224,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "2",
+          "label": "chair",
+          "point_IoU": 0.7702587432470855
+        }
+      },
+      {
+        "gt_id": 11,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3012,
+        "vertices": 3800,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "7",
+          "label": "chair",
+          "point_IoU": 0.7393643031784841
+        }
+      },
+      {
+        "gt_id": 12,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3013,
+        "vertices": 3422,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "82",
+          "label": "chair",
+          "point_IoU": 0.8936294564582116
+        }
+      },
+      {
+        "gt_id": 13,
+        "raw_label": "chair",
+        "category_id": 2,
+        "encoded_id": 3014,
+        "vertices": 2422,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "84",
+          "label": "chair",
+          "point_IoU": 0.9793559042113955
+        }
+      },
+      {
+        "gt_id": 15,
+        "raw_label": "trash can",
+        "category_id": 56,
+        "encoded_id": 3016,
+        "vertices": 1411,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "89",
+          "label": "trash can",
+          "point_IoU": 0.5430079155672823
+        }
+      },
+      {
+        "gt_id": 17,
+        "raw_label": "table",
+        "category_id": 4,
+        "encoded_id": 3018,
+        "vertices": 4278,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "83",
+          "label": "desk",
+          "point_IoU": 0.6248311064404743
+        }
+      },
+      {
+        "gt_id": 18,
+        "raw_label": "tv",
+        "category_id": 33,
+        "encoded_id": 3019,
+        "vertices": 9908,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "107",
+          "label": "television",
+          "point_IoU": 0.9369671424465945
+        }
+      },
+      {
+        "gt_id": 19,
+        "raw_label": "refrigerator",
+        "category_id": 27,
+        "encoded_id": 3020,
+        "vertices": 4892,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "95",
+          "label": "refrigerator",
+          "point_IoU": 0.7227664576802508
+        }
+      },
+      {
+        "gt_id": 20,
+        "raw_label": "cabinet",
+        "category_id": 7,
+        "encoded_id": 3021,
+        "vertices": 2166,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "216",
+          "label": "unlabeled object",
+          "point_IoU": 0.705078125
+        }
+      },
+      {
+        "gt_id": 22,
+        "raw_label": "ceiling",
+        "category_id": 41,
+        "encoded_id": 3023,
+        "vertices": 2094,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "220",
+          "label": "unlabeled object",
+          "point_IoU": 0.25078534031413613
+        }
+      },
+      {
+        "gt_id": 23,
+        "raw_label": "window",
+        "category_id": 16,
+        "encoded_id": 3024,
+        "vertices": 5281,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "59",
+          "label": "window",
+          "point_IoU": 0.773942263632198
+        }
+      },
+      {
+        "gt_id": 24,
+        "raw_label": "window",
+        "category_id": 16,
+        "encoded_id": 3025,
+        "vertices": 5590,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "13",
+          "label": "window",
+          "point_IoU": 0.6565980425244684
+        }
+      },
+      {
+        "gt_id": 25,
+        "raw_label": "kitchen counter",
+        "category_id": 159,
+        "encoded_id": 3026,
+        "vertices": 5743,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "217",
+          "label": "countertop",
+          "point_IoU": 0.38236313236313235
+        }
+      },
+      {
+        "gt_id": 26,
+        "raw_label": "sink",
+        "category_id": 14,
+        "encoded_id": 3027,
+        "vertices": 1075,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "26",
+          "label": "sink",
+          "point_IoU": 0.2357142857142857
+        }
+      },
+      {
+        "gt_id": 27,
+        "raw_label": "refrigerator",
+        "category_id": 27,
+        "encoded_id": 3028,
+        "vertices": 6152,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "22",
+          "label": "refrigerator",
+          "point_IoU": 0.7145093128815151
+        }
+      },
+      {
+        "gt_id": 28,
+        "raw_label": "cabinet",
+        "category_id": 7,
+        "encoded_id": 3029,
+        "vertices": 3535,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "38",
+          "label": "cabinet",
+          "point_IoU": 0.7516688918558078
+        }
+      },
+      {
+        "gt_id": 30,
+        "raw_label": "doors",
+        "category_id": 5,
+        "encoded_id": 3031,
+        "vertices": 6336,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "40",
+          "label": "door",
+          "point_IoU": 0.4487197425493214
+        }
+      },
+      {
+        "gt_id": 31,
+        "raw_label": "doorframe",
+        "category_id": 161,
+        "encoded_id": 3032,
+        "vertices": 1028,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "210",
+          "label": "unlabeled object",
+          "point_IoU": 0.42191780821917807
+        }
+      },
+      {
+        "gt_id": 32,
+        "raw_label": "trash can",
+        "category_id": 56,
+        "encoded_id": 3033,
+        "vertices": 1148,
+        "eligible": true,
+        "best_prediction": {
+          "node_id": "148",
+          "label": "trash can",
+          "point_IoU": 0.6434977578475336
+        }
+      }
+    ],
+    "predictions": [
+      {
+        "node_id": "1",
+        "label": "dining table",
+        "confidence": 0.6503785801357875,
+        "vertices": 10350
+      },
+      {
+        "node_id": "22",
+        "label": "refrigerator",
+        "confidence": 0.8155991234846546,
+        "vertices": 4802
+      },
+      {
+        "node_id": "83",
+        "label": "desk",
+        "confidence": 0.6164728786658735,
+        "vertices": 6545
+      },
+      {
+        "node_id": "107",
+        "label": "television",
+        "confidence": 0.8908541097723917,
+        "vertices": 10312
+      },
+      {
+        "node_id": "117",
+        "label": "table",
+        "confidence": 0.545202198680236,
+        "vertices": 3747
+      },
+      {
+        "node_id": "3",
+        "label": "chair",
+        "confidence": 0.7772033664520366,
+        "vertices": 2897
+      },
+      {
+        "node_id": "13",
+        "label": "window",
+        "confidence": 0.6582412906539485,
+        "vertices": 4227
+      },
+      {
+        "node_id": "108",
+        "label": "chair",
+        "confidence": 0.8155091199018324,
+        "vertices": 3745
+      },
+      {
+        "node_id": "4",
+        "label": "chair",
+        "confidence": 0.8521715992425047,
+        "vertices": 3639
+      },
+      {
+        "node_id": "5",
+        "label": "chair",
+        "confidence": 0.7466501285381255,
+        "vertices": 3481
+      },
+      {
+        "node_id": "8",
+        "label": "chair",
+        "confidence": 0.9005687623794703,
+        "vertices": 2941
+      },
+      {
+        "node_id": "2",
+        "label": "chair",
+        "confidence": 0.8619434939655533,
+        "vertices": 3002
+      },
+      {
+        "node_id": "7",
+        "label": "chair",
+        "confidence": 0.8146751141387369,
+        "vertices": 3314
+      },
+      {
+        "node_id": "9",
+        "label": "door",
+        "confidence": 0.4705120161784431,
+        "vertices": 1166
+      },
+      {
+        "node_id": "25",
+        "label": "door",
+        "confidence": 0.3814795377038103,
+        "vertices": 90
+      },
+      {
+        "node_id": "40",
+        "label": "door",
+        "confidence": 0.6776822267259155,
+        "vertices": 4018
+      },
+      {
+        "node_id": "82",
+        "label": "chair",
+        "confidence": 0.8177711805738739,
+        "vertices": 3058
+      },
+      {
+        "node_id": "18",
+        "label": "cabinet",
+        "confidence": 0.2752348643042062,
+        "vertices": 243
+      },
+      {
+        "node_id": "89",
+        "label": "trash can",
+        "confidence": 0.7361491769077397,
+        "vertices": 1513
+      },
+      {
+        "node_id": "74",
+        "label": "kitchen cabinets",
+        "confidence": 0.4154781213135123,
+        "vertices": 781
+      },
+      {
+        "node_id": "86",
+        "label": "chair",
+        "confidence": 0.7251341312327084,
+        "vertices": 2893
+      },
+      {
+        "node_id": "84",
+        "label": "chair",
+        "confidence": 0.8415316191299173,
+        "vertices": 2372
+      },
+      {
+        "node_id": "38",
+        "label": "cabinet",
+        "confidence": 0.6602950290487806,
+        "vertices": 3025
+      },
+      {
+        "node_id": "95",
+        "label": "refrigerator",
+        "confidence": 0.5371121756026018,
+        "vertices": 3901
+      },
+      {
+        "node_id": "59",
+        "label": "window",
+        "confidence": 0.7430147588823769,
+        "vertices": 6333
+      },
+      {
+        "node_id": "148",
+        "label": "trash can",
+        "confidence": 0.7573513393871314,
+        "vertices": 1784
+      },
+      {
+        "node_id": "198",
+        "label": "door",
+        "confidence": 0.362476270147963,
+        "vertices": 25
+      },
+      {
+        "node_id": "11",
+        "label": "door",
+        "confidence": 0.3007931640804066,
+        "vertices": 54
+      },
+      {
+        "node_id": "10",
+        "label": "cabinet",
+        "confidence": 0.35636975612788596,
+        "vertices": 618
+      },
+      {
+        "node_id": "58",
+        "label": "kitchen cabinets",
+        "confidence": 0.31450140378703434,
+        "vertices": 599
+      },
+      {
+        "node_id": "60",
+        "label": "door",
+        "confidence": 0.3616613903679925,
+        "vertices": 263
+      },
+      {
+        "node_id": "141",
+        "label": "rug",
+        "confidence": 0.34466350404560697,
+        "vertices": 2988
+      },
+      {
+        "node_id": "36",
+        "label": "window shade",
+        "confidence": 0.47975827554003647,
+        "vertices": 584
+      },
+      {
+        "node_id": "133",
+        "label": "door",
+        "confidence": 0.4160321596361576,
+        "vertices": 565
+      },
+      {
+        "node_id": "147",
+        "label": "chair",
+        "confidence": 0.7561429992499136,
+        "vertices": 2478
+      },
+      {
+        "node_id": "56",
+        "label": "oven",
+        "confidence": 0.5592599601609204,
+        "vertices": 329
+      },
+      {
+        "node_id": "26",
+        "label": "sink",
+        "confidence": 0.7859825843676342,
+        "vertices": 482
+      },
+      {
+        "node_id": "28",
+        "label": "kitchen cabinets",
+        "confidence": 0.2539438597771699,
+        "vertices": 49
+      },
+      {
+        "node_id": "69",
+        "label": "table",
+        "confidence": 0.4439307665910548,
+        "vertices": 0
+      },
+      {
+        "node_id": "130",
+        "label": "built-in kitchen appliance",
+        "confidence": 0.40716645856041356,
+        "vertices": 216
+      },
+      {
+        "node_id": "97",
+        "label": "oven",
+        "confidence": 0.38406107724741106,
+        "vertices": 584
+      },
+      {
+        "node_id": "197",
+        "label": "refrigerator",
+        "confidence": 0.5012270623958365,
+        "vertices": 1196
+      },
+      {
+        "node_id": "81",
+        "label": "door",
+        "confidence": 0.22796405979265927,
+        "vertices": 137
+      },
+      {
+        "node_id": "199",
+        "label": "unlabeled object",
+        "confidence": 0.9043973668282317,
+        "vertices": 178
+      },
+      {
+        "node_id": "200",
+        "label": "dining table",
+        "confidence": 0.5859772513082762,
+        "vertices": 1582
+      },
+      {
+        "node_id": "201",
+        "label": "unlabeled object",
+        "confidence": 0.9330786643116427,
+        "vertices": 272
+      },
+      {
+        "node_id": "202",
+        "label": "unlabeled object",
+        "confidence": 0.3764648549220657,
+        "vertices": 241
+      },
+      {
+        "node_id": "203",
+        "label": "unlabeled object",
+        "confidence": 0.3616344475834359,
+        "vertices": 1408
+      },
+      {
+        "node_id": "204",
+        "label": "countertop",
+        "confidence": 0.4151700927103496,
+        "vertices": 3162
+      },
+      {
+        "node_id": "205",
+        "label": "unlabeled object",
+        "confidence": 0.3037827961006852,
+        "vertices": 719
+      },
+      {
+        "node_id": "206",
+        "label": "unlabeled object",
+        "confidence": 0.5157815747471068,
+        "vertices": 909
+      },
+      {
+        "node_id": "207",
+        "label": "cabinet",
+        "confidence": 0.5505594679801173,
+        "vertices": 3878
+      },
+      {
+        "node_id": "208",
+        "label": "refrigerator",
+        "confidence": 0.8513492715525959,
+        "vertices": 1689
+      },
+      {
+        "node_id": "209",
+        "label": "unlabeled object",
+        "confidence": 0.7123057183127681,
+        "vertices": 4974
+      },
+      {
+        "node_id": "210",
+        "label": "unlabeled object",
+        "confidence": 0.37064417802710137,
+        "vertices": 529
+      },
+      {
+        "node_id": "211",
+        "label": "unlabeled object",
+        "confidence": 0.44309363289143877,
+        "vertices": 902
+      },
+      {
+        "node_id": "212",
+        "label": "unlabeled object",
+        "confidence": 0.42859523172993225,
+        "vertices": 868
+      },
+      {
+        "node_id": "213",
+        "label": "oven",
+        "confidence": 0.5693321063305242,
+        "vertices": 714
+      },
+      {
+        "node_id": "214",
+        "label": "unlabeled object",
+        "confidence": 0.23255217444151083,
+        "vertices": 224
+      },
+      {
+        "node_id": "215",
+        "label": "unlabeled object",
+        "confidence": 0.3404781970756733,
+        "vertices": 179
+      },
+      {
+        "node_id": "216",
+        "label": "unlabeled object",
+        "confidence": 0.4898255932282002,
+        "vertices": 3072
+      },
+      {
+        "node_id": "217",
+        "label": "countertop",
+        "confidence": 0.3281190865344407,
+        "vertices": 2236
+      },
+      {
+        "node_id": "218",
+        "label": "unlabeled object",
+        "confidence": 0.7433754360745559,
+        "vertices": 695
+      },
+      {
+        "node_id": "219",
+        "label": "unlabeled object",
+        "confidence": 0.4845871329307556,
+        "vertices": 2714
+      },
+      {
+        "node_id": "220",
+        "label": "unlabeled object",
+        "confidence": 0.39410146007392555,
+        "vertices": 2684
+      },
+      {
+        "node_id": "221",
+        "label": "unlabeled object",
+        "confidence": 0.2195303767668044,
+        "vertices": 365
+      },
+      {
+        "node_id": "222",
+        "label": "unlabeled object",
+        "confidence": 0.4847580459754654,
+        "vertices": 1120
+      },
+      {
+        "node_id": "223",
+        "label": "unlabeled object",
+        "confidence": 0.8276368029281576,
+        "vertices": 307
+      },
+      {
+        "node_id": "224",
+        "label": "unlabeled object",
+        "confidence": 0.27974802255630493,
+        "vertices": 971
+      },
+      {
+        "node_id": "225",
+        "label": "dining table",
+        "confidence": 0.6761811983831953,
+        "vertices": 1342
+      },
+      {
+        "node_id": "226",
+        "label": "unlabeled object",
+        "confidence": 0.20018525421619415,
+        "vertices": 303
+      },
+      {
+        "node_id": "227",
+        "label": "unlabeled object",
+        "confidence": 0.6999194978201193,
+        "vertices": 1112
+      },
+      {
+        "node_id": "228",
+        "label": "unlabeled object",
+        "confidence": 0.3580146875519338,
+        "vertices": 1576
+      },
+      {
+        "node_id": "85",
+        "label": "chair",
+        "confidence": 0.7365905753040982,
+        "vertices": 0
+      },
+      {
+        "node_id": "90",
+        "label": "door",
+        "confidence": 0.7601773802894088,
+        "vertices": 0
+      },
+      {
+        "node_id": "110",
+        "label": "sofa",
+        "confidence": 0.7975765538772177,
+        "vertices": 0
+      },
+      {
+        "node_id": "136",
+        "label": "table",
+        "confidence": 0.8560688148388532,
+        "vertices": 0
+      },
+      {
+        "node_id": "30",
+        "label": "electrical outlet",
+        "confidence": 0.8330712568692712,
+        "vertices": 0
+      },
+      {
+        "node_id": "80",
+        "label": "oven",
+        "confidence": 0.6132037233538689,
+        "vertices": 0
+      },
+      {
+        "node_id": "145",
+        "label": "sofa",
+        "confidence": 0.7952122809086944,
+        "vertices": 0
+      },
+      {
+        "node_id": "129",
+        "label": "window",
+        "confidence": 0.543414923942825,
+        "vertices": 0
+      },
+      {
+        "node_id": "55",
+        "label": "electrical outlet",
+        "confidence": 0.8177357138709587,
+        "vertices": 0
+      },
+      {
+        "node_id": "185",
+        "label": "light switch",
+        "confidence": 0.756046873019983,
+        "vertices": 0
+      },
+      {
+        "node_id": "115",
+        "label": "door",
+        "confidence": 0.63341245834714,
+        "vertices": 0
+      },
+      {
+        "node_id": "183",
+        "label": "light switch",
+        "confidence": 0.7629242323719165,
+        "vertices": 0
+      },
+      {
+        "node_id": "118",
+        "label": "exit sign",
+        "confidence": 0.8242792285656017,
+        "vertices": 0
+      },
+      {
+        "node_id": "114",
+        "label": "light switch",
+        "confidence": 0.4865460919141488,
+        "vertices": 0
+      },
+      {
+        "node_id": "101",
+        "label": "electrical outlet",
+        "confidence": 0.806451998950175,
+        "vertices": 0
+      },
+      {
+        "node_id": "33",
+        "label": "window",
+        "confidence": 0.5428018656230753,
+        "vertices": 0
+      },
+      {
+        "node_id": "126",
+        "label": "electrical outlet",
+        "confidence": 0.5641192253872375,
+        "vertices": 0
+      },
+      {
+        "node_id": "73",
+        "label": "electrical outlets",
+        "confidence": 0.7738713342179084,
+        "vertices": 0
+      },
+      {
+        "node_id": "72",
+        "label": "oven",
+        "confidence": 0.475538475817036,
+        "vertices": 0
+      },
+      {
+        "node_id": "20",
+        "label": "kitchen cabinets",
+        "confidence": 0.3195051323981253,
+        "vertices": 0
+      }
+    ],
+    "graph_sha256": "c3ed98509432e2e06617d953e578968b8cfcb928785bee84c3efc733b8289eb2",
+    "prediction_cloud": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_residual/scannet/scene0011_00/instance_cloud_observed_domain.ply",
+    "prediction_cloud_sha256": "25de7ad77b45054cd83de24b707a26834fa15d93a422f1a868a18d0634a96f22",
+    "GT_hashes": {
+      "mesh_sha256": "2941664625d52110aefbfb2b5fd3c869c3f51b999a036a27ba3e0033e3bf21f5",
+      "segments_sha256": "00546eb1505379add58fb3792d03f8b8dddef1bd60d357b243e040c4db3404e2",
+      "aggregation_sha256": "155e188c1bababbe5522931b1cf7c6c971cb4464e75ab389de752afeffe6b23b",
+      "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+    },
+    "protocol": "class_agnostic_point_masks_full_official_reconstruction",
+    "GT_grouping": false,
+    "GT_in_construction": false,
+    "transfer": {
+      "method": "nearest canonical instance point within fixed 5cm",
+      "radius_m": 0.05,
+      "within_radius_fraction": 1.0,
+      "GT_registration": false,
+      "segment_smoothing": "author ESAM geometric regions, >0.5 majority; no instance GT"
+    },
+    "scope": "Validation pilot, not full 312-scan benchmark; source sampling/point transfer differ by native output representation.",
+    "profile": "native_anchor_residual",
+    "baselines": {
+      "v19": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "ESAM": {
+        "all_ap": 0.3088585354411982,
+        "all_ap_50%": 0.7025028403787802,
+        "all_ap_25%": 0.9016587689442875,
+        "classes": {
+          "object": {
+            "ap": 0.3088585354411982,
+            "ap50%": 0.7025028403787802,
+            "ap25%": 0.9016587689442875
+          }
+        }
+      }
+    },
+    "delta_percentage_points": {
+      "v19": {
+        "all_ap_25%": -1.2088926972165237,
+        "all_ap_50%": -22.34401131529066,
+        "all_ap": -14.646419153718709
+      },
+      "ESAM": {
+        "all_ap_25%": -18.476824321678,
+        "all_ap_50%": -20.66594179793538,
+        "all_ap": -3.9211225706487216
+      }
+    },
+    "completion_sha256": "272c9fc765207dcce5861aef1862302e3ddebbcd747540e8384d11b3604584a7",
+    "adapter_sources_sha256": {
+      "replay_adapter.py": "76da5b17f41b2929580e57477e7f7019afa3ed9b1bc4224a329855ce027c8061",
+      "source_anchor_replay.py": "1c06082c73eba8ae771ed6b0b1dded155c0886815decbcc12344ed45a5224aa7",
+      "native_anchor_residual.py": "4ecea0a9bfd11a9bf7d8122371016268675de71602805d390126c0a39ac9237a",
+      "positive_evidence.py": "5ef1447e2ee6ec47e9d034e3f0814b5644e363b59bc334a153f058e24ba9c495",
+      "adapter_contract.py": "2013b424e7e85985a0f7ae3460229ca61a503181ec9cfe25fd3efb43044b8cc1",
+      "publication.py": "c4851bf634ed86010249cc28894cb9e889a6a340497f5f2ef14080c554c2a36b",
+      "anchor_retention.py": "8e42b01055c8f6356355821e7ddbb26b707814428c0fdaebe98132d126d46b12"
+    }
+  },
+  "frozen_baseline_receipt_sha256": "423330eac7147d535eec9ed8f400af8b74ac1712b0437d640b1d5f72664311bf",
+  "evaluator_wrapper_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+  "score_inputs_sha256": "930bd85e3a644903aecf3958d8a6f35d4819116f06cacf038296be83ca829bba",
+  "validated_tracks_sha256": "8354a224f13bf2b350e725f30ff7576913d8bd10514a0eb9d9b9641478818022",
+  "score_audit_helper_sha256": "a2e9c994ae7ff624ce1e5eb43ff2d69a9254114dd8a91008e6481075500ef233",
+  "score_input_invocation_guard": {
+    "signed_inputs_rechecked_before_callback": true,
+    "signed_inputs_rechecked_after_callback": true,
+    "updated_frame_inventory_rechecked": true,
+    "result_released_only_after_checks": true
+  }
+}

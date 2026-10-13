@@ -1,0 +1,127 @@
+{
+  "last_known_local_commit": "90f30f0",
+  "formula_errors": 0,
+  "HTML_QA_passed": true,
+  "GT_atlases": 12,
+  "desktop_mobile_overflow": false,
+  "tex_sha256": "b1dd73bd37cec361243543c8235dcb1e31baad7241681d0527f5b881e146ff3e",
+  "compiled_at_local": "2026-10-13T22:53:23.3907602+08:00",
+  "baseline_metrics_preserved": true,
+  "new_scene_AP_available": true,
+  "source_sha256": "64d8faf582ef7123178830249e39c5e2d90ffba338ea42b1ef3a29a1327a74ab",
+  "GT_rows": [
+    10,
+    109,
+    10
+  ],
+  "formulas": 244,
+  "git_status_checked": true,
+  "built_in_LaTeX_compilation": "success",
+  "html_sha256": "34a41839922ac26477221a8a11ebae9e1d4c0d2194f948e05fa83dd84cc50b8f",
+  "scene0011_independent_evaluation": "complete; AP25/AP50/mean 71.69/49.58/26.96%; rejected",
+  "complete": true,
+  "publication_scope": "Existing Windows files and hash-matched canonical WSL mirror",
+  "Windows_AGENTS_sha256": "1e001688097ae74f96c4befa3400a5340d9cfa49c1ed138b0c42ce74f0690bcb",
+  "Windows_project_README_sha256": "d4341cd5c0a59d2ec2bbfb767c59469eb2229ffc5d8cd336e135f19bd9a7bbf8",
+  "six_scan_diagnostic_SHA256": "ef4082c0c33a66d7364dcacd6ce952c06748c5bbd6f51fb27e6cf9cc6a4bf61a",
+  "report_six_scan_rows_verified": 6,
+  "full_suite_complete": false,
+  "WSL_sync_complete": true,
+  "WSL_sync_files": [
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_REPORT.md",
+      "target": "/home/lewisliu/PartAware-SG/docs/RESEARCH_REPORT.md",
+      "sha256": "64d8faf582ef7123178830249e39c5e2d90ffba338ea42b1ef3a29a1327a74ab"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.html",
+      "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.html",
+      "sha256": "34a41839922ac26477221a8a11ebae9e1d4c0d2194f948e05fa83dd84cc50b8f"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.tex",
+      "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.tex",
+      "sha256": "b1dd73bd37cec361243543c8235dcb1e31baad7241681d0527f5b881e146ff3e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/README_PartAware-SG.md",
+      "target": "/home/lewisliu/PartAware-SG/README.md",
+      "sha256": "d4341cd5c0a59d2ec2bbfb767c59469eb2229ffc5d8cd336e135f19bd9a7bbf8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/AGENTS.md",
+      "target": "/home/lewisliu/PartAware-SG/AGENTS.md",
+      "sha256": "1e001688097ae74f96c4befa3400a5340d9cfa49c1ed138b0c42ce74f0690bcb"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/latex_compilation_latest.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/latex_compilation_latest.json",
+      "sha256": "8ef43231372ca675bf3132956063052611660c0fbcc19e88a6866a433bcfd790"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/continuous_report_qa.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/continuous_report_qa.json",
+      "sha256": "73845a48d4faa6e307e3cf7adff525f89bcd5e72fc18d402bb9e3ef50860b057"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/scene0011_00_independent_evaluation.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/scene0011_00_independent_evaluation.json",
+      "sha256": "55d97ae022527b0ced19644d571401fca2784fba23365f0777ebac74c4619580"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/scene0011_00_evaluator_score_audit.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/scene0011_00_evaluator_score_audit.json",
+      "sha256": "d42219eef8968b1f8a841ed50e223697024d7320ed8297c5391d6bbaefbcda62"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/legacy_score_origin_diagnosis.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/legacy_score_origin_diagnosis.json",
+      "sha256": "1449f7e703c97088e4f197474cb33009f933091d879ff3902764581369091bb7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_remaining_scans_receipt.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/prepare_remaining_scans_receipt.json",
+      "sha256": "317e1dcdd95919f8eb1f4edd93de96018b22e4ba26cbef961195d6208bd4e628"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/diagnostics/scene0011_residual_lineage.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/diagnostics/scene0011_residual_lineage.json",
+      "sha256": "42e55855fd69058a050521e962b1adbb4f9132c6501e5d920dd2c6a044987f49"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/diagnostics/six_scene_geometry_ranking_audit.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/native_anchor_candidate/diagnostics/six_scene_geometry_ranking_audit.json",
+      "sha256": "ef4082c0c33a66d7364dcacd6ce952c06748c5bbd6f51fb27e6cf9cc6a4bf61a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/evaluator_input_audit.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/native_anchor_candidate/evaluator_input_audit.py",
+      "sha256": "a2e9c994ae7ff624ce1e5eb43ff2d69a9254114dd8a91008e6481075500ef233"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/test_evaluator_input_audit.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/native_anchor_candidate/test_evaluator_input_audit.py",
+      "sha256": "744a99db07f6afc2bfb1c8a020c0beaed990b5445448b578a9e584d524ab4fc2"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/evaluate_native_anchor.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/native_anchor_candidate/evaluate_native_anchor.py",
+      "sha256": "6158b0877d93decb3f40f50c33ffa63d55c761c82fcf7ee6807a886c63223d00"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/inspect_legacy_score_origins.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/native_anchor_candidate/inspect_legacy_score_origins.py",
+      "sha256": "0f36e636e3e3eb3fbad9f9700f97ba9eaaac029816e1e8202384df6b497abd39"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_anchor_candidate/diagnostics/audit_residual_lineage.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/native_anchor_candidate/diagnostics/audit_residual_lineage.py",
+      "sha256": "6d3fa79ada9e41837204f746dfd339f2e8efd78305152657c86439e7595d0a4a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/sync_coherent_research_state.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/sync_coherent_research_state.py",
+      "sha256": "adbd844dc137924810df3157d4526cfa37b037f6d4829f0f9b358c1be797b322"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "complete": true,
+  "started_utc": "2026-10-13T14:16:33.680361+00:00",
+  "pid": 175552,
+  "sequential_subprocesses": true,
+  "GT_in_construction": false,
+  "new_API_calls": 0,
+  "training": false,
+  "full_geometry_replay": false,
+  "preparation_registration_sha256": "76f3a31987f88ec728fb9fa75ff7670710b55205d5e06b634a49d07c581beced",
+  "registration_sha256": "41e6ca69c68ddabb133eb2fa1db29f4813559b95e24cbde8004b6626ccd2c8e4",
+  "preparation_sources_sha256": {
+    "prepare_original_evidence.py": "9ab41875667616c8d613b10accd380f82584a9094cd4e4d2c3e6cd859f370add",
+    "positive_evidence.py": "5ef1447e2ee6ec47e9d034e3f0814b5644e363b59bc334a153f058e24ba9c495",
+    "adapter_contract.py": "2013b424e7e85985a0f7ae3460229ca61a503181ec9cfe25fd3efb43044b8cc1"
+  },
+  "driver_sha256": "403ef5d2fbf77fade60e2fdb93e1b763253dde7d8d704abb6b3c0f8daaea4a12",
+  "scenes": [
+    {
+      "scene": "scene0015_00",
+      "status": "complete",
+      "started_utc": "2026-10-13T14:16:33.700954+00:00",
+      "command": [
+        "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+        "-u",
+        "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_original_evidence.py",
+        "--registration",
+        "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/four_domain_confirmation_registration.json",
+        "--scene",
+        "scene0015_00",
+        "--output",
+        "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_evidence/scannet/scene0015_00",
+        "--repo",
+        "/home/lewisliu/PartAware-SG",
+        "--pre-snapshot",
+        "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/sage_verified_core/scannet/scene0015_00"
+      ],
+      "output": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_evidence/scannet/scene0015_00",
+      "log": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_remaining_scene0015_00.log",
+      "exit_receipt": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_remaining_scene0015_00.exit",
+      "pid": 175553,
+      "subprocess_exit_code": 0,
+      "finished_utc": "2026-10-13T14:16:40.438897+00:00",
+      "evidence_sha256": "c762c391df5e1ec180028076b635ef3e49289d029b3e172699651b4021400c88",
+      "receipt_sha256": "ae64b9eb01eceafe69b3768b2537bceb97e41bd40341b9d5c56f0396601fafbb",
+      "frame_count": 50,
+      "native_shape": [
+        77,
+        217086
+      ],
+      "peer_shape": [
+        64,
+        217086
+      ]
+    },
+    {
+      "scene": "scene0019_00",
+      "status": "complete",
+      "started_utc": "2026-10-13T14:16:40.517384+00:00",
+      "command": [
+        "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+        "-u",
+        "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_original_evidence.py",
+        "--registration",
+        "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/four_domain_confirmation_registration.json",
+        "--scene",
+        "scene0019_00",
+        "--output",
+        "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_evidence/scannet/scene0019_00",
+        "--repo",
+        "/home/lewisliu/PartAware-SG",
+        "--pre-snapshot",
+        "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/sage_verified_core/scannet/scene0019_00"
+      ],
+      "output": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/native_anchor_evidence/scannet/scene0019_00",
+      "log": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_remaining_scene0019_00.log",
+      "exit_receipt": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/native_anchor_candidate/prepare_remaining_scene0019_00.exit",
+      "pid": 175725,
+      "subprocess_exit_code": 0,
+      "finished_utc": "2026-10-13T14:16:44.302794+00:00",
+      "evidence_sha256": "2989dc774b0c0482e5bc0f0bc00218991e3a7709640504605631c5a7034d7d42",
+      "receipt_sha256": "3581d47720b2ca4b1ceac4804eb0d84f29897696462bf94c7f49f9dfd51128d1",
+      "frame_count": 15,
+      "native_shape": [
+        50,
+        136769
+      ],
+      "peer_shape": [
+        32,
+        136769
+      ]
+    }
+  ],
+  "finished_utc": "2026-10-13T14:16:44.335961+00:00"
+}

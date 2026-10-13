@@ -2571,15 +2571,15 @@
   "raw_fusion_rerun": false,
   "v18_byte_identical": true,
   "strict_target_reached": false,
-  "report_source_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
+  "report_source_sha256": "64d8faf582ef7123178830249e39c5e2d90ffba338ea42b1ef3a29a1327a74ab",
   "report_qa_passed": true,
   "report_version": "v19",
   "latex_compile_confirmed": false,
   "latex_compile_limitation": "Built-in compile_latex_document failed before source compilation: windows sandbox helper_unknown_error: setup refresh had errors. No TeX compiler diagnostic was returned. Existing source preserved; no separate PDF compiled.",
   "published_html": "RESEARCH_LOG.html",
   "published_latex": "RESEARCH_LOG.tex",
-  "html_sha256": "7af036f12be25033ec41762999288971497fa458085508b301f064985daa75e7",
-  "latex_sha256": "21444ab816ec2e5733dcbb4bdbd1e55b472e0f46461302c77c0db339bfe2c0d5",
+  "html_sha256": "34a41839922ac26477221a8a11ebae9e1d4c0d2194f948e05fa83dd84cc50b8f",
+  "latex_sha256": "b1dd73bd37cec361243543c8235dcb1e31baad7241681d0527f5b881e146ff3e",
   "duplicate_rendered_docs_removed": true,
   "baseline_report_qa_passed": true,
   "independent_benchmarks": {
@@ -2746,7 +2746,7 @@
     },
     "kitchen_causal_audit": "tools/research/results/cross_domain_audit/audit_010.json",
     "training_gate_passed": false,
-    "AGENTS_sha256": "f82375bdf1e61ab2f52e94c955c6b52efd4353bbc2181092a681459a7336b3f0",
+    "AGENTS_sha256": "1e001688097ae74f96c4befa3400a5340d9cfa49c1ed138b0c42ce74f0690bcb",
     "research_report_QA": {
       "complete": true,
       "source_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
@@ -2758,16 +2758,7 @@
       "new_formulas_no_errors": true,
       "desktop_mobile_no_body_overflow": true
     },
-    "latex_compilation": {
-      "complete": true,
-      "kind": "success",
-      "message": "The current source compiled successfully with the desktop editor's compiler.",
-      "path": "C:\\Users\\22174\\Documents\\Codex\\2026-10-03\\nin\\outputs\\RESEARCH_LOG.tex",
-      "source_report_sha256": "0786023ccd1a688953a2dffa578d1291a336ab72268f44bf6853573c4ec688fa",
-      "editor_preserved": true,
-      "alternate_document_created": false,
-      "earlier_failure": "Previous attempts returned sandbox timeout; current built-in compiler succeeded."
-    },
+    "latex_compilation": "success",
     "expanded_comparison_partial": true,
     "expanded_comparison_receipt": "tools/research/results/partial_scan_comparison.json",
     "expanded_scenes_evaluated": [
@@ -2780,7 +2771,28 @@
       "scene0063_00"
     ],
     "expanded_scene_v19_trails_ESAM_on_all_three_AP_metrics": true,
-    "training_attempts": 15
+    "training_attempts": 15,
+    "native_anchor_candidate": {
+      "single_scan_only": true,
+      "complete": true,
+      "full_three_scan_suite_complete": false,
+      "rejected": true,
+      "metrics": {
+        "all_ap": 0.26964730973471096,
+        "all_ap_50%": 0.4958434223994264,
+        "all_ap_25%": 0.7168905257275076,
+        "classes": {
+          "object": {
+            "ap": 0.26964730973471096,
+            "ap50%": 0.4958434223994264,
+            "ap25%": 0.7168905257275076
+          }
+        }
+      },
+      "receipt": "tools/research/results/native_anchor_candidate/scene0011_00_independent_evaluation.json"
+    },
+    "next_experiment_workflow": "integrate_coherent_bundle_before_full_scene_AP",
+    "local_evaluation_and_sync_approved": true
   },
   "previous_research_cycle": {
     "formal_default": "v19",

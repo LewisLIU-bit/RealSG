@@ -1,0 +1,1148 @@
+{
+  "complete": true,
+  "scene": "scene0011_00",
+  "GT_read": false,
+  "scores_or_predictions_rewritten": false,
+  "source_audit_sha256": "7502f5becf5fc4ac7c7919902de3172bbb08077403aef8e6b0ae6dc422eb2bd6",
+  "previous_SAGE_audit_sha256": "16ea7e6ef8f0485a8e530c7eb485fbb530e4eb18ff118c1e7a60b5ad4b2a6ebe",
+  "refined_peer_sha256": "b3a8bee8ec66b248b0116c5e5527f24dc17315398b0b458e0f7cb7ede7fa85f3",
+  "evaluation_receipt_sha256": "55d97ae022527b0ced19644d571401fca2784fba23365f0777ebac74c4619580",
+  "rows": [
+    {
+      "node_id": "201",
+      "label": "unlabeled object",
+      "original_peer_index": 4,
+      "original_refined_peer_vertices": 3245,
+      "original_model_score": 0.9287151098251343,
+      "published_mesh_points": 272,
+      "evaluated_vertices": 272,
+      "published_score": 0.9330786643116427,
+      "published_mesh_fraction_of_refined_peer": 0.08382126348228043,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "199",
+        "label": "chair",
+        "confidence": 0.9330786643116427,
+        "vertices": 3245
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "199",
+      "label": "unlabeled object",
+      "original_peer_index": 0,
+      "original_refined_peer_vertices": 3037,
+      "original_model_score": 0.9510007500648499,
+      "published_mesh_points": 178,
+      "evaluated_vertices": 178,
+      "published_score": 0.9043973668282317,
+      "published_mesh_fraction_of_refined_peer": 0.05861047085940072,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "200",
+        "label": "chair",
+        "confidence": 0.9043973668282317,
+        "vertices": 2926
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "208",
+      "label": "refrigerator",
+      "original_peer_index": 15,
+      "original_refined_peer_vertices": 6662,
+      "original_model_score": 0.9001317620277405,
+      "published_mesh_points": 1618,
+      "evaluated_vertices": 1689,
+      "published_score": 0.8513492715525959,
+      "published_mesh_fraction_of_refined_peer": 0.2428700090063044,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "000280",
+            "name": "refrigerator",
+            "visible_points": 72,
+            "mask_fraction": 0.5138888888888888,
+            "camera_center": [
+              4.49637556,
+              1.39513934,
+              1.60498405
+            ]
+          },
+          {
+            "frame_id": "000320",
+            "name": "refrigerator",
+            "visible_points": 67,
+            "mask_fraction": 0.6716417910447762,
+            "camera_center": [
+              4.46787882,
+              1.55896461,
+              1.61206961
+            ]
+          },
+          {
+            "frame_id": "000400",
+            "name": "refrigerator",
+            "visible_points": 643,
+            "mask_fraction": 0.8413685847589425,
+            "camera_center": [
+              4.56799221,
+              0.901279926,
+              0.926350236
+            ]
+          }
+        ],
+        "camera_baseline_m": 0.9553967208989279
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "203",
+        "label": "refrigerator",
+        "confidence": 0.8513492715525959,
+        "vertices": 6660
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "223",
+      "label": "unlabeled object",
+      "original_peer_index": 39,
+      "original_refined_peer_vertices": 4561,
+      "original_model_score": 0.8973900079727173,
+      "published_mesh_points": 307,
+      "evaluated_vertices": 307,
+      "published_score": 0.8276368029281576,
+      "published_mesh_fraction_of_refined_peer": 0.06730980048235036,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001480",
+            "name": "chair",
+            "visible_points": 38,
+            "mask_fraction": 0.9736842105263158,
+            "camera_center": [
+              3.40809822,
+              5.03929043,
+              1.34707725
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "206",
+        "label": "chair",
+        "confidence": 0.8276368029281576,
+        "vertices": 3888
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "218",
+      "label": "unlabeled object",
+      "original_peer_index": 28,
+      "original_refined_peer_vertices": 3889,
+      "original_model_score": 0.8334110379219055,
+      "published_mesh_points": 695,
+      "evaluated_vertices": 695,
+      "published_score": 0.7433754360745559,
+      "published_mesh_fraction_of_refined_peer": 0.17870917973772177,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001560",
+            "name": "chair",
+            "visible_points": 88,
+            "mask_fraction": 0.7386363636363636,
+            "camera_center": [
+              3.57128406,
+              5.61445332,
+              1.30186093
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "210",
+        "label": "chair",
+        "confidence": 0.7433754360745559,
+        "vertices": 3889
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "209",
+      "label": "unlabeled object",
+      "original_peer_index": 16,
+      "original_refined_peer_vertices": 10149,
+      "original_model_score": 0.8436179161071777,
+      "published_mesh_points": 4916,
+      "evaluated_vertices": 4974,
+      "published_score": 0.7123057183127681,
+      "published_mesh_fraction_of_refined_peer": 0.4843826978027392,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "002320",
+            "name": "cabinet",
+            "visible_points": 78,
+            "mask_fraction": 0.8974358974358975,
+            "camera_center": [
+              5.57213974,
+              3.4822371,
+              1.46568775
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "211",
+        "label": "window",
+        "confidence": 0.7123057183127681,
+        "vertices": 9164
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "227",
+      "label": "unlabeled object",
+      "original_peer_index": 54,
+      "original_refined_peer_vertices": 4719,
+      "original_model_score": 0.7859213948249817,
+      "published_mesh_points": 1112,
+      "evaluated_vertices": 1112,
+      "published_score": 0.6999194978201193,
+      "published_mesh_fraction_of_refined_peer": 0.23564314473405382,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001720",
+            "name": "door",
+            "visible_points": 221,
+            "mask_fraction": 0.8009049773755657,
+            "camera_center": [
+              3.22220373,
+              2.9327662,
+              1.39798427
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "212",
+        "label": "door",
+        "confidence": 0.6999194978201193,
+        "vertices": 3770
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "225",
+      "label": "dining table",
+      "original_peer_index": 47,
+      "original_refined_peer_vertices": 10207,
+      "original_model_score": 0.9063226580619812,
+      "published_mesh_points": 1337,
+      "evaluated_vertices": 1342,
+      "published_score": 0.6761811983831953,
+      "published_mesh_fraction_of_refined_peer": 0.1309885372783384,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "001560",
+            "name": "dining table",
+            "visible_points": 207,
+            "mask_fraction": 0.8164251207729468,
+            "camera_center": [
+              3.57128406,
+              5.61445332,
+              1.30186093
+            ]
+          },
+          {
+            "frame_id": "001600",
+            "name": "dining table",
+            "visible_points": 272,
+            "mask_fraction": 0.9117647058823529,
+            "camera_center": [
+              3.39503741,
+              5.34268284,
+              1.3883009
+            ]
+          }
+        ],
+        "camera_baseline_m": 0.3352520601715278
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "213",
+        "label": "dining table",
+        "confidence": 0.6761811983831953,
+        "vertices": 6819
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "200",
+      "label": "dining table",
+      "original_peer_index": 3,
+      "original_refined_peer_vertices": 4784,
+      "original_model_score": 0.9009354710578918,
+      "published_mesh_points": 1531,
+      "evaluated_vertices": 1582,
+      "published_score": 0.5859772513082762,
+      "published_mesh_fraction_of_refined_peer": 0.32002508361204013,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "001760",
+            "name": "dining table",
+            "visible_points": 70,
+            "mask_fraction": 0.9714285714285714,
+            "camera_center": [
+              3.27204227,
+              2.03375387,
+              1.37837946
+            ]
+          },
+          {
+            "frame_id": "001880",
+            "name": "dining table",
+            "visible_points": 118,
+            "mask_fraction": 0.9915254237288136,
+            "camera_center": [
+              4.71083832,
+              0.873857737,
+              1.38927257
+            ]
+          }
+        ],
+        "camera_baseline_m": 1.8481373792793183
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "214",
+        "label": "dining table",
+        "confidence": 0.5859772513082762,
+        "vertices": 3219
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "213",
+      "label": "oven",
+      "original_peer_index": 22,
+      "original_refined_peer_vertices": 714,
+      "original_model_score": 0.724127471446991,
+      "published_mesh_points": 700,
+      "evaluated_vertices": 714,
+      "published_score": 0.5693321063305242,
+      "published_mesh_fraction_of_refined_peer": 0.9803921568627451,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "000880",
+            "name": "oven",
+            "visible_points": 73,
+            "mask_fraction": 1.0,
+            "camera_center": [
+              3.20814681,
+              1.7336539,
+              1.38863289
+            ]
+          },
+          {
+            "frame_id": "000920",
+            "name": "oven",
+            "visible_points": 199,
+            "mask_fraction": 0.9396984924623115,
+            "camera_center": [
+              3.38742399,
+              2.08150625,
+              1.43233645
+            ]
+          }
+        ],
+        "camera_baseline_m": 0.39376587691920223
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "215",
+        "label": "microwave",
+        "confidence": 0.5693321063305242,
+        "vertices": 714
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "207",
+      "label": "cabinet",
+      "original_peer_index": 14,
+      "original_refined_peer_vertices": 6456,
+      "original_model_score": 0.9329110980033875,
+      "published_mesh_points": 3811,
+      "evaluated_vertices": 3878,
+      "published_score": 0.5505594679801173,
+      "published_mesh_fraction_of_refined_peer": 0.5903035935563816,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "000080",
+            "name": "cabinet",
+            "visible_points": 36,
+            "mask_fraction": 0.8333333333333334,
+            "camera_center": [
+              6.04033184,
+              1.36473048,
+              1.27753019
+            ]
+          },
+          {
+            "frame_id": "000120",
+            "name": "cabinet",
+            "visible_points": 108,
+            "mask_fraction": 0.5648148148148148,
+            "camera_center": [
+              5.51378775,
+              1.03127468,
+              1.33639812
+            ]
+          },
+          {
+            "frame_id": "000280",
+            "name": "cabinet",
+            "visible_points": 38,
+            "mask_fraction": 0.5526315789473685,
+            "camera_center": [
+              4.49637556,
+              1.39513934,
+              1.60498405
+            ]
+          },
+          {
+            "frame_id": "000960",
+            "name": "cabinet",
+            "visible_points": 146,
+            "mask_fraction": 0.7397260273972602,
+            "camera_center": [
+              3.48083305,
+              2.12474632,
+              1.59193206
+            ]
+          },
+          {
+            "frame_id": "001040",
+            "name": "cabinet",
+            "visible_points": 106,
+            "mask_fraction": 0.7075471698113207,
+            "camera_center": [
+              3.23112726,
+              2.31599379,
+              1.36668491
+            ]
+          }
+        ],
+        "camera_baseline_m": 3.1063418347504945
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "216",
+        "label": "cabinet",
+        "confidence": 0.5505594679801173,
+        "vertices": 5503
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "206",
+      "label": "unlabeled object",
+      "original_peer_index": 12,
+      "original_refined_peer_vertices": 3417,
+      "original_model_score": 0.8220226168632507,
+      "published_mesh_points": 903,
+      "evaluated_vertices": 909,
+      "published_score": 0.5157815747471068,
+      "published_mesh_fraction_of_refined_peer": 0.2642669007901668,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001320",
+            "name": "built-in kitchen appliance",
+            "visible_points": 73,
+            "mask_fraction": 0.5753424657534246,
+            "camera_center": [
+              3.45688987,
+              3.58397436,
+              1.31975567
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "218",
+        "label": "kitchen cabinets",
+        "confidence": 0.5157815747471068,
+        "vertices": 748
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "216",
+      "label": "unlabeled object",
+      "original_peer_index": 25,
+      "original_refined_peer_vertices": 5194,
+      "original_model_score": 0.7086988687515259,
+      "published_mesh_points": 3071,
+      "evaluated_vertices": 3072,
+      "published_score": 0.4898255932282002,
+      "published_mesh_fraction_of_refined_peer": 0.591259145167501,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "219",
+        "label": "unlabeled object",
+        "confidence": 0.4898255932282002,
+        "vertices": 3053
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "222",
+      "label": "unlabeled object",
+      "original_peer_index": 37,
+      "original_refined_peer_vertices": 2955,
+      "original_model_score": 0.5976276397705078,
+      "published_mesh_points": 1118,
+      "evaluated_vertices": 1120,
+      "published_score": 0.4847580459754654,
+      "published_mesh_fraction_of_refined_peer": 0.37834179357021996,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "002040",
+            "name": "refrigerator",
+            "visible_points": 84,
+            "mask_fraction": 0.8928571428571429,
+            "camera_center": [
+              6.45285702,
+              3.47675967,
+              1.38457024
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "220",
+        "label": "refrigerator",
+        "confidence": 0.4847580459754654,
+        "vertices": 1409
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "219",
+      "label": "unlabeled object",
+      "original_peer_index": 32,
+      "original_refined_peer_vertices": 2714,
+      "original_model_score": 0.9691742658615112,
+      "published_mesh_points": 2714,
+      "evaluated_vertices": 2714,
+      "published_score": 0.4845871329307556,
+      "published_mesh_fraction_of_refined_peer": 1.0,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "000960",
+            "name": "range hood",
+            "visible_points": 196,
+            "mask_fraction": 1.0,
+            "camera_center": [
+              3.48083305,
+              2.12474632,
+              1.59193206
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "221",
+        "label": "unlabeled object",
+        "confidence": 0.4845871329307556,
+        "vertices": 2179
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "211",
+      "label": "unlabeled object",
+      "original_peer_index": 20,
+      "original_refined_peer_vertices": 1049,
+      "original_model_score": 0.7951176762580872,
+      "published_mesh_points": 901,
+      "evaluated_vertices": 902,
+      "published_score": 0.44309363289143877,
+      "published_mesh_fraction_of_refined_peer": 0.8589132507149666,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "000320",
+            "name": "door",
+            "visible_points": 227,
+            "mask_fraction": 0.9074889867841409,
+            "camera_center": [
+              4.46787882,
+              1.55896461,
+              1.61206961
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "222",
+        "label": "unlabeled object",
+        "confidence": 0.44309363289143877,
+        "vertices": 902
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "212",
+      "label": "unlabeled object",
+      "original_peer_index": 21,
+      "original_refined_peer_vertices": 3467,
+      "original_model_score": 0.2514283359050751,
+      "published_mesh_points": 868,
+      "evaluated_vertices": 868,
+      "published_score": 0.42859523172993225,
+      "published_mesh_fraction_of_refined_peer": 0.2503605422555524,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": null,
+      "whole_query_score_reused_exactly": false
+    },
+    {
+      "node_id": "204",
+      "label": "countertop",
+      "original_peer_index": 8,
+      "original_refined_peer_vertices": 3615,
+      "original_model_score": 0.7389155030250549,
+      "published_mesh_points": 3138,
+      "evaluated_vertices": 3162,
+      "published_score": 0.4151700927103496,
+      "published_mesh_fraction_of_refined_peer": 0.8680497925311204,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "000160",
+            "name": "countertop",
+            "visible_points": 55,
+            "mask_fraction": 0.8,
+            "camera_center": [
+              5.31406498,
+              0.958759248,
+              1.32374668
+            ]
+          },
+          {
+            "frame_id": "000240",
+            "name": "countertop",
+            "visible_points": 70,
+            "mask_fraction": 0.8142857142857143,
+            "camera_center": [
+              4.54380989,
+              1.06954396,
+              1.54378891
+            ]
+          },
+          {
+            "frame_id": "000280",
+            "name": "countertop",
+            "visible_points": 60,
+            "mask_fraction": 0.95,
+            "camera_center": [
+              4.49637556,
+              1.39513934,
+              1.60498405
+            ]
+          },
+          {
+            "frame_id": "000320",
+            "name": "countertop",
+            "visible_points": 66,
+            "mask_fraction": 0.9545454545454546,
+            "camera_center": [
+              4.46787882,
+              1.55896461,
+              1.61206961
+            ]
+          },
+          {
+            "frame_id": "000360",
+            "name": "countertop",
+            "visible_points": 46,
+            "mask_fraction": 0.8260869565217391,
+            "camera_center": [
+              4.63758278,
+              1.1224215,
+              1.45194864
+            ]
+          },
+          {
+            "frame_id": "000440",
+            "name": "countertop",
+            "visible_points": 46,
+            "mask_fraction": 0.8043478260869565,
+            "camera_center": [
+              4.56053209,
+              0.916057706,
+              1.31528616
+            ]
+          },
+          {
+            "frame_id": "000480",
+            "name": "countertop",
+            "visible_points": 170,
+            "mask_fraction": 0.8823529411764706,
+            "camera_center": [
+              4.10332394,
+              1.06246948,
+              1.43413246
+            ]
+          },
+          {
+            "frame_id": "000520",
+            "name": "countertop",
+            "visible_points": 279,
+            "mask_fraction": 0.921146953405018,
+            "camera_center": [
+              3.60482287,
+              1.23724747,
+              1.43605685
+            ]
+          },
+          {
+            "frame_id": "000600",
+            "name": "countertop",
+            "visible_points": 134,
+            "mask_fraction": 0.746268656716418,
+            "camera_center": [
+              4.35447884,
+              0.873045802,
+              1.41703331
+            ]
+          },
+          {
+            "frame_id": "000640",
+            "name": "countertop",
+            "visible_points": 56,
+            "mask_fraction": 0.7678571428571429,
+            "camera_center": [
+              5.0226903,
+              1.03256774,
+              1.42145991
+            ]
+          },
+          {
+            "frame_id": "000680",
+            "name": "countertop",
+            "visible_points": 62,
+            "mask_fraction": 0.6612903225806451,
+            "camera_center": [
+              4.67554951,
+              0.926938236,
+              1.44750965
+            ]
+          },
+          {
+            "frame_id": "000760",
+            "name": "countertop",
+            "visible_points": 57,
+            "mask_fraction": 1.0,
+            "camera_center": [
+              3.42446399,
+              1.20366096,
+              1.39206612
+            ]
+          },
+          {
+            "frame_id": "000920",
+            "name": "countertop",
+            "visible_points": 211,
+            "mask_fraction": 0.990521327014218,
+            "camera_center": [
+              3.38742399,
+              2.08150625,
+              1.43233645
+            ]
+          }
+        ],
+        "camera_baseline_m": 2.2935567520605296
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "223",
+        "label": "countertop",
+        "confidence": 0.4151700927103496,
+        "vertices": 2718
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "220",
+      "label": "unlabeled object",
+      "original_peer_index": 33,
+      "original_refined_peer_vertices": 3106,
+      "original_model_score": 0.7614392638206482,
+      "published_mesh_points": 2684,
+      "evaluated_vertices": 2684,
+      "published_score": 0.39410146007392555,
+      "published_mesh_fraction_of_refined_peer": 0.8641339343206696,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "225",
+        "label": "unlabeled object",
+        "confidence": 0.39410146007392555,
+        "vertices": 2684
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "202",
+      "label": "unlabeled object",
+      "original_peer_index": 5,
+      "original_refined_peer_vertices": 535,
+      "original_model_score": 0.7273934483528137,
+      "published_mesh_points": 241,
+      "evaluated_vertices": 241,
+      "published_score": 0.3764648549220657,
+      "published_mesh_fraction_of_refined_peer": 0.4504672897196262,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "227",
+        "label": "unlabeled object",
+        "confidence": 0.3764648549220657,
+        "vertices": 341
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "210",
+      "label": "unlabeled object",
+      "original_peer_index": 17,
+      "original_refined_peer_vertices": 895,
+      "original_model_score": 0.7068154215812683,
+      "published_mesh_points": 529,
+      "evaluated_vertices": 529,
+      "published_score": 0.37064417802710137,
+      "published_mesh_fraction_of_refined_peer": 0.5910614525139665,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "000360",
+            "name": "wooden trim",
+            "visible_points": 207,
+            "mask_fraction": 0.9903381642512077,
+            "camera_center": [
+              4.63758278,
+              1.1224215,
+              1.45194864
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "229",
+        "label": "unlabeled object",
+        "confidence": 0.37064417802710137,
+        "vertices": 771
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "203",
+      "label": "unlabeled object",
+      "original_peer_index": 7,
+      "original_refined_peer_vertices": 2248,
+      "original_model_score": 0.6586074829101562,
+      "published_mesh_points": 1408,
+      "evaluated_vertices": 1408,
+      "published_score": 0.3616344475834359,
+      "published_mesh_fraction_of_refined_peer": 0.6263345195729537,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "230",
+        "label": "unlabeled object",
+        "confidence": 0.3616344475834359,
+        "vertices": 503
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "228",
+      "label": "unlabeled object",
+      "original_peer_index": 55,
+      "original_refined_peer_vertices": 2247,
+      "original_model_score": 0.5186426639556885,
+      "published_mesh_points": 1576,
+      "evaluated_vertices": 1576,
+      "published_score": 0.3580146875519338,
+      "published_mesh_fraction_of_refined_peer": 0.7013796172674678,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001720",
+            "name": "door",
+            "visible_points": 348,
+            "mask_fraction": 0.6982758620689655,
+            "camera_center": [
+              3.22220373,
+              2.9327662,
+              1.39798427
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "231",
+        "label": "unlabeled object",
+        "confidence": 0.3580146875519338,
+        "vertices": 1405
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "215",
+      "label": "unlabeled object",
+      "original_peer_index": 24,
+      "original_refined_peer_vertices": 850,
+      "original_model_score": 0.5604265928268433,
+      "published_mesh_points": 172,
+      "evaluated_vertices": 179,
+      "published_score": 0.3404781970756733,
+      "published_mesh_fraction_of_refined_peer": 0.2023529411764706,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "001360",
+            "name": "oven",
+            "visible_points": 32,
+            "mask_fraction": 0.75,
+            "camera_center": [
+              3.39096737,
+              3.97669148,
+              1.41304588
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "232",
+        "label": "unlabeled object",
+        "confidence": 0.3404781970756733,
+        "vertices": 594
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "217",
+      "label": "countertop",
+      "original_peer_index": 26,
+      "original_refined_peer_vertices": 3015,
+      "original_model_score": 0.5899335145950317,
+      "published_mesh_points": 2233,
+      "evaluated_vertices": 2236,
+      "published_score": 0.3281190865344407,
+      "published_mesh_fraction_of_refined_peer": 0.7406301824212272,
+      "current_name_evidence": {
+        "status": "cached_image_name_supported",
+        "views": [
+          {
+            "frame_id": "001320",
+            "name": "countertop",
+            "visible_points": 254,
+            "mask_fraction": 0.9251968503937008,
+            "camera_center": [
+              3.45688987,
+              3.58397436,
+              1.31975567
+            ]
+          },
+          {
+            "frame_id": "001360",
+            "name": "countertop",
+            "visible_points": 530,
+            "mask_fraction": 0.9207547169811321,
+            "camera_center": [
+              3.39096737,
+              3.97669148,
+              1.41304588
+            ]
+          }
+        ],
+        "camera_baseline_m": 0.4089933686860808
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "233",
+        "label": "countertop",
+        "confidence": 0.3281190865344407,
+        "vertices": 2207
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "205",
+      "label": "unlabeled object",
+      "original_peer_index": 9,
+      "original_refined_peer_vertices": 864,
+      "original_model_score": 0.5952388048171997,
+      "published_mesh_points": 719,
+      "evaluated_vertices": 719,
+      "published_score": 0.3037827961006852,
+      "published_mesh_fraction_of_refined_peer": 0.8321759259259259,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "235",
+        "label": "unlabeled object",
+        "confidence": 0.3037827961006852,
+        "vertices": 555
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "224",
+      "label": "unlabeled object",
+      "original_peer_index": 46,
+      "original_refined_peer_vertices": 971,
+      "original_model_score": 0.5594960451126099,
+      "published_mesh_points": 971,
+      "evaluated_vertices": 971,
+      "published_score": 0.27974802255630493,
+      "published_mesh_fraction_of_refined_peer": 1.0,
+      "current_name_evidence": {
+        "status": "insufficient_independent_name_evidence",
+        "views": [
+          {
+            "frame_id": "002080",
+            "name": "television",
+            "visible_points": 67,
+            "mask_fraction": 0.9850746268656716,
+            "camera_center": [
+              6.24522161,
+              4.28816509,
+              1.46296275
+            ]
+          }
+        ]
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "236",
+        "label": "unlabeled object",
+        "confidence": 0.27974802255630493,
+        "vertices": 971
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "214",
+      "label": "unlabeled object",
+      "original_peer_index": 23,
+      "original_refined_peer_vertices": 1132,
+      "original_model_score": 0.40718525648117065,
+      "published_mesh_points": 224,
+      "evaluated_vertices": 224,
+      "published_score": 0.23255217444151083,
+      "published_mesh_fraction_of_refined_peer": 0.1978798586572438,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "237",
+        "label": "unlabeled object",
+        "confidence": 0.23255217444151083,
+        "vertices": 261
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "221",
+      "label": "unlabeled object",
+      "original_peer_index": 36,
+      "original_refined_peer_vertices": 670,
+      "original_model_score": 0.37471476197242737,
+      "published_mesh_points": 365,
+      "evaluated_vertices": 365,
+      "published_score": 0.2195303767668044,
+      "published_mesh_fraction_of_refined_peer": 0.5447761194029851,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "238",
+        "label": "unlabeled object",
+        "confidence": 0.2195303767668044,
+        "vertices": 365
+      },
+      "whole_query_score_reused_exactly": true
+    },
+    {
+      "node_id": "226",
+      "label": "unlabeled object",
+      "original_peer_index": 53,
+      "original_refined_peer_vertices": 303,
+      "original_model_score": 0.4003705084323883,
+      "published_mesh_points": 303,
+      "evaluated_vertices": 303,
+      "published_score": 0.20018525421619415,
+      "published_mesh_fraction_of_refined_peer": 1.0,
+      "current_name_evidence": {
+        "status": "no_image_name_evidence",
+        "views": []
+      },
+      "same_query_previous_SAGE_prediction": {
+        "node_id": "239",
+        "label": "unlabeled object",
+        "confidence": 0.20018525421619415,
+        "vertices": 303
+      },
+      "whole_query_score_reused_exactly": true
+    }
+  ],
+  "limits": [
+    "No GT overlap matrix or ignored-region FP assignment is computed.",
+    "Published mesh fraction is a source-arbitration diagnostic, not a new AP or automatic score correction."
+  ]
+}

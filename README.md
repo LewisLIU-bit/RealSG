@@ -134,6 +134,27 @@ the earlier shared-cache collection is accounted for separately. The compact
 [input, code and output receipt](tools/research/results/partial_transfer_3scene.json)
 and [full report](RESEARCH_LOG.html) record the fixed comparison.
 
+### Native-anchor candidate remains under evaluation
+
+Local evaluation/synchronization is now explicitly approved. The completed
+0011 native-anchor/residual replay scored 71.69/49.58/26.96% AP25/AP50/mean,
+below v19's 72.90/71.93/41.61%; the candidate is rejected for promotion.
+Signed original-track references bind the 19 inherited native scores that
+were absent from graph nodes; predictions and AP protocol were unchanged.
+The 010 observed-voxel publisher remains an untested real-scene prototype.
+The user requests a coherent bundle before the next scene evaluation: final
+residual identity admission, native measured extension, ownership, semantic
+inheritance, and independent frozen entity proposals. Original evidence for
+0015/0019 is prepared; the old failed strategy is not being rerun first.
+The formal default remains v19. See report27.13 for the measured failure and
+the boundary between implementation, interface checks, and completed results.
+
+The receipt-only six-scan audit also finds that improved AP does not establish
+uniformly better fine geometry: 0025 loses best-IoU >.50 coverage while AP50
+rises, and 0011/0030 lose coverage at finer thresholds. These many-to-one
+best-match counts cannot isolate ranking or replace AP. Report 27.12 records
+the diagnosis; there is no new scene evaluation or training result.
+
 At least 15 distinct algorithm attempts precede optional small-head training;
 the conservative ledger currently groups 15 families, counting parameter/replay
 variants once. The expanded eight scans are not the full 312-scan benchmark.

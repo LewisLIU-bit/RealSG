@@ -3395,6 +3395,46 @@ $$
 三场的AP25/AP50/平均AP均超过冻结v19，但scene0025_00的三项仍低于ESAM；scene0046_00虽在AP25和AP50领先，平均AP低0.70个百分点。scene0030_00三项超过ESAM，但AP50仅高约0.18个百分点，不能称显著。诊断发现小物体在跨源所有权竞争中失去评价域支持、同类重复实例仍混合，以及候选排序与真掩码质量不一致。评价网格上零顶点不等于原始相机点不存在，不能据此人工删节点或修改统计口径。下一轮先审计源点、候选NMS、归属和平滑各阶段，再尝试保护有独立原帧证据且局部身份一致的原生实测核心，使peer只补未占的实测残余；歧义合并对象不整体锁定。该修复尚未取得AP，不能写作已实现收益。010目前仍不满足相对v19的改进要求，正式默认仍为v19。逐扫描原始浮点值与点云/图/GT哈希见`scan200_partial_work/partial_candidate_evaluation.json`，准备链与完整地图标记位于同一工作区及各候选场景目录。
 
 
+### 27.11 原生锚点候选的进展与来源检查
+
+新的隔离候选保护有独立原帧正身份证据的原生实测核心，让跨源候选补充残余观测表面；有充分分离证据时只释放混合身份区域。scene0011_00的60帧正证据准备已经完成；首次完整重放因一个正锚点低于发布门槛而安全停止，一般修复只取同身份且投影到该正锚点的原始实测样本，未恢复整块旧几何。清理失败中间成品并保留紧凑收据后，第二次完整点云/场景图重放退出0。随后已获本地执行批准并完成最终哈希、分数来源与独立AP核验；真实结果退步，见27.13。日志和接口测试本身不作为精度收益。
+
+当前工作区继续完成不依赖上述执行权限的来源审计：评价调用前固定本地包装器SHA，要求图节点与validated-track置信度精确一致并覆盖全部节点，签署所有分数及回退输入，调用前后核验未变；不改分、不改固定AP协议。010独立观测体素发布器补签执行代码、活动框拟合与配置、轨迹、图和云，旧关系若没有在此流程重放证据则弃权，部件边只保留confirmed且目标等于真实parent的关系。77项小型几何、临时文件篡改、spy和模拟发布测试通过，仍没有真实010发布或新AP。0011完成时的adapter源文件另存字节快照，正式v19及历史SAGE结果保留。当前新增候选不计为完成的第16个跨场景算法尝试；只有实际完整重放、独立逐场评价及010两套口径核验后才判断收益。
+
+### 27.12 六扫描的几何覆盖与AP差距审计
+
+对六个已有完整评价的开发扫描，仅读取Windows中的v19、冻结SAGE-CORE-V和ESAM收据，核对同场景GT哈希、完整GT元数据、可计数量及协议一致，再统计每个可计GT独立选择的最佳预测IoU。下表方法顺序统一为v19 / SAGE-CORE-V / ESAM，阈值严格大于；多个GT可以选中同一预测，因此这些是多对一覆盖诊断，不能代替AP、一对一召回、最大匹配或AP漏检数。本次AP仍引用已有评价，没有重新运行评价或构建。
+
+| 扫描 | 可计GT | 最佳IoU > 0.50计数（v19 / SAGE / ESAM） | 最佳IoU > 0.90计数（v19 / SAGE / ESAM） |
+| --- | --- | --- | --- |
+| scene0011_00 | 28 | 23 / 24 / 22 | 3 / 5 / 2 |
+| scene0015_00 | 39 | 30 / 31 / 30 | 8 / 13 / 18 |
+| scene0019_00 | 15 | 7 / 9 / 8 | 2 / 2 / 3 |
+| scene0025_00 | 38 | 25 / 22 / 25 | 6 / 7 / 9 |
+| scene0030_00 | 83 | 47 / 55 / 51 | 17 / 15 / 11 |
+| scene0046_00 | 41 | 31 / 34 / 32 | 10 / 10 / 10 |
+
+SAGE相对v19在五个扫描增加了最佳IoU > 0.50的GT数量，但几何收益不均匀：0025从25降到22，而其已有AP50同时提高12.31个百分点；0030的最佳IoU > 0.90数量从17降到15，0011在 > 0.75处也从15降到10。AP变化不能仅由最佳几何覆盖解释；排序、重复预测、一对一冲突及评价中的大小/忽略处理均可能参与，本收据不能单独隔离排序贡献。0019在 > 0.25处，SAGE和ESAM各覆盖14个GT，它们选中的不同最佳节点分别只有11和12；共享最佳节点只是身份冲突线索，替代匹配未知。零评价顶点仍不作为幽灵证明；ESAM未保存逐预测顶点数，这一字段保留未提供状态。
+
+这些结果支持继续用原帧独立身份证据约束边界与合并，让peer补充未归属实测表面，并将固定掩码的排序消融与几何改变分开验收。可选449参数IoU小头只能在独立训练扫描上校准已有候选，不能创造缺失mask或拆解源掩码混合。审计没有触发训练或增加方法尝试次数，不包含010新结果。可复现脚本和源收据哈希在`v20_work/native_anchor_candidate/diagnostics/audit_six_scene_geometry.py`及`six_scene_geometry_ranking_audit.json`，诊断JSON SHA256为`ef4082c0c33a66d7364dcacd6ce952c06748c5bbd6f51fb27e6cf9cc6a4bf61a`。本地收据核验不等于重读WSL点云，正式v19及八扫描/010验收状态不变。
+
+### 27.13 原生锚点候选首场完整评价与下一轮整套修正
+
+用户明确批准本地评价与WSL同步后，scene0011_00的完整候选按原官方类无关点掩码协议独立评价，AP25/AP50/平均AP如下。构建、选帧、GPT缓存与冻结ESAM提案没有更换；本次新增识图API调用0、训练0，GT只进入独立评价。
+
+| 方法 | AP25 | AP50 | 平均AP(.50–.90) |
+| --- | --- | --- | --- |
+| 冻结v19 | 72.90% | 71.93% | 41.61% |
+| 冻结SAGE-CORE-V | 97.25% | 79.04% | 43.78% |
+| 官方ESAM | 90.17% | 70.25% | 30.89% |
+| 原生锚点与残余表面候选 | 71.69% | 49.58% | 26.96% |
+
+该候选相对v19为−1.21/−22.34/−14.65个百分点，不能采用，也不是一次完整三扫描方法验收。19个保留原生节点未在图中存置信度，但其完整轨迹行与完成标记所绑定的原始轨迹逐字一致；核验这一签名链后仍按原评价器读取原分数，没有修改图、轨迹、预测或统计口径。最终图/云、代码、GT和分数输入哈希及调用前后不变检查均通过；收据为`native_anchor_candidate/scene0011_00_independent_evaluation.json`和对应score audit。
+
+独立来源审计确认一个一般失效：保护原生点以后，三个peer提案只剩原精修提案的约8.38%、5.86%、6.73%实测残余，仍被发布为新节点并沿用完整提案的0.93308、0.90440、0.82764分数。这些残余只有272、178、307个评价顶点，名称证据为无或仅一视角。名称未知本身不证明物体不存在；问题是最终残余的独立实体身份尚未重新验收。最佳IoU>0.50覆盖仅从v19的23/28降为22/28，也不能独立解释22.34个百分点AP50退步，仍须分开检验几何、实例准入、重复和排序。源查询索引及原始字节证据保存在`diagnostics/scene0011_residual_lineage.json`，没有按这些诊断编号写构建特例。
+
+用户进一步要求成套修改后再测。下一轮因此合并最终残余的实体准入、同一原生身份的实测扩展、跨源唯一所有权、名称/部件继承验证；同时检查独立冻结二维实体候选能否补足源SAM已经合并的观察。现有CropFormer收据只证明完整权重CPU加载和自定义CUDA算子的兼容检查，没有证明整模型推理或论文指标复现。新接口和原始证据准备不冒称完成建图。0015/0019同一原始证据已经准备完成、各退出0，暂不运行旧失败方案的整场AP；待这一整套改动完成，再统一重放可用场景并复核010的109GT严格框与104可计GT共同观测点口径。正式v19保持，0050继续禁止重试。
+
 ## 28. 保留数据、日志与直接可视化命令
 
 数据只保留ScanNet/Hypersim及scene0802。每个PartAware版本归并到一个partaware_vN目录，v12保留既有参照，v13、v14、v15、v16、v17、v18和v19各只保留一套包含两个场景的最终成品；原始RAM、GPT原始和Qwen→DINO对照分别保留。scene0802的矫正输入、基础/改进流程结果及fuse点云保留，443份矫正位姿与输入逐文件一致。3RScan/KITTI、中途试验和无用调试日志按用户要求删除，没有备份。
@@ -3520,13 +3560,7 @@ XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true \
 
 [29] Sajjan S S, Moore M, Pan M, Nagaraja G, Lee J, Zeng A, Song S. **ClearGrasp: 3D Shape Estimation of Transparent Objects for Manipulation** [C]. ICRA, 2020. [官方论文与实现](https://github.com/Shreeyak/cleargrasp).
 
-[30] Rousseeuw P J, Van Driessen K. **A Fast Algorithm for the Minimum Covariance Determinant Estimator** [J]. Technometrics, 1999, 41(3): 212–223. DOI: [10.1080/00401706.1999.10485670](https://www.tandfonline.com/doi/abs/10.1080/00401706.1999.10485670). [MinCovDet官方实现文档](https://scikit-learn.org/1.7/modules/generated/sklearn.covariance.MinCovDet.html).
-
-本项目自有的MVO、数量绝对对数误差、外壳归属及各准入阈值不是上述论文的官方指标或原始超参数；公式、适用范围和当前实测结果在正文分别列出。源代码中存在的注册点可以独立撤除，不需要保留备份成品或增加运行参数来控制研究组件。
-
-
-[31] Zhao Y, Zhang Y, Xie J. **MV3DIS: Multi-View Mask Matching via 3D Guides for Zero-Shot 3D Instance Segmentation** [EB/OL]. arXiv:2604.08916, 2026. [论文](https://arxiv.org/abs/2604.08916), [方法](https://arxiv.org/html/2604.08916v1).
-
+[30] Rousseeuw P J, Van Driessen K. **A Fast Algorithm for the Minimum Covariance Determinant Estimator** [J]. Technometrics, 1999, 41(3): 212–223. DOI: [10.1080/00401706.1
 [32] de Geus D, Meletis P, Lu C, Wen X, Dubbelman G. **Part-aware Panoptic Segmentation** [C]. CVPR, 2021. arXiv:2106.06351. [论文](https://arxiv.org/abs/2106.06351), [全文](https://arxiv.org/pdf/2106.06351).
 
 [33] Li X, Xu S, Yang Y, et al. **PanopticPartFormer++: A Unified and Decoupled View for Panoptic Part Segmentation** [J]. IEEE Transactions on Pattern Analysis and Machine Intelligence, 2024. arXiv:2301.00954v4. [论文](https://arxiv.org/abs/2301.00954), [方法与PWQ](https://arxiv.org/html/2301.00954v4).
