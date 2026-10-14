@@ -633,3 +633,7 @@ All seven branch-preserving maps completed exit0. The old metadata publisher rej
 ### Branch results and identity score continuity batch
 
 All seven branch-preserving maps and recovered fixed evaluations completed exit0. Five ScanNet domains equal v19;0015 slightly regressed.010 point AP50 +0.98pp and mean +0.11pp, while strict boxes remain61.70/38.23/16.55 versus v19 66.53/43.55/20.96. Post-hoc source audit found17 changed common point masks,8 native score changes,13 shape changes and3 new nodes. Next uniform native_identity_score_continuity preserves signed confidence for surviving native IDs, while keeping geometric quality separate.88 contracts pass; queue PID 545180 active. No AP yet. See report27.21/AGENTS15.28; default remains v19.
+
+### Native score continuity and measured-envelope batch
+
+Native score continuity completed seven fixed evaluations with exit0. All six ScanNet AP triplets equal v19;010 point AP50 +0.98pp and mean +0.11pp, strict boxes remain below v19. A no-GT audit found stable cores plus additional original measured surfaces in0015/0019 but no fully qualified split. Next measured-envelope policy binds surfaces only to identities proven by repeated cores.92 contracts pass; queue PID 657960 active, AP pending. See report27.22/AGENTS15.29. No upgrade, training or API; formal v19 remains.

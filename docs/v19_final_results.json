@@ -2571,15 +2571,15 @@
   "raw_fusion_rerun": false,
   "v18_byte_identical": true,
   "strict_target_reached": false,
-  "report_source_sha256": "4381705ac1a2c5d02764c9e78e42744eb65942f5619bc32ee274d642e975db0b",
+  "report_source_sha256": "b690e26c359d8756c840dc72ffe3b0b09141e00bc69570285e365e203ec55d4e",
   "report_qa_passed": true,
   "report_version": "v19",
   "latex_compile_confirmed": false,
   "latex_compile_limitation": "Built-in compile_latex_document failed before source compilation: windows sandbox helper_unknown_error: setup refresh had errors. No TeX compiler diagnostic was returned. Existing source preserved; no separate PDF compiled.",
   "published_html": "RESEARCH_LOG.html",
   "published_latex": "RESEARCH_LOG.tex",
-  "html_sha256": "f29563e7c0c9680f3c615508ec144ce20a5b1cc3d5a5475781b2ee01a754f8b2",
-  "latex_sha256": "9c933f3a013f6f6f180146517ec87a8e22a942ef9f4b2d9ff513c1e2cdf918b8",
+  "html_sha256": "6ca87a003746e15175d57755f40d976aa243554250464f02cc929a2486e06883",
+  "latex_sha256": "7336b8134defa71ddb94dfb6abef9d3d62bc333b0a56dd88c2d7079e7dd5e87d",
   "duplicate_rendered_docs_removed": true,
   "baseline_report_qa_passed": true,
   "independent_benchmarks": {
@@ -2950,6 +2950,23 @@
       "next_state": "uniform_full_replay",
       "next_AP_available": false,
       "report_section": "27.21"
+    },
+    "native_score_continuity_cycle": {
+      "seven_domain_maps_and_fixed_evaluation": true,
+      "all_six_scan_AP_triplets_equal_v19": true,
+      "kitchen_point_AP50_delta_pp": 0.9788751509923976,
+      "kitchen_box_AP_below_v19": true,
+      "candidate_promoted": false,
+      "formal_default": "v19",
+      "method_families": 16,
+      "new_API_calls": 0,
+      "training": false,
+      "next_policy": "core_proved_measured_entity_envelopes",
+      "next_contracts": 92,
+      "next_pid": 657960,
+      "next_state": "uniform_full_replay",
+      "next_AP_available": false,
+      "report_section": "27.22"
     }
   },
   "previous_research_cycle": {

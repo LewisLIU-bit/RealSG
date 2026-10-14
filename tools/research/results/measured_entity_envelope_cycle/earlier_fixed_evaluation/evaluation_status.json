@@ -1,0 +1,100 @@
+{
+  "updated_at_utc": "2026-10-14T08:48:34.838416+00:00",
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/evaluation_seed.json",
+    "sha256": "21dd0750d119ca81fdc8521fbed2edd9a28f864af086677f8649a0918ce440db"
+  },
+  "states": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0011_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0011_00_independent_evaluation.json",
+        "sha256": "85aef5a44a1a1f29452ec80302b966dca66060f02e731b9f9205190e4806c057"
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0015_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0015_00_independent_evaluation.json",
+        "sha256": "5ee3740cc3f18e16708732d4633bdd7a8917492dca0bf83043c0a3004338ea0a"
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0019_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0019_00_independent_evaluation.json",
+        "sha256": "5c2d57f8174ca41f4482c56f374c0ba4fbc51d59ac445dd6139c97fce9c9ca53"
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0025_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0025_00_independent_evaluation.json",
+        "sha256": "0a9153b71eac16a5e9de535e6d6ea8d717f75e9cc43ba6776efe26d47631413c"
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0030_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0030_00_independent_evaluation.json",
+        "sha256": "f67fe8a3c584ad31e23f3eab98f6f5e5c419764f9f48dc6d662bd1199880856c"
+      }
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0046_00",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0046_00_independent_evaluation.json",
+        "sha256": "1faa89f0c4ca49175c6e4f080be7bed76ef4f133ab2ec586e85e37146db4a4e9"
+      }
+    },
+    {
+      "dataset": "hypersim",
+      "scene": "ai_001_010",
+      "AP_computed": true,
+      "state": "evaluation_complete",
+      "exit_code": 0,
+      "result": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/hypersim__ai_001_010_independent_evaluation.json",
+        "sha256": "ee07f0c7249a1c8423774af8afa3d43dedcbb2deada66585bc6b050d8d7f99b3"
+      }
+    }
+  ],
+  "unavailable": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0050_00",
+      "reason": "User stopped final failed image attempt permanently"
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0063_00",
+      "reason": "No shared recognition cache or constructed map"
+    }
+  ],
+  "formal_default": "v19",
+  "candidate_promoted": false
+}

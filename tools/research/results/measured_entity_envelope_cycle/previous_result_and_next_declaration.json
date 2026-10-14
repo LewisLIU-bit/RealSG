@@ -1,0 +1,2689 @@
+{
+  "complete": true,
+  "scan_results": [
+    {
+      "scene": "scene0011_00",
+      "candidate": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.41611150127189805,
+          "all_ap_50%": 0.719283535552333,
+          "all_ap_25%": 0.7289794526996728,
+          "classes": {
+            "object": {
+              "ap": 0.41611150127189805,
+              "ap50%": 0.719283535552333,
+              "ap25%": 0.7289794526996728
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3088585354411982,
+          "all_ap_50%": 0.7025028403787802,
+          "all_ap_25%": 0.9016587689442875,
+          "classes": {
+            "object": {
+              "ap": 0.3088585354411982,
+              "ap50%": 0.7025028403787802,
+              "ap25%": 0.9016587689442875
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0015_00",
+      "candidate": {
+        "all_ap": 0.40771209386343793,
+        "all_ap_50%": 0.6113344299569529,
+        "all_ap_25%": 0.9348034579499254,
+        "classes": {
+          "object": {
+            "ap": 0.40771209386343793,
+            "ap50%": 0.6113344299569529,
+            "ap25%": 0.9348034579499254
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.40771209386343793,
+          "all_ap_50%": 0.6113344299569529,
+          "all_ap_25%": 0.9348034579499254,
+          "classes": {
+            "object": {
+              "ap": 0.40771209386343793,
+              "ap50%": 0.6113344299569529,
+              "ap25%": 0.9348034579499254
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.46167841891059946,
+          "all_ap_50%": 0.6346092116917955,
+          "all_ap_25%": 0.8801726414914994,
+          "classes": {
+            "object": {
+              "ap": 0.46167841891059946,
+              "ap50%": 0.6346092116917955,
+              "ap25%": 0.8801726414914994
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0019_00",
+      "candidate": {
+        "all_ap": 0.27729276895943555,
+        "all_ap_50%": 0.35798941798941797,
+        "all_ap_25%": 0.5195719095719096,
+        "classes": {
+          "object": {
+            "ap": 0.27729276895943555,
+            "ap50%": 0.35798941798941797,
+            "ap25%": 0.5195719095719096
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.27729276895943555,
+          "all_ap_50%": 0.35798941798941797,
+          "all_ap_25%": 0.5195719095719096,
+          "classes": {
+            "object": {
+              "ap": 0.27729276895943555,
+              "ap50%": 0.35798941798941797,
+              "ap25%": 0.5195719095719096
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.28595238095238096,
+          "all_ap_50%": 0.4468783068783069,
+          "all_ap_25%": 0.7861904761904762,
+          "classes": {
+            "object": {
+              "ap": 0.28595238095238096,
+              "ap50%": 0.4468783068783069,
+              "ap25%": 0.7861904761904762
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0025_00",
+      "candidate": {
+        "all_ap": 0.22070917323088823,
+        "all_ap_50%": 0.37181805051585265,
+        "all_ap_25%": 0.6622040925552956,
+        "classes": {
+          "object": {
+            "ap": 0.22070917323088823,
+            "ap50%": 0.37181805051585265,
+            "ap25%": 0.6622040925552956
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.22070917323088823,
+          "all_ap_50%": 0.37181805051585265,
+          "all_ap_25%": 0.6622040925552956,
+          "classes": {
+            "object": {
+              "ap": 0.22070917323088823,
+              "ap50%": 0.37181805051585265,
+              "ap25%": 0.6622040925552956
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.33582955374371687,
+          "all_ap_50%": 0.5591284498193505,
+          "all_ap_25%": 0.7773008291046445,
+          "classes": {
+            "object": {
+              "ap": 0.33582955374371687,
+              "ap50%": 0.5591284498193505,
+              "ap25%": 0.7773008291046445
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0030_00",
+      "candidate": {
+        "all_ap": 0.24053798403550697,
+        "all_ap_50%": 0.47073114737233046,
+        "all_ap_25%": 0.5672770599266005,
+        "classes": {
+          "object": {
+            "ap": 0.24053798403550697,
+            "ap50%": 0.47073114737233046,
+            "ap25%": 0.5672770599266005
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.24053798403550697,
+          "all_ap_50%": 0.47073114737233046,
+          "all_ap_25%": 0.5672770599266005,
+          "classes": {
+            "object": {
+              "ap": 0.24053798403550697,
+              "ap50%": 0.47073114737233046,
+              "ap25%": 0.5672770599266005
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3242399038529188,
+          "all_ap_50%": 0.5428366894905762,
+          "all_ap_25%": 0.7213553342729764,
+          "classes": {
+            "object": {
+              "ap": 0.3242399038529188,
+              "ap50%": 0.5428366894905762,
+              "ap25%": 0.7213553342729764
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0046_00",
+      "candidate": {
+        "all_ap": 0.3630507251228712,
+        "all_ap_50%": 0.6374937344734044,
+        "all_ap_25%": 0.7614304941458406,
+        "classes": {
+          "object": {
+            "ap": 0.3630507251228712,
+            "ap50%": 0.6374937344734044,
+            "ap25%": 0.7614304941458406
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.3630507251228712,
+          "all_ap_50%": 0.6374937344734044,
+          "all_ap_25%": 0.7614304941458406,
+          "classes": {
+            "object": {
+              "ap": 0.3630507251228712,
+              "ap50%": 0.6374937344734044,
+              "ap25%": 0.7614304941458406
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.4650899035473615,
+          "all_ap_50%": 0.6869239224897226,
+          "all_ap_25%": 0.8168711431458022,
+          "classes": {
+            "object": {
+              "ap": 0.4650899035473615,
+              "ap50%": 0.6869239224897226,
+              "ap25%": 0.8168711431458022
+            }
+          }
+        }
+      }
+    }
+  ],
+  "kitchen_boxes": {
+    "geometry_only_box_AP25": 0.6349526846468743,
+    "geometry_only_box_AP50": 0.40602026010029246,
+    "geometry_only_box_AP": 0.18933038193306811
+  },
+  "kitchen_points": {
+    "all_ap": 0.3544024683228131,
+    "all_ap_50%": 0.5738530753483579,
+    "all_ap_25%": 0.7272568270928927,
+    "classes": {
+      "object": {
+        "ap": 0.3544024683228131,
+        "ap50%": 0.5738530753483579,
+        "ap25%": 0.7272568270928927
+      }
+    }
+  },
+  "evaluation_receipts": [
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0011_00_independent_evaluation.json",
+      "sha256": "85aef5a44a1a1f29452ec80302b966dca66060f02e731b9f9205190e4806c057"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0015_00_independent_evaluation.json",
+      "sha256": "5ee3740cc3f18e16708732d4633bdd7a8917492dca0bf83043c0a3004338ea0a"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0019_00_independent_evaluation.json",
+      "sha256": "5c2d57f8174ca41f4482c56f374c0ba4fbc51d59ac445dd6139c97fce9c9ca53"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0025_00_independent_evaluation.json",
+      "sha256": "0a9153b71eac16a5e9de535e6d6ea8d717f75e9cc43ba6776efe26d47631413c"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0030_00_independent_evaluation.json",
+      "sha256": "f67fe8a3c584ad31e23f3eab98f6f5e5c419764f9f48dc6d662bd1199880856c"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/scannet__scene0046_00_independent_evaluation.json",
+      "sha256": "1faa89f0c4ca49175c6e4f080be7bed76ef4f133ab2ec586e85e37146db4a4e9"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/cycle_declarations/fixed_evaluation/hypersim__ai_001_010_independent_evaluation.json",
+      "sha256": "ee07f0c7249a1c8423774af8afa3d43dedcbb2deada66585bc6b050d8d7f99b3"
+    }
+  ],
+  "no_scan_all_three_metrics_above_ESAM": true,
+  "source_audits": {
+    "scene0015_00": {
+      "complete": true,
+      "dataset": "scannet",
+      "scene": "scene0015_00",
+      "native_count": 77,
+      "independent_core_count": 46,
+      "potential_split_rows": [
+        {
+          "native_index": 0,
+          "native_points": 10403,
+          "positive_domain_points": 6743,
+          "overlap_proposals": [
+            {
+              "proposal": 3,
+              "core_points": 444,
+              "overlap_points": 388,
+              "measured_surface_points": 2301,
+              "measured_parent_points": 1893,
+              "parent_fraction": 0.8738738738738738,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [
+            3
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.28073557763606705,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 1,
+          "native_points": 4097,
+          "positive_domain_points": 2125,
+          "overlap_proposals": [
+            {
+              "proposal": 9,
+              "core_points": 1187,
+              "overlap_points": 1122,
+              "measured_surface_points": 2030,
+              "measured_parent_points": 1704,
+              "parent_fraction": 0.945240101095198,
+              "distinct_views": 14
+            }
+          ],
+          "qualified": [
+            9
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8018823529411765,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 2,
+          "native_points": 4410,
+          "positive_domain_points": 2587,
+          "overlap_proposals": [
+            {
+              "proposal": 13,
+              "core_points": 1129,
+              "overlap_points": 1105,
+              "measured_surface_points": 2068,
+              "measured_parent_points": 1741,
+              "parent_fraction": 0.978742249778565,
+              "distinct_views": 15
+            }
+          ],
+          "qualified": [
+            13
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.6729802860456127,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 3,
+          "native_points": 6755,
+          "positive_domain_points": 3829,
+          "overlap_proposals": [
+            {
+              "proposal": 31,
+              "core_points": 1172,
+              "overlap_points": 1138,
+              "measured_surface_points": 3843,
+              "measured_parent_points": 3704,
+              "parent_fraction": 0.9709897610921502,
+              "distinct_views": 8
+            }
+          ],
+          "qualified": [
+            31
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9673544006267956,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 4,
+          "native_points": 3266,
+          "positive_domain_points": 1962,
+          "overlap_proposals": [
+            {
+              "proposal": 1,
+              "core_points": 8781,
+              "overlap_points": 68,
+              "measured_surface_points": 22293,
+              "measured_parent_points": 157,
+              "parent_fraction": 0.007743992711536272,
+              "distinct_views": 24
+            },
+            {
+              "proposal": 2,
+              "core_points": 1130,
+              "overlap_points": 1119,
+              "measured_surface_points": 1441,
+              "measured_parent_points": 1364,
+              "parent_fraction": 0.9902654867256637,
+              "distinct_views": 17
+            }
+          ],
+          "qualified": [
+            2
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.6952089704383282,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 5,
+          "native_points": 3267,
+          "positive_domain_points": 1436,
+          "overlap_proposals": [
+            {
+              "proposal": 26,
+              "core_points": 895,
+              "overlap_points": 886,
+              "measured_surface_points": 1288,
+              "measured_parent_points": 1165,
+              "parent_fraction": 0.9899441340782122,
+              "distinct_views": 10
+            }
+          ],
+          "qualified": [
+            26
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8112813370473537,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 6,
+          "native_points": 2036,
+          "positive_domain_points": 1707,
+          "overlap_proposals": [
+            {
+              "proposal": 28,
+              "core_points": 371,
+              "overlap_points": 251,
+              "measured_surface_points": 1077,
+              "measured_parent_points": 625,
+              "parent_fraction": 0.6765498652291105,
+              "distinct_views": 7
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 7,
+          "native_points": 3736,
+          "positive_domain_points": 2694,
+          "overlap_proposals": [
+            {
+              "proposal": 1,
+              "core_points": 8781,
+              "overlap_points": 38,
+              "measured_surface_points": 22293,
+              "measured_parent_points": 113,
+              "parent_fraction": 0.0043275253387996815,
+              "distinct_views": 24
+            },
+            {
+              "proposal": 37,
+              "core_points": 1263,
+              "overlap_points": 1259,
+              "measured_surface_points": 2042,
+              "measured_parent_points": 1953,
+              "parent_fraction": 0.9968329374505146,
+              "distinct_views": 7
+            }
+          ],
+          "qualified": [
+            37
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.7249443207126949,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 8,
+          "native_points": 2217,
+          "positive_domain_points": 1652,
+          "overlap_proposals": [
+            {
+              "proposal": 0,
+              "core_points": 17516,
+              "overlap_points": 39,
+              "measured_surface_points": 36626,
+              "measured_parent_points": 158,
+              "parent_fraction": 0.00222653573875314,
+              "distinct_views": 36
+            },
+            {
+              "proposal": 19,
+              "core_points": 627,
+              "overlap_points": 418,
+              "measured_surface_points": 1290,
+              "measured_parent_points": 913,
+              "parent_fraction": 0.6666666666666666,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 9,
+          "native_points": 2664,
+          "positive_domain_points": 1826,
+          "overlap_proposals": [
+            {
+              "proposal": 20,
+              "core_points": 663,
+              "overlap_points": 638,
+              "measured_surface_points": 1722,
+              "measured_parent_points": 1503,
+              "parent_fraction": 0.9622926093514329,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [
+            20
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8231106243154436,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 10,
+          "native_points": 1392,
+          "positive_domain_points": 1055,
+          "overlap_proposals": [
+            {
+              "proposal": 1,
+              "core_points": 8781,
+              "overlap_points": 94,
+              "measured_surface_points": 22293,
+              "measured_parent_points": 152,
+              "parent_fraction": 0.010704931101241317,
+              "distinct_views": 24
+            },
+            {
+              "proposal": 5,
+              "core_points": 2577,
+              "overlap_points": 551,
+              "measured_surface_points": 3432,
+              "measured_parent_points": 770,
+              "parent_fraction": 0.21381451299961196,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 11,
+          "native_points": 1033,
+          "positive_domain_points": 412,
+          "overlap_proposals": [
+            {
+              "proposal": 14,
+              "core_points": 457,
+              "overlap_points": 193,
+              "measured_surface_points": 985,
+              "measured_parent_points": 283,
+              "parent_fraction": 0.4223194748358862,
+              "distinct_views": 13
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 12,
+          "native_points": 733,
+          "positive_domain_points": 319,
+          "overlap_proposals": [
+            {
+              "proposal": 21,
+              "core_points": 297,
+              "overlap_points": 63,
+              "measured_surface_points": 607,
+              "measured_parent_points": 203,
+              "parent_fraction": 0.21212121212121213,
+              "distinct_views": 10
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 13,
+          "native_points": 1289,
+          "positive_domain_points": 620,
+          "overlap_proposals": [
+            {
+              "proposal": 8,
+              "core_points": 312,
+              "overlap_points": 279,
+              "measured_surface_points": 792,
+              "measured_parent_points": 511,
+              "parent_fraction": 0.8942307692307693,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 14,
+          "native_points": 668,
+          "positive_domain_points": 440,
+          "overlap_proposals": [
+            {
+              "proposal": 23,
+              "core_points": 495,
+              "overlap_points": 138,
+              "measured_surface_points": 1252,
+              "measured_parent_points": 346,
+              "parent_fraction": 0.2787878787878788,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 15,
+          "native_points": 854,
+          "positive_domain_points": 478,
+          "overlap_proposals": [
+            {
+              "proposal": 12,
+              "core_points": 366,
+              "overlap_points": 280,
+              "measured_surface_points": 704,
+              "measured_parent_points": 419,
+              "parent_fraction": 0.7650273224043715,
+              "distinct_views": 11
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 16,
+          "native_points": 1143,
+          "positive_domain_points": 573,
+          "overlap_proposals": [
+            {
+              "proposal": 35,
+              "core_points": 190,
+              "overlap_points": 98,
+              "measured_surface_points": 586,
+              "measured_parent_points": 381,
+              "parent_fraction": 0.5157894736842106,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 17,
+          "native_points": 5,
+          "positive_domain_points": 5,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 18,
+          "native_points": 440,
+          "positive_domain_points": 91,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 19,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 20,
+          "native_points": 1538,
+          "positive_domain_points": 919,
+          "overlap_proposals": [
+            {
+              "proposal": 34,
+              "core_points": 377,
+              "overlap_points": 365,
+              "measured_surface_points": 793,
+              "measured_parent_points": 656,
+              "parent_fraction": 0.9681697612732095,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            34
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.7138193688792165,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 21,
+          "native_points": 511,
+          "positive_domain_points": 508,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 22,
+          "native_points": 1452,
+          "positive_domain_points": 922,
+          "overlap_proposals": [
+            {
+              "proposal": 1,
+              "core_points": 8781,
+              "overlap_points": 84,
+              "measured_surface_points": 22293,
+              "measured_parent_points": 430,
+              "parent_fraction": 0.009566108643662453,
+              "distinct_views": 24
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 23,
+          "native_points": 1844,
+          "positive_domain_points": 1016,
+          "overlap_proposals": [
+            {
+              "proposal": 16,
+              "core_points": 348,
+              "overlap_points": 347,
+              "measured_surface_points": 746,
+              "measured_parent_points": 722,
+              "parent_fraction": 0.9971264367816092,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [
+            16
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.7106299212598425,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 24,
+          "native_points": 1981,
+          "positive_domain_points": 1323,
+          "overlap_proposals": [
+            {
+              "proposal": 0,
+              "core_points": 17516,
+              "overlap_points": 511,
+              "measured_surface_points": 36626,
+              "measured_parent_points": 619,
+              "parent_fraction": 0.029173327243662936,
+              "distinct_views": 36
+            },
+            {
+              "proposal": 32,
+              "core_points": 325,
+              "overlap_points": 79,
+              "measured_surface_points": 658,
+              "measured_parent_points": 266,
+              "parent_fraction": 0.24307692307692308,
+              "distinct_views": 7
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 25,
+          "native_points": 631,
+          "positive_domain_points": 475,
+          "overlap_proposals": [
+            {
+              "proposal": 15,
+              "core_points": 267,
+              "overlap_points": 267,
+              "measured_surface_points": 431,
+              "measured_parent_points": 421,
+              "parent_fraction": 1.0,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [
+            15
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8863157894736842,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 26,
+          "native_points": 766,
+          "positive_domain_points": 463,
+          "overlap_proposals": [
+            {
+              "proposal": 32,
+              "core_points": 325,
+              "overlap_points": 242,
+              "measured_surface_points": 658,
+              "measured_parent_points": 353,
+              "parent_fraction": 0.7446153846153846,
+              "distinct_views": 7
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 27,
+          "native_points": 1349,
+          "positive_domain_points": 797,
+          "overlap_proposals": [
+            {
+              "proposal": 4,
+              "core_points": 917,
+              "overlap_points": 266,
+              "measured_surface_points": 4074,
+              "measured_parent_points": 636,
+              "parent_fraction": 0.2900763358778626,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 28,
+          "native_points": 642,
+          "positive_domain_points": 380,
+          "overlap_proposals": [
+            {
+              "proposal": 21,
+              "core_points": 297,
+              "overlap_points": 222,
+              "measured_surface_points": 607,
+              "measured_parent_points": 293,
+              "parent_fraction": 0.7474747474747475,
+              "distinct_views": 10
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 29,
+          "native_points": 2,
+          "positive_domain_points": 2,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 30,
+          "native_points": 807,
+          "positive_domain_points": 550,
+          "overlap_proposals": [
+            {
+              "proposal": 42,
+              "core_points": 252,
+              "overlap_points": 176,
+              "measured_surface_points": 567,
+              "measured_parent_points": 309,
+              "parent_fraction": 0.6984126984126984,
+              "distinct_views": 5
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 31,
+          "native_points": 2077,
+          "positive_domain_points": 727,
+          "overlap_proposals": [
+            {
+              "proposal": 6,
+              "core_points": 77,
+              "overlap_points": 76,
+              "measured_surface_points": 140,
+              "measured_parent_points": 123,
+              "parent_fraction": 0.987012987012987,
+              "distinct_views": 7
+            },
+            {
+              "proposal": 45,
+              "core_points": 102,
+              "overlap_points": 102,
+              "measured_surface_points": 366,
+              "measured_parent_points": 338,
+              "parent_fraction": 1.0,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            6,
+            45
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.6341127922971114,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 32,
+          "native_points": 495,
+          "positive_domain_points": 369,
+          "overlap_proposals": [
+            {
+              "proposal": 27,
+              "core_points": 208,
+              "overlap_points": 204,
+              "measured_surface_points": 482,
+              "measured_parent_points": 353,
+              "parent_fraction": 0.9807692307692307,
+              "distinct_views": 8
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 33,
+          "native_points": 644,
+          "positive_domain_points": 418,
+          "overlap_proposals": [
+            {
+              "proposal": 30,
+              "core_points": 413,
+              "overlap_points": 219,
+              "measured_surface_points": 904,
+              "measured_parent_points": 404,
+              "parent_fraction": 0.5302663438256658,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 34,
+          "native_points": 873,
+          "positive_domain_points": 588,
+          "overlap_proposals": [
+            {
+              "proposal": 29,
+              "core_points": 140,
+              "overlap_points": 136,
+              "measured_surface_points": 467,
+              "measured_parent_points": 364,
+              "parent_fraction": 0.9714285714285714,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 35,
+          "native_points": 1205,
+          "positive_domain_points": 458,
+          "overlap_proposals": [
+            {
+              "proposal": 30,
+              "core_points": 413,
+              "overlap_points": 194,
+              "measured_surface_points": 904,
+              "measured_parent_points": 394,
+              "parent_fraction": 0.46973365617433416,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 36,
+          "native_points": 1285,
+          "positive_domain_points": 526,
+          "overlap_proposals": [
+            {
+              "proposal": 4,
+              "core_points": 917,
+              "overlap_points": 109,
+              "measured_surface_points": 4074,
+              "measured_parent_points": 431,
+              "parent_fraction": 0.11886586695747,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 37,
+          "native_points": 1156,
+          "positive_domain_points": 553,
+          "overlap_proposals": [
+            {
+              "proposal": 10,
+              "core_points": 169,
+              "overlap_points": 167,
+              "measured_surface_points": 480,
+              "measured_parent_points": 312,
+              "parent_fraction": 0.9881656804733728,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 38,
+          "native_points": 850,
+          "positive_domain_points": 392,
+          "overlap_proposals": [
+            {
+              "proposal": 33,
+              "core_points": 160,
+              "overlap_points": 70,
+              "measured_surface_points": 551,
+              "measured_parent_points": 221,
+              "parent_fraction": 0.4375,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 39,
+          "native_points": 289,
+          "positive_domain_points": 284,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 40,
+          "native_points": 575,
+          "positive_domain_points": 573,
+          "overlap_proposals": [
+            {
+              "proposal": 5,
+              "core_points": 2577,
+              "overlap_points": 483,
+              "measured_surface_points": 3432,
+              "measured_parent_points": 572,
+              "parent_fraction": 0.18742724097788127,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 41,
+          "native_points": 861,
+          "positive_domain_points": 488,
+          "overlap_proposals": [
+            {
+              "proposal": 7,
+              "core_points": 379,
+              "overlap_points": 239,
+              "measured_surface_points": 752,
+              "measured_parent_points": 376,
+              "parent_fraction": 0.6306068601583114,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 42,
+          "native_points": 630,
+          "positive_domain_points": 244,
+          "overlap_proposals": [
+            {
+              "proposal": 44,
+              "core_points": 210,
+              "overlap_points": 145,
+              "measured_surface_points": 479,
+              "measured_parent_points": 243,
+              "parent_fraction": 0.6904761904761905,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 43,
+          "native_points": 739,
+          "positive_domain_points": 400,
+          "overlap_proposals": [
+            {
+              "proposal": 33,
+              "core_points": 160,
+              "overlap_points": 82,
+              "measured_surface_points": 551,
+              "measured_parent_points": 275,
+              "parent_fraction": 0.5125,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 44,
+          "native_points": 823,
+          "positive_domain_points": 360,
+          "overlap_proposals": [
+            {
+              "proposal": 12,
+              "core_points": 366,
+              "overlap_points": 86,
+              "measured_surface_points": 704,
+              "measured_parent_points": 232,
+              "parent_fraction": 0.23497267759562843,
+              "distinct_views": 11
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 45,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 46,
+          "native_points": 1146,
+          "positive_domain_points": 507,
+          "overlap_proposals": [
+            {
+              "proposal": 4,
+              "core_points": 917,
+              "overlap_points": 77,
+              "measured_surface_points": 4074,
+              "measured_parent_points": 410,
+              "parent_fraction": 0.08396946564885496,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 47,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 48,
+          "native_points": 635,
+          "positive_domain_points": 294,
+          "overlap_proposals": [
+            {
+              "proposal": 8,
+              "core_points": 312,
+              "overlap_points": 33,
+              "measured_surface_points": 792,
+              "measured_parent_points": 174,
+              "parent_fraction": 0.10576923076923077,
+              "distinct_views": 9
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 49,
+          "native_points": 251,
+          "positive_domain_points": 218,
+          "overlap_proposals": [
+            {
+              "proposal": 35,
+              "core_points": 190,
+              "overlap_points": 92,
+              "measured_surface_points": 586,
+              "measured_parent_points": 169,
+              "parent_fraction": 0.4842105263157895,
+              "distinct_views": 6
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 50,
+          "native_points": 1664,
+          "positive_domain_points": 578,
+          "overlap_proposals": [
+            {
+              "proposal": 4,
+              "core_points": 917,
+              "overlap_points": 138,
+              "measured_surface_points": 4074,
+              "measured_parent_points": 428,
+              "parent_fraction": 0.1504907306434024,
+              "distinct_views": 12
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 51,
+          "native_points": 853,
+          "positive_domain_points": 376,
+          "overlap_proposals": [
+            {
+              "proposal": 36,
+              "core_points": 201,
+              "overlap_points": 181,
+              "measured_surface_points": 402,
+              "measured_parent_points": 344,
+              "parent_fraction": 0.900497512437811,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            36
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9148936170212766,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 52,
+          "native_points": 152,
+          "positive_domain_points": 152,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 53,
+          "native_points": 149,
+          "positive_domain_points": 60,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 54,
+          "native_points": 387,
+          "positive_domain_points": 169,
+          "overlap_proposals": [
+            {
+              "proposal": 44,
+              "core_points": 210,
+              "overlap_points": 62,
+              "measured_surface_points": 479,
+              "measured_parent_points": 163,
+              "parent_fraction": 0.29523809523809524,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 55,
+          "native_points": 183,
+          "positive_domain_points": 77,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 56,
+          "native_points": 179,
+          "positive_domain_points": 66,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 57,
+          "native_points": 664,
+          "positive_domain_points": 185,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 58,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 59,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 60,
+          "native_points": 116,
+          "positive_domain_points": 116,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 61,
+          "native_points": 116,
+          "positive_domain_points": 114,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 62,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 63,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 64,
+          "native_points": 104,
+          "positive_domain_points": 78,
+          "overlap_proposals": [
+            {
+              "proposal": 18,
+              "core_points": 32,
+              "overlap_points": 32,
+              "measured_surface_points": 71,
+              "measured_parent_points": 50,
+              "parent_fraction": 1.0,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 65,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 66,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 67,
+          "native_points": 283,
+          "positive_domain_points": 280,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 68,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 69,
+          "native_points": 148,
+          "positive_domain_points": 148,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 70,
+          "native_points": 110,
+          "positive_domain_points": 110,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 71,
+          "native_points": 111,
+          "positive_domain_points": 111,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 72,
+          "native_points": 16,
+          "positive_domain_points": 16,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 73,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 74,
+          "native_points": 31,
+          "positive_domain_points": 31,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 75,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 76,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        }
+      ],
+      "envelope_policy": "stable_repeated_identity_then_original_positive_measured_surface_union",
+      "repeated_core_points": 51062,
+      "added_original_surface_points": 71382,
+      "original_final_decisions": [
+        {
+          "independent_proposal_index": 0,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 1,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 11,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 17,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 24,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 25,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 39,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        }
+      ],
+      "source_binding": "2198852d00045043510b7e52fa8c71b75db267caf06df2cfeb7fac389aea601a",
+      "original_positive_model_evidence_only": true,
+      "GT_used": false,
+      "model_forward": false,
+      "AP_computed": false,
+      "training": false,
+      "source_script_sha256": "86090271ae708e98029a6305fcb6c260b31d3fcbd6736095c2dc0175d90a4d2f"
+    },
+    "scene0019_00": {
+      "complete": true,
+      "dataset": "scannet",
+      "scene": "scene0019_00",
+      "native_count": 50,
+      "independent_core_count": 52,
+      "potential_split_rows": [
+        {
+          "native_index": 0,
+          "native_points": 5607,
+          "positive_domain_points": 3498,
+          "overlap_proposals": [
+            {
+              "proposal": 18,
+              "core_points": 1703,
+              "overlap_points": 66,
+              "measured_surface_points": 5056,
+              "measured_parent_points": 163,
+              "parent_fraction": 0.038755137991779216,
+              "distinct_views": 4
+            },
+            {
+              "proposal": 20,
+              "core_points": 673,
+              "overlap_points": 673,
+              "measured_surface_points": 3109,
+              "measured_parent_points": 3091,
+              "parent_fraction": 1.0,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            20
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8836477987421384,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 1,
+          "native_points": 3968,
+          "positive_domain_points": 2443,
+          "overlap_proposals": [
+            {
+              "proposal": 0,
+              "core_points": 1496,
+              "overlap_points": 52,
+              "measured_surface_points": 9765,
+              "measured_parent_points": 188,
+              "parent_fraction": 0.034759358288770054,
+              "distinct_views": 9
+            },
+            {
+              "proposal": 3,
+              "core_points": 1182,
+              "overlap_points": 1170,
+              "measured_surface_points": 2085,
+              "measured_parent_points": 1994,
+              "parent_fraction": 0.9898477157360406,
+              "distinct_views": 5
+            }
+          ],
+          "qualified": [
+            3
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8162095783872289,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 2,
+          "native_points": 2904,
+          "positive_domain_points": 1819,
+          "overlap_proposals": [
+            {
+              "proposal": 8,
+              "core_points": 1108,
+              "overlap_points": 1105,
+              "measured_surface_points": 1871,
+              "measured_parent_points": 1751,
+              "parent_fraction": 0.9972924187725631,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [
+            8
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9626168224299065,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 3,
+          "native_points": 5764,
+          "positive_domain_points": 2393,
+          "overlap_proposals": [
+            {
+              "proposal": 19,
+              "core_points": 839,
+              "overlap_points": 721,
+              "measured_surface_points": 2554,
+              "measured_parent_points": 1962,
+              "parent_fraction": 0.8593563766388558,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 4,
+          "native_points": 2490,
+          "positive_domain_points": 1822,
+          "overlap_proposals": [
+            {
+              "proposal": 15,
+              "core_points": 883,
+              "overlap_points": 877,
+              "measured_surface_points": 1895,
+              "measured_parent_points": 1725,
+              "parent_fraction": 0.9932049830124575,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            15
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9467618002195389,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 5,
+          "native_points": 2278,
+          "positive_domain_points": 1518,
+          "overlap_proposals": [
+            {
+              "proposal": 10,
+              "core_points": 797,
+              "overlap_points": 762,
+              "measured_surface_points": 1537,
+              "measured_parent_points": 1273,
+              "parent_fraction": 0.9560853199498118,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            10
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8386034255599473,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 6,
+          "native_points": 6751,
+          "positive_domain_points": 1443,
+          "overlap_proposals": [
+            {
+              "proposal": 2,
+              "core_points": 116,
+              "overlap_points": 114,
+              "measured_surface_points": 1466,
+              "measured_parent_points": 1414,
+              "parent_fraction": 0.9827586206896551,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            2
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9799029799029799,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 7,
+          "native_points": 1504,
+          "positive_domain_points": 709,
+          "overlap_proposals": [
+            {
+              "proposal": 7,
+              "core_points": 153,
+              "overlap_points": 153,
+              "measured_surface_points": 498,
+              "measured_parent_points": 406,
+              "parent_fraction": 1.0,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            7
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.5726375176304654,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 8,
+          "native_points": 987,
+          "positive_domain_points": 339,
+          "overlap_proposals": [
+            {
+              "proposal": 36,
+              "core_points": 298,
+              "overlap_points": 32,
+              "measured_surface_points": 377,
+              "measured_parent_points": 42,
+              "parent_fraction": 0.10738255033557047,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 9,
+          "native_points": 1029,
+          "positive_domain_points": 738,
+          "overlap_proposals": [
+            {
+              "proposal": 1,
+              "core_points": 498,
+              "overlap_points": 472,
+              "measured_surface_points": 822,
+              "measured_parent_points": 646,
+              "parent_fraction": 0.9477911646586346,
+              "distinct_views": 4
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 10,
+          "native_points": 1515,
+          "positive_domain_points": 679,
+          "overlap_proposals": [
+            {
+              "proposal": 5,
+              "core_points": 292,
+              "overlap_points": 273,
+              "measured_surface_points": 886,
+              "measured_parent_points": 676,
+              "parent_fraction": 0.934931506849315,
+              "distinct_views": 5
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 11,
+          "native_points": 1489,
+          "positive_domain_points": 870,
+          "overlap_proposals": [
+            {
+              "proposal": 16,
+              "core_points": 228,
+              "overlap_points": 224,
+              "measured_surface_points": 775,
+              "measured_parent_points": 739,
+              "parent_fraction": 0.9824561403508771,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            16
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8494252873563218,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 12,
+          "native_points": 924,
+          "positive_domain_points": 495,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 13,
+          "native_points": 1875,
+          "positive_domain_points": 778,
+          "overlap_proposals": [
+            {
+              "proposal": 18,
+              "core_points": 1703,
+              "overlap_points": 46,
+              "measured_surface_points": 5056,
+              "measured_parent_points": 167,
+              "parent_fraction": 0.02701115678214915,
+              "distinct_views": 4
+            },
+            {
+              "proposal": 21,
+              "core_points": 101,
+              "overlap_points": 97,
+              "measured_surface_points": 561,
+              "measured_parent_points": 488,
+              "parent_fraction": 0.9603960396039604,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            21
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.6272493573264781,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 14,
+          "native_points": 1178,
+          "positive_domain_points": 1178,
+          "overlap_proposals": [
+            {
+              "proposal": 13,
+              "core_points": 154,
+              "overlap_points": 154,
+              "measured_surface_points": 1108,
+              "measured_parent_points": 1108,
+              "parent_fraction": 1.0,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            13
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9405772495755518,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 15,
+          "native_points": 519,
+          "positive_domain_points": 518,
+          "overlap_proposals": [
+            {
+              "proposal": 38,
+              "core_points": 264,
+              "overlap_points": 240,
+              "measured_surface_points": 534,
+              "measured_parent_points": 477,
+              "parent_fraction": 0.9090909090909091,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            38
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9208494208494209,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 16,
+          "native_points": 167,
+          "positive_domain_points": 101,
+          "overlap_proposals": [
+            {
+              "proposal": 28,
+              "core_points": 45,
+              "overlap_points": 45,
+              "measured_surface_points": 79,
+              "measured_parent_points": 75,
+              "parent_fraction": 1.0,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 17,
+          "native_points": 372,
+          "positive_domain_points": 372,
+          "overlap_proposals": [
+            {
+              "proposal": 14,
+              "core_points": 46,
+              "overlap_points": 46,
+              "measured_surface_points": 367,
+              "measured_parent_points": 367,
+              "parent_fraction": 1.0,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [
+            14
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9865591397849462,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 18,
+          "native_points": 127,
+          "positive_domain_points": 76,
+          "overlap_proposals": [
+            {
+              "proposal": 24,
+              "core_points": 47,
+              "overlap_points": 45,
+              "measured_surface_points": 74,
+              "measured_parent_points": 68,
+              "parent_fraction": 0.9574468085106383,
+              "distinct_views": 2
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 19,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 20,
+          "native_points": 427,
+          "positive_domain_points": 416,
+          "overlap_proposals": [
+            {
+              "proposal": 31,
+              "core_points": 321,
+              "overlap_points": 313,
+              "measured_surface_points": 406,
+              "measured_parent_points": 388,
+              "parent_fraction": 0.9750778816199377,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            31
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9326923076923077,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 21,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 22,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 23,
+          "native_points": 20,
+          "positive_domain_points": 20,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 24,
+          "native_points": 179,
+          "positive_domain_points": 94,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 25,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 26,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 27,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 28,
+          "native_points": 226,
+          "positive_domain_points": 225,
+          "overlap_proposals": [
+            {
+              "proposal": 50,
+              "core_points": 226,
+              "overlap_points": 160,
+              "measured_surface_points": 304,
+              "measured_parent_points": 206,
+              "parent_fraction": 0.7079646017699115,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 29,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 30,
+          "native_points": 243,
+          "positive_domain_points": 242,
+          "overlap_proposals": [
+            {
+              "proposal": 42,
+              "core_points": 150,
+              "overlap_points": 120,
+              "measured_surface_points": 308,
+              "measured_parent_points": 221,
+              "parent_fraction": 0.8,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 31,
+          "native_points": 93,
+          "positive_domain_points": 87,
+          "overlap_proposals": [
+            {
+              "proposal": 37,
+              "core_points": 178,
+              "overlap_points": 35,
+              "measured_surface_points": 313,
+              "measured_parent_points": 78,
+              "parent_fraction": 0.19662921348314608,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 32,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 33,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 34,
+          "native_points": 216,
+          "positive_domain_points": 216,
+          "overlap_proposals": [
+            {
+              "proposal": 44,
+              "core_points": 200,
+              "overlap_points": 141,
+              "measured_surface_points": 289,
+              "measured_parent_points": 213,
+              "parent_fraction": 0.705,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 35,
+          "native_points": 185,
+          "positive_domain_points": 185,
+          "overlap_proposals": [
+            {
+              "proposal": 40,
+              "core_points": 73,
+              "overlap_points": 52,
+              "measured_surface_points": 263,
+              "measured_parent_points": 180,
+              "parent_fraction": 0.7123287671232876,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 36,
+          "native_points": 171,
+          "positive_domain_points": 170,
+          "overlap_proposals": [
+            {
+              "proposal": 34,
+              "core_points": 74,
+              "overlap_points": 52,
+              "measured_surface_points": 234,
+              "measured_parent_points": 167,
+              "parent_fraction": 0.7027027027027027,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 37,
+          "native_points": 7,
+          "positive_domain_points": 7,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 38,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 39,
+          "native_points": 102,
+          "positive_domain_points": 102,
+          "overlap_proposals": [
+            {
+              "proposal": 46,
+              "core_points": 147,
+              "overlap_points": 62,
+              "measured_surface_points": 225,
+              "measured_parent_points": 96,
+              "parent_fraction": 0.4217687074829932,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 40,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 41,
+          "native_points": 7,
+          "positive_domain_points": 7,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 42,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 43,
+          "native_points": 185,
+          "positive_domain_points": 185,
+          "overlap_proposals": [
+            {
+              "proposal": 39,
+              "core_points": 98,
+              "overlap_points": 92,
+              "measured_surface_points": 215,
+              "measured_parent_points": 174,
+              "parent_fraction": 0.9387755102040817,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            39
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.9405405405405406,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 44,
+          "native_points": 178,
+          "positive_domain_points": 178,
+          "overlap_proposals": [
+            {
+              "proposal": 45,
+              "core_points": 136,
+              "overlap_points": 95,
+              "measured_surface_points": 218,
+              "measured_parent_points": 161,
+              "parent_fraction": 0.6985294117647058,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 45,
+          "native_points": 45,
+          "positive_domain_points": 45,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 46,
+          "native_points": 181,
+          "positive_domain_points": 181,
+          "overlap_proposals": [
+            {
+              "proposal": 51,
+              "core_points": 107,
+              "overlap_points": 92,
+              "measured_surface_points": 177,
+              "measured_parent_points": 149,
+              "parent_fraction": 0.8598130841121495,
+              "distinct_views": 3
+            }
+          ],
+          "qualified": [
+            51
+          ],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.8232044198895028,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 47,
+          "native_points": 132,
+          "positive_domain_points": 28,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 48,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        },
+        {
+          "native_index": 49,
+          "native_points": 0,
+          "positive_domain_points": 0,
+          "overlap_proposals": [],
+          "qualified": [],
+          "repeated_all_children_separated": false,
+          "positive_domain_coverage": 0.0,
+          "same_original_parent_conflict_pair": false
+        }
+      ],
+      "envelope_policy": "stable_repeated_identity_then_original_positive_measured_surface_union",
+      "repeated_core_points": 21550,
+      "added_original_surface_points": 43711,
+      "original_final_decisions": [
+        {
+          "independent_proposal_index": 0,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 4,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 6,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 9,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 11,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 12,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 17,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 18,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 22,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 23,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 25,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 26,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 27,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 29,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 30,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 32,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 33,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 35,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 36,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 37,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 41,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 43,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        },
+        {
+          "independent_proposal_index": 47,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 48,
+          "action": "abstain",
+          "reason": "repeated_positive_duplicate_or_original_whole"
+        },
+        {
+          "independent_proposal_index": 49,
+          "action": "fresh_independent_identity",
+          "inherited_name_or_parts": false
+        }
+      ],
+      "source_binding": "b31543444e9af7551d2921bc2df81fd954d2fa39ba92ca41134fa22121bcd692",
+      "original_positive_model_evidence_only": true,
+      "GT_used": false,
+      "model_forward": false,
+      "AP_computed": false,
+      "training": false,
+      "source_script_sha256": "86090271ae708e98029a6305fcb6c260b31d3fcbd6736095c2dc0175d90a4d2f"
+    }
+  },
+  "next_policy": "core_proved_measured_entity_envelopes",
+  "next_queue": {
+    "state": "uniform_full_replay",
+    "pid": 657960,
+    "completed_stages": [
+      {
+        "stage": "missing_actual_cores",
+        "exit_code": 0,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/measured_entity_envelope_bundle/queued_cycle/missing_actual_cores.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "AP_computed": false,
+    "updated_at_utc": "2026-10-14T19:20:55.325182+08:00"
+  },
+  "next_seed_sha256": "c5d23601e3e3cbe82941e69fde5860834077f7d9f1b0ec96e934ca410ec31fde",
+  "next_evaluation_seed_sha256": "22144857d072dd2883f3c38002e16116168ac70b46afbba91aec8da5e673da63",
+  "next_spec_sha256": "e36a231e5499c59a92f9b3c07dc553e16e8cb8c83c17cce9ef152fd0ef449da8",
+  "next_contracts": 92,
+  "next_AP_available": false,
+  "formal_default": "v19",
+  "method_families": 16,
+  "new_API_calls": 0,
+  "training": false,
+  "report_source_sha256": "b690e26c359d8756c840dc72ffe3b0b09141e00bc69570285e365e203ec55d4e",
+  "isolated_diagnostic_correction": "Old per-frame conflict predicate invalid; source audit v2 repaired, actual construction unchanged"
+}
