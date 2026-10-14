@@ -629,3 +629,7 @@ The seven-domain evidence-preserving maps and fixed evaluations completed with e
 ### Completed branch maps and evaluation-only recovery
 
 All seven branch-preserving maps completed exit0. The old metadata publisher rejected the new policy before official AP calls; all seven old evaluation entries exited1. Original files and maps remain. Isolated recovery binds the signed policy and passes5 targeted tests; real service PID 518716 is active with3 evaluations completed so far. No construction/model/cache/API/training repeats or protocol changes. No promotion; see report27.20/AGENTS15.27. Formal v19 and16 method families remain.
+
+### Branch results and identity score continuity batch
+
+All seven branch-preserving maps and recovered fixed evaluations completed exit0. Five ScanNet domains equal v19;0015 slightly regressed.010 point AP50 +0.98pp and mean +0.11pp, while strict boxes remain61.70/38.23/16.55 versus v19 66.53/43.55/20.96. Post-hoc source audit found17 changed common point masks,8 native score changes,13 shape changes and3 new nodes. Next uniform native_identity_score_continuity preserves signed confidence for surviving native IDs, while keeping geometric quality separate.88 contracts pass; queue PID 545180 active. No AP yet. See report27.21/AGENTS15.28; default remains v19.

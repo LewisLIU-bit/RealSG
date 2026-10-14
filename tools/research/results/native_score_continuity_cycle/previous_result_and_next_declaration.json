@@ -1,0 +1,329 @@
+{
+  "complete": true,
+  "scan_results": [
+    {
+      "scene": "scene0011_00",
+      "candidate": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.41611150127189805,
+          "all_ap_50%": 0.719283535552333,
+          "all_ap_25%": 0.7289794526996728,
+          "classes": {
+            "object": {
+              "ap": 0.41611150127189805,
+              "ap50%": 0.719283535552333,
+              "ap25%": 0.7289794526996728
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3088585354411982,
+          "all_ap_50%": 0.7025028403787802,
+          "all_ap_25%": 0.9016587689442875,
+          "classes": {
+            "object": {
+              "ap": 0.3088585354411982,
+              "ap50%": 0.7025028403787802,
+              "ap25%": 0.9016587689442875
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0015_00",
+      "candidate": {
+        "all_ap": 0.4058069104481842,
+        "all_ap_50%": 0.6045625382540418,
+        "all_ap_25%": 0.9283705533259785,
+        "classes": {
+          "object": {
+            "ap": 0.4058069104481842,
+            "ap50%": 0.6045625382540418,
+            "ap25%": 0.9283705533259785
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.40771209386343793,
+          "all_ap_50%": 0.6113344299569529,
+          "all_ap_25%": 0.9348034579499254,
+          "classes": {
+            "object": {
+              "ap": 0.40771209386343793,
+              "ap50%": 0.6113344299569529,
+              "ap25%": 0.9348034579499254
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.46167841891059946,
+          "all_ap_50%": 0.6346092116917955,
+          "all_ap_25%": 0.8801726414914994,
+          "classes": {
+            "object": {
+              "ap": 0.46167841891059946,
+              "ap50%": 0.6346092116917955,
+              "ap25%": 0.8801726414914994
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0019_00",
+      "candidate": {
+        "all_ap": 0.27729276895943555,
+        "all_ap_50%": 0.35798941798941797,
+        "all_ap_25%": 0.5195719095719096,
+        "classes": {
+          "object": {
+            "ap": 0.27729276895943555,
+            "ap50%": 0.35798941798941797,
+            "ap25%": 0.5195719095719096
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.27729276895943555,
+          "all_ap_50%": 0.35798941798941797,
+          "all_ap_25%": 0.5195719095719096,
+          "classes": {
+            "object": {
+              "ap": 0.27729276895943555,
+              "ap50%": 0.35798941798941797,
+              "ap25%": 0.5195719095719096
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.28595238095238096,
+          "all_ap_50%": 0.4468783068783069,
+          "all_ap_25%": 0.7861904761904762,
+          "classes": {
+            "object": {
+              "ap": 0.28595238095238096,
+              "ap50%": 0.4468783068783069,
+              "ap25%": 0.7861904761904762
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0025_00",
+      "candidate": {
+        "all_ap": 0.22070917323088823,
+        "all_ap_50%": 0.37181805051585265,
+        "all_ap_25%": 0.6622040925552956,
+        "classes": {
+          "object": {
+            "ap": 0.22070917323088823,
+            "ap50%": 0.37181805051585265,
+            "ap25%": 0.6622040925552956
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.22070917323088823,
+          "all_ap_50%": 0.37181805051585265,
+          "all_ap_25%": 0.6622040925552956,
+          "classes": {
+            "object": {
+              "ap": 0.22070917323088823,
+              "ap50%": 0.37181805051585265,
+              "ap25%": 0.6622040925552956
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.33582955374371687,
+          "all_ap_50%": 0.5591284498193505,
+          "all_ap_25%": 0.7773008291046445,
+          "classes": {
+            "object": {
+              "ap": 0.33582955374371687,
+              "ap50%": 0.5591284498193505,
+              "ap25%": 0.7773008291046445
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0030_00",
+      "candidate": {
+        "all_ap": 0.24053798403550697,
+        "all_ap_50%": 0.47073114737233046,
+        "all_ap_25%": 0.5672770599266005,
+        "classes": {
+          "object": {
+            "ap": 0.24053798403550697,
+            "ap50%": 0.47073114737233046,
+            "ap25%": 0.5672770599266005
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.24053798403550697,
+          "all_ap_50%": 0.47073114737233046,
+          "all_ap_25%": 0.5672770599266005,
+          "classes": {
+            "object": {
+              "ap": 0.24053798403550697,
+              "ap50%": 0.47073114737233046,
+              "ap25%": 0.5672770599266005
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3242399038529188,
+          "all_ap_50%": 0.5428366894905762,
+          "all_ap_25%": 0.7213553342729764,
+          "classes": {
+            "object": {
+              "ap": 0.3242399038529188,
+              "ap50%": 0.5428366894905762,
+              "ap25%": 0.7213553342729764
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0046_00",
+      "candidate": {
+        "all_ap": 0.3630507251228712,
+        "all_ap_50%": 0.6374937344734044,
+        "all_ap_25%": 0.7614304941458406,
+        "classes": {
+          "object": {
+            "ap": 0.3630507251228712,
+            "ap50%": 0.6374937344734044,
+            "ap25%": 0.7614304941458406
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.3630507251228712,
+          "all_ap_50%": 0.6374937344734044,
+          "all_ap_25%": 0.7614304941458406,
+          "classes": {
+            "object": {
+              "ap": 0.3630507251228712,
+              "ap50%": 0.6374937344734044,
+              "ap25%": 0.7614304941458406
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.4650899035473615,
+          "all_ap_50%": 0.6869239224897226,
+          "all_ap_25%": 0.8168711431458022,
+          "classes": {
+            "object": {
+              "ap": 0.4650899035473615,
+              "ap50%": 0.6869239224897226,
+              "ap25%": 0.8168711431458022
+            }
+          }
+        }
+      }
+    }
+  ],
+  "kitchen_boxes": {
+    "geometry_only_box_AP25": 0.6170460582044766,
+    "geometry_only_box_AP50": 0.382344654060961,
+    "geometry_only_box_AP": 0.16548696853884065
+  },
+  "kitchen_points": {
+    "all_ap": 0.3544024683228131,
+    "all_ap_50%": 0.5738530753483579,
+    "all_ap_25%": 0.7272568270928927,
+    "classes": {
+      "object": {
+        "ap": 0.3544024683228131,
+        "ap50%": 0.5738530753483579,
+        "ap25%": 0.7272568270928927
+      }
+    }
+  },
+  "evaluation_receipts": [
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0011_00_independent_evaluation.json",
+      "sha256": "88000a4ad7ec9d939d508982b8c97391347ab82f74a236d48884f149c667ba4b"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0015_00_independent_evaluation.json",
+      "sha256": "9334f3e3b37d65d0b8ddeabd720d9ab91d3ce6aec04c4d120cbc8fefb716af22"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0019_00_independent_evaluation.json",
+      "sha256": "4392e47c91c84c5ec8ddb5b2d423606b2526c1b8e276c5a0b2342b3b7f040bf5"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0025_00_independent_evaluation.json",
+      "sha256": "e695885673db925df0f0a34f98d12d88d85ed11b4ab70c3d1e78e63e3f0de9c1"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0030_00_independent_evaluation.json",
+      "sha256": "6db80d1bad09b34fdb8c7662dc48e51366c078a1c14fb1bc83d7de081846984c"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/scannet__scene0046_00_independent_evaluation.json",
+      "sha256": "80917fa877ed0f9d9f113a160aae48c60854e7a16d51cfbfdaadc2e495fc7e33"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/fixed_evaluation/hypersim__ai_001_010_independent_evaluation.json",
+      "sha256": "fad571148e684d57fc5ee341172640b81dd30fe5a3f52ad31fd84576798a2a56"
+    }
+  ],
+  "candidate_promoted": false,
+  "full_eight_scan_goal": false,
+  "method_families": 16,
+  "source_diagnosis": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_source_diagnosis/posthoc_geometry_ranking_diagnosis.json",
+    "sha256": "74eb514357ff5ef934f85cc98b9530d5631050548e36d54cc153216d4c5ac0bd"
+  },
+  "next_policy": "native_identity_score_continuity",
+  "next_queue": {
+    "state": "uniform_full_replay",
+    "pid": 545180,
+    "completed_stages": [
+      {
+        "stage": "missing_actual_cores",
+        "exit_code": 0,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/native_score_continuity_bundle/queued_cycle/missing_actual_cores.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "AP_computed": false,
+    "updated_at_utc": "2026-10-14T06:14:29.912441+00:00"
+  },
+  "next_contracts": 88,
+  "next_AP_available": false,
+  "next_source_sha256": "702a34bf5c518ba463a5e4a8ce3cef38f47ca944efd4f9ff7ea19855dd839b6b",
+  "formal_default": "v19",
+  "new_API_calls": 0,
+  "training": false,
+  "report_source_sha256": "4381705ac1a2c5d02764c9e78e42744eb65942f5619bc32ee274d642e975db0b"
+}
