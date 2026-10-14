@@ -1,0 +1,10 @@
+{
+  "complete": true,
+  "source_sha256": "714125ab7da43c9b18e7362188e47fd33c8b4686676195f2d5de7967dd619708",
+  "failure_not_claimed_AP_or_success": true,
+  "seven_maps_separate_from_failed_evaluation": true,
+  "formulaCount": 244,
+  "GT_atlases": 12,
+  "desktop_mobile_no_overflow": true,
+  "formal_default": "v19"
+}

@@ -1,0 +1,224 @@
+{
+  "complete": true,
+  "files": [
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/AGENTS.md",
+      "target": "/home/lewisliu/PartAware-SG/AGENTS.md",
+      "sha256": "5ca86a1384166fb44d959bcc8c1b7b4f4aca10bf139bcd5db99b096476f74776"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/README_PartAware-SG.md",
+      "target": "/home/lewisliu/PartAware-SG/README.md",
+      "sha256": "e34606303c5a3507530e6509229dd6e334899f66bb1ea8bcbe9f8ee816476643"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_REPORT.md",
+      "target": "/home/lewisliu/PartAware-SG/docs/RESEARCH_REPORT.md",
+      "sha256": "714125ab7da43c9b18e7362188e47fd33c8b4686676195f2d5de7967dd619708"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.html",
+      "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.html",
+      "sha256": "c20d03f4385b6c0e85e6bd2295a1a1943d4834c0f705873f5030ae64afc8e1c6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/RESEARCH_LOG.tex",
+      "target": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.tex",
+      "sha256": "e37c40a936b6085464af0af4542c9f939f7e739c1b2bae7da0424cfb8266d596"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/algorithm_attempt_ledger.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/algorithm_attempt_ledger.json",
+      "sha256": "08754b8d281242ab4ba42a69687fd7a40390288698547bca7cb781d438e8488a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/latex_compilation_latest.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/latex_compilation_latest.json",
+      "sha256": "471a1ebe02bf54164b812acf096274b5fae3c4a1a8551ecd419130451586cabf"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_recovery_handoff.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/branch_recovery_handoff.json",
+      "sha256": "e8ca2e94586a199eea11f2d28aaf666b7bbb763c4e2a4066c3e760356b1b1c32"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/outputs/branch_recovery_report_qa.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/report_qa.json",
+      "sha256": "62bd65c1442c4c52282c3663ef4993a8c14d117cc6bf1066ed34efb5e8f39351"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/evaluate_coherent_suite.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_evaluation_recovery/evaluate_coherent_suite.py",
+      "sha256": "8431be4274950a9e878c3a36fe48ec5c383d22531f9a285acb672b270ad0c9b5"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/prepare_recovery.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_evaluation_recovery/prepare_recovery.py",
+      "sha256": "87552869e190248bd304790e51b84f563c0cc3de817ad755c95466cdc4d2c9a6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/publish_construction_record.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_evaluation_recovery/publish_construction_record.py",
+      "sha256": "d7ef9c239831a69c8bfb2b56c4b0a489178bb96d62258a4ca2226f20e7e9a5b4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/run_evaluation_recovery.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_evaluation_recovery/run_evaluation_recovery.py",
+      "sha256": "b8e2c86a2dbcd2fdd6ef29d01190b372e2520ded2f460a07ff8650a7596c9cc2"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/test_publisher.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_evaluation_recovery/test_publisher.py",
+      "sha256": "aaddc8c7725f1b5f2a6ff4163de356ab01987ff0b5ec60cb3391339d9b3d0eb3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/evaluation_seed.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/evaluation_seed.json",
+      "sha256": "7113e5097c753bb785ec06f1a0e9b6bb690fe22d63ecc865654c559cbe3744dd"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/recovery_preflight.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/recovery_preflight.json",
+      "sha256": "06fb75bce80a1ea0bf3dec9d9185ce7ad038f293fd1d6581d61e025a105b46ef"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_evaluation_recovery/service_spec.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/service_spec.json",
+      "sha256": "1b06a6e560d3e3b2d8512154a56e85daa92049c95c2f4b8a5752193b9aacec12"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/record_branch_evaluation_recovery.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/record_branch_evaluation_recovery.py",
+      "sha256": "49945e5160e9200ca43bfc9e761ed057d2c84b27d5eb9077e67ea26ac00ed0dc"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/publish_branch_evaluation_recovery.py",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/publish_branch_evaluation_recovery.py",
+      "sha256": "16043d4f7eab92d06457a2b33af70d4b827356f6423a08cd08e470128060febe"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_recovery_report_qa.cjs",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/branch_recovery_report_qa.cjs",
+      "sha256": "19ade8eeddda0222336a5be06a0ecdaf2b9b1c96797baa77461a6987a8c69114"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/evaluation_status.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/evaluation_status.json",
+      "sha256": "cd0a0e05e18b68f79b44a87f719a1a9da86e803fac44f92dbad7e1ec230eef75"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/active_process.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/active_process.json",
+      "sha256": "8d3cd27d73cff2c3c33e9dc7e625593cdd935e8b113e215f0cc6c8ec33828060"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/hypersim__ai_001_010_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/hypersim__ai_001_010_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/hypersim__ai_001_010_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/hypersim__ai_001_010_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/hypersim__ai_001_010_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/hypersim__ai_001_010_evaluation.started.json",
+      "sha256": "2f0bfd73b3438585e6acba70e398fe49abedb39e660ee4221c3937cf15168d39"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0011_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0011_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0011_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0011_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0011_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0011_00_evaluation.started.json",
+      "sha256": "589799a21bac9b4d018bfc147a187399e2733e9fbc90959904262e7f34bbfee4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0015_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0015_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0015_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0015_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0015_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0015_00_evaluation.started.json",
+      "sha256": "8171f587b255a6f5810e9937cd7e8af9b7e3fa015a94604335986bdf0d55a998"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0019_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0019_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0019_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0019_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0019_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0019_00_evaluation.started.json",
+      "sha256": "ce858793be8258aca1a07eb5e8d348db04144193c81f31c5dd0db6383e163a1b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0025_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0025_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0025_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0025_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0025_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0025_00_evaluation.started.json",
+      "sha256": "3a30483d9eb04dbd4241a1fd978b7b03e993bfdbe7ddca55fcbad1619d6c6b5b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0030_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0030_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0030_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0030_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0030_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0030_00_evaluation.started.json",
+      "sha256": "7641a63fd01621057bc7a2c563a70fb27df95b8943d45216c6b1d3177c2b7361"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0046_00_evaluation.exit",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0046_00_evaluation.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0046_00_evaluation.log",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0046_00_evaluation.log",
+      "sha256": "b8124df4ee5171fe5fd41e843e96beb4bf2bded92f6df9eb7265ab245bfaa309"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/fixed_evaluation/stage_logs/scannet__scene0046_00_evaluation.started.json",
+      "target": "/home/lewisliu/PartAware-SG/tools/research/results/branch_evaluation_recovery/old_entry_failures/stage_logs/scannet__scene0046_00_evaluation.started.json",
+      "sha256": "99602b61b8d8ffdcfd7824f90005dbca14454db27964882d56ee5c51fe8c2116"
+    }
+  ],
+  "report_source_sha256": "714125ab7da43c9b18e7362188e47fd33c8b4686676195f2d5de7967dd619708",
+  "no_raw_images_arrays_weights_secrets": true,
+  "no_push": true,
+  "old_failure_sources_unchanged": true
+}

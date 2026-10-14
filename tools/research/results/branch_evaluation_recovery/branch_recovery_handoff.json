@@ -1,0 +1,60 @@
+{
+  "complete": true,
+  "seven_actual_maps_complete": true,
+  "old_evaluation_failed_before_AP": true,
+  "original_queue": {
+    "state": "completed_with_pending_or_failure",
+    "pid": 452862,
+    "stages": [
+      {
+        "stage": "missing_actual_cores",
+        "exit_code": 0,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle/missing_actual_cores.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "stage": "uniform_full_replay",
+        "exit_code": 0,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle/uniform_full_replay.log",
+          "sha256": "13b5638b5aafb090928184dfd0d8cdb3576376c704b5ec512c16342112d66f39"
+        }
+      },
+      {
+        "stage": "independent_fixed_evaluation",
+        "exit_code": 1,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle/independent_fixed_evaluation.log",
+          "sha256": "298e242a5075fa879b397261e2a5d2197b13f52cf79767ec7a5fb09e18304b78"
+        }
+      }
+    ],
+    "formal_default": "v19",
+    "candidate_promoted": false,
+    "all_required_scope_goal_achieved": false,
+    "updated_at_utc": "2026-10-14T04:46:35.157665+00:00"
+  },
+  "actual_recovery_service": {
+    "state": "evaluating_completed_seven_maps",
+    "pid": 518716,
+    "construction_rerun": false,
+    "fixed_protocols_unchanged": true,
+    "updated_at_utc": "2026-10-14T05:01:23.161116+00:00",
+    "AP_computed": false
+  },
+  "completed_recovery_evaluation_scenes": [
+    "scene0011_00",
+    "scene0015_00",
+    "scene0019_00"
+  ],
+  "protocols_unchanged": true,
+  "full_evaluation_pending": true,
+  "construction_rerun": false,
+  "new_API_calls": 0,
+  "training": false,
+  "formal_default": "v19",
+  "method_families": 16,
+  "report_source_sha256": "714125ab7da43c9b18e7362188e47fd33c8b4686676195f2d5de7967dd619708"
+}

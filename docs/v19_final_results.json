@@ -2571,15 +2571,15 @@
   "raw_fusion_rerun": false,
   "v18_byte_identical": true,
   "strict_target_reached": false,
-  "report_source_sha256": "77f8fac941c6f88c6c5fa59f9553e2089ba15567f1b7c715197c26314141435a",
+  "report_source_sha256": "714125ab7da43c9b18e7362188e47fd33c8b4686676195f2d5de7967dd619708",
   "report_qa_passed": true,
   "report_version": "v19",
   "latex_compile_confirmed": false,
   "latex_compile_limitation": "Built-in compile_latex_document failed before source compilation: windows sandbox helper_unknown_error: setup refresh had errors. No TeX compiler diagnostic was returned. Existing source preserved; no separate PDF compiled.",
   "published_html": "RESEARCH_LOG.html",
   "published_latex": "RESEARCH_LOG.tex",
-  "html_sha256": "dd2a93aa2fe3ec9b2b1e0e9b424608e5c9bd3678ce88480b80771e35ff521c1b",
-  "latex_sha256": "60be4becc206af435dcaf873a52f0ab1fefdd5802bab5b65189e6d540ffd4ff8",
+  "html_sha256": "c20d03f4385b6c0e85e6bd2295a1a1943d4834c0f705873f5030ae64afc8e1c6",
+  "latex_sha256": "e37c40a936b6085464af0af4542c9f939f7e739c1b2bae7da0424cfb8266d596",
   "duplicate_rendered_docs_removed": true,
   "baseline_report_qa_passed": true,
   "independent_benchmarks": {
@@ -2912,6 +2912,24 @@
       "next_AP_available": false,
       "next_source_sha256": "1f9bd6ab195ff6db3702f11cae589182acc163c9145984f4c55a502fcea9c02c",
       "report_section": "27.19"
+    },
+    "branch_evaluation_entry_recovery": {
+      "actual_seven_clouds_graphs_complete": true,
+      "original_construction_exit": 0,
+      "original_evaluation_entry_exit": 1,
+      "original_AP_available": false,
+      "old_failures_retained": true,
+      "repair_contracts": 5,
+      "recovery_only_local_evaluation": true,
+      "recovery_pid": 518716,
+      "recovery_state": "evaluating_completed_seven_maps",
+      "construction_repeated": false,
+      "new_API_calls": 0,
+      "training": false,
+      "candidate_promoted": false,
+      "formal_default": "v19",
+      "method_families": 16,
+      "report_section": "27.20"
     }
   },
   "previous_research_cycle": {

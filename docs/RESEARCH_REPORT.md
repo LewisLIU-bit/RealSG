@@ -3559,6 +3559,18 @@ SAGE相对v19在五个扫描增加了最佳IoU > 0.50的GT数量，但几何收�
 
 本轮按已有方法族的退步修复保守归并，完成方法族仍为16，不把参数/重复/工程契约另凑次数。优先零新增训练，GT没有进入构建或训练。0050永久停止；0063缺共享识图缓存/地图/AP，当前本地七域并非八扫描完整验收。正式v19、历史正式参照和原始失败收据均保留，数据路径未迁移。
 
+### 27.20 七域构建完成后的评价入口恢复
+
+branch_preserving_native_geometry的七域实际云图构建、canonical发布、来源/所有权/分数/部件/规范形状守卫全部通过，七个场景exit均为0，统一重放阶段exit0。旧队列随后评价阶段exit1，七域均在正式AP调用前失败；service.exit1不能写成整套成功，也不是算法AP退步结果。现有完整云图没有重跑。
+
+共同错误是复制的publish_construction_record.py仍硬编码evidence_preserving_local_identity，拒绝本轮真实completion的branch_preserving_native_geometry。之前82项契约没有覆盖新策略名与兼容记录发布器的组合，这是本地评价启动接口遗漏。失败evaluation seed9d335c14、原发布器/监督器、每场stage log/.exit及队列退出均保留原字节和SHA，不修改旧声明伪造成功。
+
+恢复隔离在v20_work/branch_evaluation_recovery，只修改兼容记录接口：从已签名continuation seed传入expected_algorithm，同时核验completion与publication proof的策略一致。完整真实completion、原最终云图/轨迹/观测图字节守卫仍在。5项专用回归通过：真实声明策略可发布；旧/未知策略、proof冲突、云字节篡改和未完成/GT参与输出仍被拒绝。兼容元数据只记录本次真实完成来源，不生成预测、置信度、GT或历史v19记录。
+
+新评价seed 7113e5097c753bb785ec06f1a0e9b6bb690fe22d63ecc865654c559cbe3744dd与失败声明仅有独立监督器、兼容记录发布器和新收据目录三项差异。其余构建声明、逐域GT、基线、评价实现/哈希、阈值和统计保持原值。ScanNet仍原5cm转移及.50–.90；010仍109GT历史框strict=False、>=、.50–.95与104可计GT共同观测点>、.50–.90，分别对v19。七域runtime source及全部完成输出哈希复核通过，399原帧、GPT/v2缓存与原ESAM结果未重跑。
+
+真实恢复服务PID 518716已处于evaluating_completed_seven_maps，service spec 1b06a6e560d3e3b2d8512154a56e85daa92049c95c2f4b8a5752193b9aacec12。记录时恢复评价已有3域退出0（scene0011_00, scene0015_00, scene0019_00）；其余仍继续，不据部分成绩宣布升级。持久监督器完成后复核原七份completion/输出及旧失败文件不变，保存evaluation.log/.exit和逐域新评价收据。构建/模型/缓存/API/训练重跑均为0，运行中不重复启动或修改冻结恢复源码。正式默认仍v19，16方法族不因这次接口修复增加。
+
 ## 28. 保留数据、日志与直接可视化命令
 
 数据只保留ScanNet/Hypersim及scene0802。每个PartAware版本归并到一个partaware_vN目录，v12保留既有参照，v13、v14、v15、v16、v17、v18和v19各只保留一套包含两个场景的最终成品；原始RAM、GPT原始和Qwen→DINO对照分别保留。scene0802的矫正输入、基础/改进流程结果及fuse点云保留，443份矫正位姿与输入逐文件一致。3RScan/KITTI、中途试验和无用调试日志按用户要求删除，没有备份。

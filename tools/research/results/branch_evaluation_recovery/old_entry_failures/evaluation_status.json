@@ -1,0 +1,72 @@
+{
+  "updated_at_utc": "2026-10-14T04:46:35.104349+00:00",
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/evaluation_seed.json",
+    "sha256": "9d335c149c4a4fef17a3e5b3583d62809ee8bd7e467b79aa880a2a18ba2b5509"
+  },
+  "states": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0011_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0015_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0019_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0025_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0030_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0046_00",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    },
+    {
+      "dataset": "hypersim",
+      "scene": "ai_001_010",
+      "AP_computed": false,
+      "state": "evaluation_failed",
+      "exit_code": 1
+    }
+  ],
+  "unavailable": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0050_00",
+      "reason": "User stopped final failed image attempt permanently"
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0063_00",
+      "reason": "No shared recognition cache or constructed map"
+    }
+  ],
+  "formal_default": "v19",
+  "candidate_promoted": false
+}

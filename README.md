@@ -625,3 +625,7 @@ All seven closed maps and fixed evaluations completed. The original three develo
 ### Native preservation result and branch/canonical geometry batch
 
 The seven-domain evidence-preserving maps and fixed evaluations completed with exit0. Four scans equal v19,0015/0046 slightly regress. Kitchen common-point AP50 gains0.98pp but historical boxes regress; no promotion. Read report27.19/AGENTS15.26. The next uniform batch quarantines independently corroborated merged observers and retains authenticated actual upstream canonical shapes only for exact unchanged native measured identities.82 contracts pass; actual queue PID 452862 is active. No new AP/training/API. Six scans plus010 remain partial requested scope;0050 stopped,0063 unavailable.
+
+### Completed branch maps and evaluation-only recovery
+
+All seven branch-preserving maps completed exit0. The old metadata publisher rejected the new policy before official AP calls; all seven old evaluation entries exited1. Original files and maps remain. Isolated recovery binds the signed policy and passes5 targeted tests; real service PID 518716 is active with3 evaluations completed so far. No construction/model/cache/API/training repeats or protocol changes. No promotion; see report27.20/AGENTS15.27. Formal v19 and16 method families remain.

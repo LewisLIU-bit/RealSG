@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/evaluate_coherent_suite.py", line 456, in <module>
+    raise SystemExit(main())
+  File "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/evaluate_coherent_suite.py", line 405, in main
+    return evaluate_context(path, args.seed_sha256, args.context_index)
+  File "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/evaluate_coherent_suite.py", line 361, in evaluate_context
+    metadata = publisher.publish(bindings["target"])
+  File "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/publish_construction_record.py", line 38, in publish
+    raise ValueError("Actual completed coherent point-cloud/graph replay required")
+ValueError: Actual completed coherent point-cloud/graph replay required
