@@ -1,0 +1,41 @@
+{
+  "schema": "eviscene.queued_coherent_v2_cycle.v1",
+  "supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/run_coherent_v2_cycle.py",
+    "sha256": "964e1471d923db371c207221d80984c5617e8996a399dc01bee1ace072fec668"
+  },
+  "continuation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/continuation_seed.json",
+    "sha256": "60eddbb1dbca934887cc3ded387894e100e6df51e5600f9b5be7e693aef8ed7b"
+  },
+  "missing_core_plan": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/missing_core_plan.json",
+    "sha256": "33b2a29356648bbc2c35f2cd04abce3662c3cad831372c56b6857fca5d2ea3f4"
+  },
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/cycle_declarations/evaluation_seed.json",
+    "sha256": "9d335c149c4a4fef17a3e5b3583d62809ee8bd7e467b79aa880a2a18ba2b5509"
+  },
+  "source_service_spec": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/independent_entity_frontend/fullshape_v2_service_run/service_spec.json",
+    "sha256": "62d8b0e840f375607843541b2a0f0d6f197b84a97902a53eb3aa286dc93766db"
+  },
+  "python": "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+  "core_runner": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/run_core_capture_plan.py",
+    "sha256": "77917f169a32f7bab5c34c97bc5c1700fb59dd35e6ae35544c5d02b2419acb2f"
+  },
+  "continuation_supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/continue_coherent_cycle.py",
+    "sha256": "e3d07d4bd6e195c82b73fef21ed42ffad78d65c9e09a83f330773b925490d224"
+  },
+  "evaluator_supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/evaluate_coherent_suite.py",
+    "sha256": "f75aa4ea58f0cb29dbbc10c9a4f9a719f5c08b74e445144040de6efd2faab4c3"
+  },
+  "execution_root": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle",
+  "no_source_retry": true,
+  "no_new_API": true,
+  "no_training": true,
+  "formal_default": "v19"
+}

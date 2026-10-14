@@ -1,0 +1,62 @@
+{
+  "complete": true,
+  "command": "python -m unittest discover -s branch_preserving_bundle -p test_*.py",
+  "tests": 82,
+  "exit_code": 0,
+  "observed_duration_s": 12.395,
+  "prior_failed_test_runs": [
+    {
+      "tests": 81,
+      "failures": 1,
+      "reason": "single split view must not quarantine repeated whole"
+    },
+    {
+      "tests": 81,
+      "failures": 1,
+      "reason": "new test expected quarantine without repeated branch support"
+    }
+  ],
+  "immutable_runtime_sources": {
+    "bundle_replay.py": "1f9bd6ab195ff6db3702f11cae589182acc163c9145984f4c55a502fcea9c02c",
+    "cached_bundle_launcher.py": "7a2cefe02d7f597d0b07abe77371d1e1b6ed6aac37ab3c55148ba311390d7fff",
+    "capture_core_stage.py": "6ac3eb47b78bd33d6ce6f3dfd431636f4e8d943485fdbc36f8cdc251dfc07e62",
+    "completed_core_reuse.py": "1f125b6fa7ec43cd7e79ae27d01c8afd30d3cc0dd68ea74c3f6f1920bdc3c0f0",
+    "continue_coherent_cycle.py": "e3d07d4bd6e195c82b73fef21ed42ffad78d65c9e09a83f330773b925490d224",
+    "evaluate_coherent_suite.py": "f75aa4ea58f0cb29dbbc10c9a4f9a719f5c08b74e445144040de6efd2faab4c3",
+    "final_package_export.py": "501c2f8746341355c0705fb4f5e49f9309275edcc9b6e7c9eb82920f4fe8cf67",
+    "final_quality.py": "6ad3a67f134795bb3cbcf4d4c5cb7c2fa2bf52da56c626de46db7d80f7ae99a4",
+    "frozen_source_manifest.py": "626e890e95f0b3b599220f23a1ba3587e7defa31b73d67f33d2510e797eb8b3e",
+    "independent_adjudication.py": "b8a702ea4123467fe2355175cb91429a13952b0faa85ccd5a17220afc48cb85a",
+    "native_geometry_reuse.py": "aadb29530d4738f8cb79f05903067f0900da4f1217d7a8e11a51cb3c69bf98ae",
+    "native_measurement_ownership.py": "cbf7752a7663bb3ec391df78950a3e62ec468bce421c8a2343d12c3d9e97f401",
+    "part_ownership.py": "8161a92f5eb9e1ce47b1c0178d085b061ddf5b30ee882a1f77a673d337550c76",
+    "prepare_closed_seed.py": "6b15528101c710afbd193169d8cee9a27c521776cf85b00de21b9195dfa7f9ee",
+    "prepare_core_capture_plan.py": "db962624facb2e9f0bb588de1b7e9c49a3e750481627cdf67a2bf61c9186ba07",
+    "prepare_stagefix_seed.py": "f80abe06885bc10e3d4f2085928611da7168b04c0f838f7dd1471577cfd28629",
+    "prepare_stage_anchor_evidence.py": "203c90c6ca3cb17142bcfaecdcb7434498a24c932430c9a5a0cf5303c5342872",
+    "prepare_v2_cycle.py": "b477daf8b602e690192571dd2396c74aade7544dd034f8dc2e3935e40e9b95ce",
+    "publication_configuration.py": "7bf48e09e612dce981d1187530d75f7f0beb912441d44fddd38933e442023157",
+    "publish_construction_record.py": "c8a1ee934ff25ee6e0b010a9b1ef69427ba5d0e457d4c5f3fa00b1578f6cdbcb",
+    "recovered_control_binding.py": "185ace5a05f2debf89ad8cadbdbf70281b91cfd5e672075eb11fc75f06cac09b",
+    "recover_core_capture.py": "81464fdf1697734b7130f39b8973296c3a105d8d3505da5b1706f9d25ea6bbd7",
+    "run_coherent_suite.py": "d639073cd8493a9dd2ab10d7671edeb3fd709038ad77c7cfd86b428b2463f64a",
+    "run_core_capture_plan.py": "77917f169a32f7bab5c34c97bc5c1700fb59dd35e6ae35544c5d02b2419acb2f",
+    "test_bundle_replay.py": "691430fca9bec29361a9b6a727414d1aa2fa4cb88b740af9248813a61f839352",
+    "test_completed_core_reuse.py": "fafd739c35057e124f08f0a46bb7fb8fc38ac1b17f600140f26af46f2c69ecab",
+    "test_final_quality.py": "c6582543070fda4f187554eb8604d3aea3d1ee766af767fffbb03aa50841399e",
+    "test_frozen_source_manifest.py": "28e4eac79ab8e4eec31bfc0d65691bab6f92c5a550984145e9528d77e014736e",
+    "test_independent_adjudication.py": "5fa88117e847aa3bd6b004bfd1db65f324466c0af25f0892c20c411a706a7cfd",
+    "test_native_geometry_reuse.py": "84a1eb9b1ca72bc6f21ce49524cc1d7f4a158d4d6a12a92e20b71521d8f3c6ef",
+    "test_native_measurement_ownership.py": "f849f0653d6cce7f0c44727a8dbf6cec94dc7d2bacb9923c88a2b43170d18a78",
+    "test_part_ownership.py": "70029063674391db7dd25e23cf0bd18fd4401175ed9e3a30ce257bc8987f2dd5",
+    "test_prepare_stage_anchor_evidence.py": "b426281dd3d021c700b807e33de7b4b6f478665c9c6cf66976e582321c6610c8",
+    "test_publication_configuration.py": "e2d9a5a46e45c8df7dfcf299eca3bd6702601cd2cfaeeeff2ad912827a23c5fa",
+    "test_recover_core_capture.py": "034c12fb7f28234b81fc527a267d49dc07fdc990e2567649f0105ba31aa79b06",
+    "test_v2_bindings.py": "8f6642a7d92d45ab344c35705f03ec177646168ee1805155c03abe71783be7f4",
+    "uniform_v2_binding.py": "0acf987148c0e8bbdac27d9ad032e0c701a6c1e4db86af3c6d29db3c960c1231",
+    "verify_rendered_registration.py": "1323416656a582287d722d598fb79f5e38daa17e97b63e26ff00b039e79ba076"
+  },
+  "accuracy_evaluation": false,
+  "new_API_calls": 0,
+  "training": false
+}

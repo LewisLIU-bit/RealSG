@@ -1,10 +1,9 @@
 {
-  "complete": true,
+  "checked_at_utc": "2026-10-14T02:21:00.2066446Z",
+  "tool": "mcp__codex_app__compile_latex_document",
+  "latex_sha256": "60be4becc206af435dcaf873a52f0ab1fefdd5802bab5b65189e6d540ffd4ff8",
+  "message": "The current source compiled successfully with the desktop editor's compiler.",
+  "report_source_sha256": "77f8fac941c6f88c6c5fa59f9553e2089ba15567f1b7c715197c26314141435a",
   "kind": "success",
-  "path": "C:\\Users\\22174\\Documents\\Codex\\2026-10-03\\nin\\outputs\\RESEARCH_LOG.tex",
-  "message": "Current source compiled successfully with desktop built-in compiler.",
-  "source_report_sha256": "6af447ee8b3786065818efa60a922fb71f52601b92662f5aa31c3c0466e23b4a",
-  "tex_sha256": "a24a0588b67e7d6f9fa1977c5abaa744ad3f034c970854c5355801ac4e7c40c6",
-  "built_in_compiler": true,
-  "separate_pdf_created": false
+  "path": "C:\\Users\\22174\\Documents\\codex\\2026-10-03\\nin\\outputs\\RESEARCH_LOG.tex"
 }

@@ -1,0 +1,1431 @@
+{
+  "schema": "eviscene.coherent_independent_context_evaluation.v1",
+  "complete": true,
+  "dataset": "scannet",
+  "scene": "scene0011_00",
+  "result": {
+    "complete": true,
+    "protocol": "scannet_native_mesh_points",
+    "result": {
+      "scene_id": "scene0011_00",
+      "processed_scene": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00",
+      "metrics": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "predicted_objects": 59,
+      "eligible_GT_instances": 28,
+      "GT": [
+        {
+          "gt_id": 1,
+          "raw_label": "kitchen cabinets",
+          "category_id": 29,
+          "encoded_id": 3002,
+          "vertices": 6153,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "9",
+            "label": "door",
+            "point_IoU": 0.21062618595825428
+          }
+        },
+        {
+          "gt_id": 2,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3003,
+          "vertices": 12971,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "1",
+            "label": "dining table",
+            "point_IoU": 0.646441793500617
+          }
+        },
+        {
+          "gt_id": 3,
+          "raw_label": "armchair",
+          "category_id": 23,
+          "encoded_id": 3004,
+          "vertices": 3243,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "147",
+            "label": "chair",
+            "point_IoU": 0.7641073080481036
+          }
+        },
+        {
+          "gt_id": 4,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3005,
+          "vertices": 3781,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "108",
+            "label": "chair",
+            "point_IoU": 0.8843264897346019
+          }
+        },
+        {
+          "gt_id": 5,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3006,
+          "vertices": 3152,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "86",
+            "label": "chair",
+            "point_IoU": 0.8180451127819549
+          }
+        },
+        {
+          "gt_id": 6,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3007,
+          "vertices": 3612,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "5",
+            "label": "chair",
+            "point_IoU": 0.9041610738255034
+          }
+        },
+        {
+          "gt_id": 7,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3008,
+          "vertices": 2694,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "3",
+            "label": "chair",
+            "point_IoU": 0.723397823458283
+          }
+        },
+        {
+          "gt_id": 8,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3009,
+          "vertices": 3463,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "8",
+            "label": "chair",
+            "point_IoU": 0.878429107710078
+          }
+        },
+        {
+          "gt_id": 9,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3010,
+          "vertices": 3356,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "4",
+            "label": "chair",
+            "point_IoU": 0.7844387755102041
+          }
+        },
+        {
+          "gt_id": 10,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3011,
+          "vertices": 3224,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "2",
+            "label": "chair",
+            "point_IoU": 0.7915837361387547
+          }
+        },
+        {
+          "gt_id": 11,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3012,
+          "vertices": 3800,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "7",
+            "label": "chair",
+            "point_IoU": 0.7393643031784841
+          }
+        },
+        {
+          "gt_id": 12,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3013,
+          "vertices": 3422,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "82",
+            "label": "chair",
+            "point_IoU": 0.8936294564582116
+          }
+        },
+        {
+          "gt_id": 13,
+          "raw_label": "chair",
+          "category_id": 2,
+          "encoded_id": 3014,
+          "vertices": 2422,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "84",
+            "label": "chair",
+            "point_IoU": 0.9793559042113955
+          }
+        },
+        {
+          "gt_id": 15,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3016,
+          "vertices": 1411,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "89",
+            "label": "trash can",
+            "point_IoU": 0.5430079155672823
+          }
+        },
+        {
+          "gt_id": 17,
+          "raw_label": "table",
+          "category_id": 4,
+          "encoded_id": 3018,
+          "vertices": 4278,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "83",
+            "label": "desk",
+            "point_IoU": 0.6248311064404743
+          }
+        },
+        {
+          "gt_id": 18,
+          "raw_label": "tv",
+          "category_id": 33,
+          "encoded_id": 3019,
+          "vertices": 9908,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "107",
+            "label": "television",
+            "point_IoU": 0.9369671424465945
+          }
+        },
+        {
+          "gt_id": 19,
+          "raw_label": "refrigerator",
+          "category_id": 27,
+          "encoded_id": 3020,
+          "vertices": 4892,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "95",
+            "label": "refrigerator",
+            "point_IoU": 0.7383230163196398
+          }
+        },
+        {
+          "gt_id": 20,
+          "raw_label": "cabinet",
+          "category_id": 7,
+          "encoded_id": 3021,
+          "vertices": 2166,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "74",
+            "label": "kitchen cabinets",
+            "point_IoU": 0.5402103834407872
+          }
+        },
+        {
+          "gt_id": 22,
+          "raw_label": "ceiling",
+          "category_id": 41,
+          "encoded_id": 3023,
+          "vertices": 2094,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "1",
+            "label": "dining table",
+            "point_IoU": 0.0
+          }
+        },
+        {
+          "gt_id": 23,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3024,
+          "vertices": 5281,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "59",
+            "label": "window",
+            "point_IoU": 0.773942263632198
+          }
+        },
+        {
+          "gt_id": 24,
+          "raw_label": "window",
+          "category_id": 16,
+          "encoded_id": 3025,
+          "vertices": 5590,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "13",
+            "label": "window",
+            "point_IoU": 0.8549164524421594
+          }
+        },
+        {
+          "gt_id": 25,
+          "raw_label": "kitchen counter",
+          "category_id": 159,
+          "encoded_id": 3026,
+          "vertices": 5743,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "97",
+            "label": "oven",
+            "point_IoU": 0.04275534441805225
+          }
+        },
+        {
+          "gt_id": 26,
+          "raw_label": "sink",
+          "category_id": 14,
+          "encoded_id": 3027,
+          "vertices": 1075,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "26",
+            "label": "sink",
+            "point_IoU": 0.2357142857142857
+          }
+        },
+        {
+          "gt_id": 27,
+          "raw_label": "refrigerator",
+          "category_id": 27,
+          "encoded_id": 3028,
+          "vertices": 6152,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "22",
+            "label": "refrigerator",
+            "point_IoU": 0.8107685083737675
+          }
+        },
+        {
+          "gt_id": 28,
+          "raw_label": "cabinet",
+          "category_id": 7,
+          "encoded_id": 3029,
+          "vertices": 3535,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "38",
+            "label": "cabinet",
+            "point_IoU": 0.7594125500667557
+          }
+        },
+        {
+          "gt_id": 30,
+          "raw_label": "doors",
+          "category_id": 5,
+          "encoded_id": 3031,
+          "vertices": 6336,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "40",
+            "label": "door",
+            "point_IoU": 0.7633259300388673
+          }
+        },
+        {
+          "gt_id": 31,
+          "raw_label": "doorframe",
+          "category_id": 161,
+          "encoded_id": 3032,
+          "vertices": 1028,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "40",
+            "label": "door",
+            "point_IoU": 0.0248059866962306
+          }
+        },
+        {
+          "gt_id": 32,
+          "raw_label": "trash can",
+          "category_id": 56,
+          "encoded_id": 3033,
+          "vertices": 1148,
+          "eligible": true,
+          "best_prediction": {
+            "node_id": "148",
+            "label": "trash can",
+            "point_IoU": 0.6434977578475336
+          }
+        }
+      ],
+      "predictions": [
+        {
+          "node_id": "1",
+          "label": "dining table",
+          "confidence": 0.8547174215671656,
+          "vertices": 11044
+        },
+        {
+          "node_id": "22",
+          "label": "refrigerator",
+          "confidence": 0.828631465891858,
+          "vertices": 5417
+        },
+        {
+          "node_id": "83",
+          "label": "desk",
+          "confidence": 0.8232023242224006,
+          "vertices": 6545
+        },
+        {
+          "node_id": "107",
+          "label": "television",
+          "confidence": 0.9474933911959037,
+          "vertices": 10312
+        },
+        {
+          "node_id": "117",
+          "label": "table",
+          "confidence": 0.8052064779388022,
+          "vertices": 4371
+        },
+        {
+          "node_id": "3",
+          "label": "chair",
+          "confidence": 0.8609778791491326,
+          "vertices": 3007
+        },
+        {
+          "node_id": "13",
+          "label": "window",
+          "confidence": 0.7354890607895387,
+          "vertices": 5955
+        },
+        {
+          "node_id": "108",
+          "label": "chair",
+          "confidence": 0.8731346419200668,
+          "vertices": 3745
+        },
+        {
+          "node_id": "4",
+          "label": "chair",
+          "confidence": 0.8669168723553434,
+          "vertices": 3639
+        },
+        {
+          "node_id": "5",
+          "label": "chair",
+          "confidence": 0.8359059908258961,
+          "vertices": 3481
+        },
+        {
+          "node_id": "8",
+          "label": "chair",
+          "confidence": 0.8636953059607896,
+          "vertices": 3042
+        },
+        {
+          "node_id": "2",
+          "label": "chair",
+          "confidence": 0.866093004339493,
+          "vertices": 3077
+        },
+        {
+          "node_id": "7",
+          "label": "chair",
+          "confidence": 0.8332586880357665,
+          "vertices": 3314
+        },
+        {
+          "node_id": "9",
+          "label": "door",
+          "confidence": 0.772816194400039,
+          "vertices": 1503
+        },
+        {
+          "node_id": "25",
+          "label": "door",
+          "confidence": 0.6637292175877154,
+          "vertices": 760
+        },
+        {
+          "node_id": "40",
+          "label": "door",
+          "confidence": 0.7414468526365741,
+          "vertices": 6367
+        },
+        {
+          "node_id": "82",
+          "label": "chair",
+          "confidence": 0.8621972074834452,
+          "vertices": 3058
+        },
+        {
+          "node_id": "18",
+          "label": "cabinet",
+          "confidence": 0.5064796418673962,
+          "vertices": 284
+        },
+        {
+          "node_id": "89",
+          "label": "trash can",
+          "confidence": 0.7846031633095456,
+          "vertices": 1513
+        },
+        {
+          "node_id": "74",
+          "label": "kitchen cabinets",
+          "confidence": 0.5645127279826732,
+          "vertices": 2373
+        },
+        {
+          "node_id": "86",
+          "label": "chair",
+          "confidence": 0.7969284282382105,
+          "vertices": 2893
+        },
+        {
+          "node_id": "84",
+          "label": "chair",
+          "confidence": 0.8279734179005531,
+          "vertices": 2372
+        },
+        {
+          "node_id": "38",
+          "label": "cabinet",
+          "confidence": 0.7148279305427718,
+          "vertices": 3054
+        },
+        {
+          "node_id": "95",
+          "label": "refrigerator",
+          "confidence": 0.7023358990247807,
+          "vertices": 4375
+        },
+        {
+          "node_id": "59",
+          "label": "window",
+          "confidence": 0.8155995765336991,
+          "vertices": 6333
+        },
+        {
+          "node_id": "148",
+          "label": "trash can",
+          "confidence": 0.8631746651919199,
+          "vertices": 1784
+        },
+        {
+          "node_id": "198",
+          "label": "door",
+          "confidence": 0.6532579406683655,
+          "vertices": 102
+        },
+        {
+          "node_id": "11",
+          "label": "door",
+          "confidence": 0.05008069260963436,
+          "vertices": 54
+        },
+        {
+          "node_id": "10",
+          "label": "cabinet",
+          "confidence": 0.5233921315124298,
+          "vertices": 647
+        },
+        {
+          "node_id": "58",
+          "label": "kitchen cabinets",
+          "confidence": 0.5761748714451327,
+          "vertices": 599
+        },
+        {
+          "node_id": "60",
+          "label": "door",
+          "confidence": 0.6463546800628799,
+          "vertices": 263
+        },
+        {
+          "node_id": "20",
+          "label": "kitchen cabinets",
+          "confidence": 0.5757969197567422,
+          "vertices": 216
+        },
+        {
+          "node_id": "141",
+          "label": "rug",
+          "confidence": 0.6893270080912139,
+          "vertices": 2988
+        },
+        {
+          "node_id": "36",
+          "label": "window shade",
+          "confidence": 0.9019739360441088,
+          "vertices": 584
+        },
+        {
+          "node_id": "133",
+          "label": "door",
+          "confidence": 0.6225237866413523,
+          "vertices": 716
+        },
+        {
+          "node_id": "147",
+          "label": "chair",
+          "confidence": 0.8052616426932617,
+          "vertices": 2478
+        },
+        {
+          "node_id": "56",
+          "label": "oven",
+          "confidence": 0.7039831791077833,
+          "vertices": 1057
+        },
+        {
+          "node_id": "26",
+          "label": "sink",
+          "confidence": 0.8727950442539407,
+          "vertices": 482
+        },
+        {
+          "node_id": "28",
+          "label": "kitchen cabinets",
+          "confidence": 0.47866144667324456,
+          "vertices": 235
+        },
+        {
+          "node_id": "69",
+          "label": "table",
+          "confidence": 0.7795839412088654,
+          "vertices": 518
+        },
+        {
+          "node_id": "90",
+          "label": "door",
+          "confidence": 0.5578701370932455,
+          "vertices": 0
+        },
+        {
+          "node_id": "130",
+          "label": "built-in kitchen appliance",
+          "confidence": 0.7500691562937805,
+          "vertices": 392
+        },
+        {
+          "node_id": "97",
+          "label": "oven",
+          "confidence": 0.6475923531703188,
+          "vertices": 842
+        },
+        {
+          "node_id": "197",
+          "label": "refrigerator",
+          "confidence": 0.9110294423960286,
+          "vertices": 1196
+        },
+        {
+          "node_id": "30",
+          "label": "electrical outlet",
+          "confidence": 0.886674560874587,
+          "vertices": 0
+        },
+        {
+          "node_id": "80",
+          "label": "oven",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "145",
+          "label": "sofa",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "129",
+          "label": "window",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "81",
+          "label": "door",
+          "confidence": 0.4452554158337015,
+          "vertices": 170
+        },
+        {
+          "node_id": "55",
+          "label": "electrical outlet",
+          "confidence": 0.7619571204655816,
+          "vertices": 0
+        },
+        {
+          "node_id": "185",
+          "label": "light switch",
+          "confidence": 0.6439676308402309,
+          "vertices": 0
+        },
+        {
+          "node_id": "115",
+          "label": "door",
+          "confidence": 0.017957208354559346,
+          "vertices": 0
+        },
+        {
+          "node_id": "183",
+          "label": "light switch",
+          "confidence": 0.8026316244130157,
+          "vertices": 0
+        },
+        {
+          "node_id": "118",
+          "label": "exit sign",
+          "confidence": 0.32484076433121023,
+          "vertices": 0
+        },
+        {
+          "node_id": "114",
+          "label": "light switch",
+          "confidence": 0.39622641509433965,
+          "vertices": 0
+        },
+        {
+          "node_id": "101",
+          "label": "electrical outlet",
+          "confidence": 0.0,
+          "vertices": 0
+        },
+        {
+          "node_id": "73",
+          "label": "electrical outlets",
+          "confidence": 0.6641221374045801,
+          "vertices": 0
+        },
+        {
+          "node_id": "199",
+          "label": "unlabeled object",
+          "confidence": 0.5148847220120469,
+          "vertices": 0
+        },
+        {
+          "node_id": "200",
+          "label": "unlabeled object",
+          "confidence": 0.22335585340184874,
+          "vertices": 0
+        }
+      ],
+      "graph_sha256": "41fe91a8e2a1949046975a237abd138a04b523c6785928870e063878c7930626",
+      "prediction_cloud": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/instance_cloud_bundle_measured.ply",
+      "prediction_cloud_sha256": "96cb80fda39065be7c033531e7c59146335c7ab1fa017234d660ead4992caf35",
+      "GT_hashes": {
+        "mesh_sha256": "2941664625d52110aefbfb2b5fd3c869c3f51b999a036a27ba3e0033e3bf21f5",
+        "segments_sha256": "00546eb1505379add58fb3792d03f8b8dddef1bd60d357b243e040c4db3404e2",
+        "aggregation_sha256": "155e188c1bababbe5522931b1cf7c6c971cb4464e75ab389de752afeffe6b23b",
+        "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+      },
+      "protocol": "class_agnostic_point_masks_full_official_reconstruction",
+      "GT_grouping": false,
+      "GT_in_construction": false,
+      "transfer": {
+        "method": "nearest canonical instance point within fixed 5cm",
+        "radius_m": 0.05,
+        "within_radius_fraction": 1.0,
+        "GT_registration": false,
+        "segment_smoothing": "author ESAM geometric regions, >0.5 majority; no instance GT"
+      },
+      "scope": "Validation pilot, not full 312-scan benchmark; source sampling/point transfer differ by native output representation.",
+      "profile": "evidence_preserving_local_identity",
+      "baselines": {
+        "v19": {
+          "all_ap": 0.41611150127189805,
+          "all_ap_50%": 0.719283535552333,
+          "all_ap_25%": 0.7289794526996728,
+          "classes": {
+            "object": {
+              "ap": 0.41611150127189805,
+              "ap50%": 0.719283535552333,
+              "ap25%": 0.7289794526996728
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3088585354411982,
+          "all_ap_50%": 0.7025028403787802,
+          "all_ap_25%": 0.9016587689442875,
+          "classes": {
+            "object": {
+              "ap": 0.3088585354411982,
+              "ap50%": 0.7025028403787802,
+              "ap25%": 0.9016587689442875
+            }
+          }
+        }
+      },
+      "baseline_receipts": {
+        "v19": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/evaluation_results.json",
+          "sha256": "423330eac7147d535eec9ed8f400af8b74ac1712b0437d640b1d5f72664311bf"
+        },
+        "ESAM": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/evaluation_results.json",
+          "sha256": "423330eac7147d535eec9ed8f400af8b74ac1712b0437d640b1d5f72664311bf"
+        }
+      },
+      "delta_percentage_points": {
+        "v19": {
+          "all_ap_25%": 0.0,
+          "all_ap_50%": 0.0,
+          "all_ap": 0.0
+        },
+        "ESAM": {
+          "all_ap_25%": -17.267931624461475,
+          "all_ap_50%": 1.678069517355285,
+          "all_ap": 10.725296583069987
+        }
+      },
+      "necessary_per_scan_ESAM_improvement": false
+    },
+    "primary_mean_AP_thresholds": ".50 through .90",
+    "score_input_audit": {
+      "schema_version": 2,
+      "complete": true,
+      "audit": "completed_native_anchor_evaluator_score_inputs",
+      "target": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00",
+      "evaluator_wrapper_expected_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+      "score_inputs_sha256": "fc0ee2eeae5f69b0b75f39a57647e4cbbfbc5bb55a1a6492e1dbae4a4e3474b8",
+      "validated_tracks_sha256": "90be320371328883554b035fd31a64546a10be00ccb66dbdf5c0171088df1f48",
+      "files": {
+        "evaluator_wrapper": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/scan200_work/evaluate_scan200.py",
+          "sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c"
+        },
+        "completion": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/research_completion.json",
+          "sha256": "fc279bbc9ea0c14d8a45382ebcf79348dfb2711478af1f676a8ddbb580398676"
+        },
+        "graph": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/topology_map.json",
+          "sha256": "41fe91a8e2a1949046975a237abd138a04b523c6785928870e063878c7930626"
+        },
+        "validated_tracks": {
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/validated_object_tracks.json",
+          "sha256": "90be320371328883554b035fd31a64546a10be00ccb66dbdf5c0171088df1f48"
+        },
+        "signed_score_reference_inputs": [],
+        "updated_frame_confidence_inputs": [
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000000_updated_instance.json",
+            "sha256": "b61f391fc01132c25d459a71204bf59682349b92d98cd823d11f2a16f7cf82e8"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000040_updated_instance.json",
+            "sha256": "ee34867d17cbacced11c547b93f5bc561761dc2e26fc384e8db2948aac341760"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000080_updated_instance.json",
+            "sha256": "cc2f43ad800ccb548ff888865a12786d62d9e501b24f997452f17740463c7d39"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000120_updated_instance.json",
+            "sha256": "e2149e86f4f47568f3dc3ebaca3a90c987f331834d68a90d79788a056512e9c1"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000160_updated_instance.json",
+            "sha256": "d3d7f36bf0cc0bb4409a2e6d7b5ee279d4191418e535ecc3d14c649786a66665"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000200_updated_instance.json",
+            "sha256": "908b54725f484fbe34e450ace49a2e5f21ae0d4d77b4330666382f379fea35d8"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000240_updated_instance.json",
+            "sha256": "3ebec16e7ae1bddeae9c58482c60ae19959b2098f39754090565b04df7cf7b08"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000280_updated_instance.json",
+            "sha256": "de23b56fcdfe27551c851ebd43522e8c9b2aa31f931bd178a596b3f4089b10c9"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000320_updated_instance.json",
+            "sha256": "c30409efb9a524c9ccd58cbcb0693e6289ab8819500a28859e52e8f604e66dfe"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000360_updated_instance.json",
+            "sha256": "c44b848a71eb44d3b2b384d4512bc00b7636d084e6d5f16d8d52b7811d661efd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000400_updated_instance.json",
+            "sha256": "1333df3b5c0fc4c1c7d48782f6edf18b60cf9f0902ae0d551a00d7c91809399b"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000440_updated_instance.json",
+            "sha256": "41851879a94340c0433c173df2402a46b06c57e0d1efaa251140e39bcc65d3cb"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000480_updated_instance.json",
+            "sha256": "97f0c7dc0df0b8a6dcc27d928c2f69c7e648e864cbc3dc6888d78d56af70ee01"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000520_updated_instance.json",
+            "sha256": "0360539252a11b60485c5abe00592a09546a40ef845febe85359d1f52c9199e2"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000560_updated_instance.json",
+            "sha256": "9d29a3febda1ea0829f3a87f635f81e73a5577823585ae7c05234ab1f69dea13"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000600_updated_instance.json",
+            "sha256": "55d79ddc6f65145352f462887aeaa0fae31eeee12803d155b26502925492ccaa"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000640_updated_instance.json",
+            "sha256": "3af46a6dd3c4435335b830ebda7d153d9d6fa32a223a6619701fef826731bfc2"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000680_updated_instance.json",
+            "sha256": "794c4d703983e52046b524e868ac9dca97b18e2ee4ddfe2541a9a3bd42af30db"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000720_updated_instance.json",
+            "sha256": "19a014942994f863acd5372ec18437968787bbee06a43fb32c5b96d93ff5706a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000760_updated_instance.json",
+            "sha256": "13a5313e7ece45a20b36cf9223f8076f5e7681e98d52c8902368981094ea7e2b"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000800_updated_instance.json",
+            "sha256": "135d64515641aef77124e16088978a90dfcedef13341cc5ce7fc6a4473e0b2e5"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000840_updated_instance.json",
+            "sha256": "bf038ca9188eeeefa91c4218fee539581e07de35eeff089213802f506b9df80d"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000880_updated_instance.json",
+            "sha256": "f72ecd72de316479fc4f25444ffac78a91702d7908e55ddc9dc3113a9574b0b0"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000920_updated_instance.json",
+            "sha256": "bb71476c4f0fe53653558af766b6ad3977f3e8331277903ca38a16c4cbe8879f"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/000960_updated_instance.json",
+            "sha256": "d08fa11e348818f3fd5193bc3789f20b8bbcf302b44a9bd04152e87109b9801e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001000_updated_instance.json",
+            "sha256": "533d4abb469edf49b7b8b9da0a1e081d126c3eee8dd361f5be48e04fe6c39893"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001040_updated_instance.json",
+            "sha256": "53ccc874b486c764c7dfe0b6fc27a24ad4bb106da9889a9c6834ecef696de99c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001080_updated_instance.json",
+            "sha256": "c793189d4940d46dfba092565751881b8ae44ad711039ee9496e5483752f15fd"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001120_updated_instance.json",
+            "sha256": "7d94410d3c3bfea7b4b752b9e9c7d11fc775c058cea2b37b78ae63fdc1bbe422"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001160_updated_instance.json",
+            "sha256": "0fab139647ae2a87f9c6a339ed63883977a1cbe5efe8727905a9bd460f69b852"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001200_updated_instance.json",
+            "sha256": "48998853860babb69fb061f59d99b6128a5a2fc2f72c211b6b7683f2c9392224"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001240_updated_instance.json",
+            "sha256": "318613006ab7e8eabc34c1108ebc28a0b7c492ced87e64761b701898c0f43993"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001280_updated_instance.json",
+            "sha256": "06590865b0eeb5141c35609599123180a770b8c3253c116bb7cd45ffdb111a93"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001320_updated_instance.json",
+            "sha256": "d982f37f3a286d94dfac3be5cac99bfbc918f63bc4523d8fe0e3061623cf39d4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001360_updated_instance.json",
+            "sha256": "4e29b4ac5c1c81af03e128afee900c392e2adada1d6a3c8ecbe4d303ce75eaaf"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001400_updated_instance.json",
+            "sha256": "87c89159295df19e005b08eb8fa07d97be98c237e8585c2be5d713233c2f5884"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001440_updated_instance.json",
+            "sha256": "5bf2a97780a14e67418b8e90ff0a2cdbf115f6d4d2d8c3bda3ad4d5469c64deb"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001480_updated_instance.json",
+            "sha256": "bb69b6bc72a76372e2df47b52b484541e139731918d26d5c5ecd0ed19de5d936"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001520_updated_instance.json",
+            "sha256": "edbe3a212b3d54ea58a70349d55461edaf804515c44117013abcd739f321e184"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001560_updated_instance.json",
+            "sha256": "6ae302c37d6551efc20a006b31dbb77fdeb5ac482cf76eca475506e760aa8abe"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001600_updated_instance.json",
+            "sha256": "f2084addab784368840507326426d1f215597db712082d8086e73b1f845f0c5e"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001640_updated_instance.json",
+            "sha256": "49b156112ce442873ef24448cae700fb0b2e292c1675b91551323e43baf93e53"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001680_updated_instance.json",
+            "sha256": "ebaece63777544094fa55451abbb4f26e37156197d8241bc3b3ac400eaa62133"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001720_updated_instance.json",
+            "sha256": "19960f2cbed2e55ca0451fa9d3ff72b8657ec9d790ef9b3e75c9b9a30be48364"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001760_updated_instance.json",
+            "sha256": "1bcb37b12cef52ae06fe882f525162739db6d14cc83e9dfea13cc04eea44a0e2"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001800_updated_instance.json",
+            "sha256": "b1890bbf83aa792ec283a001a4d0f82633828b5ff67fa481402085e26cc5adf4"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001840_updated_instance.json",
+            "sha256": "45693ed4192bfb047dca96e70abca159e58834eec4b181b74b4e22cf7b4480e9"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001880_updated_instance.json",
+            "sha256": "cb4c51b26ebd258ac621a22a3bbbcd97b2ee082a66672f129977a197120f9c23"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001920_updated_instance.json",
+            "sha256": "11eb487e3bb3dd28bbd21a09ee8def03e3e72c54732eeae7ef1ef1dce36a4673"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/001960_updated_instance.json",
+            "sha256": "5efd4153b69a0a164089c9f37d1587571da6b810562eaaf37a6cfe0fac98b4fb"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002000_updated_instance.json",
+            "sha256": "9fc67ddc5fe76afba976ab5df0ad6e5dcb7526e5cad82796483ffd45aaf3fd0a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002040_updated_instance.json",
+            "sha256": "76a30507a8e92a9a75a30c75bf21dcb878a047359ca9a4355bd6b5740af5233c"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002080_updated_instance.json",
+            "sha256": "01534eb91dbaf8b53a73ccaf6f85abf6db0ca89acf16620d154302b3809744b3"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002120_updated_instance.json",
+            "sha256": "fc59a30807681c9632fb1ef72647c7160a95bad125c441caf88cb5b56020e7c5"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002160_updated_instance.json",
+            "sha256": "dadd4ea1f0c68b2b21f934bfe059f9577a2be288a1aae94c3e4b563804dd2d56"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002200_updated_instance.json",
+            "sha256": "8f8db67319c117ce4837544d9ac2ce0999e1db11a4819b4c3e00c4e401a56546"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002240_updated_instance.json",
+            "sha256": "27fd68242c19a594970d9cd9c9cdb4274458dc8c2fa916972becec1a1c87332a"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002280_updated_instance.json",
+            "sha256": "39b825ee77792f7969c0eb815edb6e5ad26f71cc1d344a1206d8413faab8c243"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002320_updated_instance.json",
+            "sha256": "14a8be59f64b86655d2bb6ac90f748315c256e33c84cc30e07a160b4fbd10749"
+          },
+          {
+            "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/refined_instance/002360_updated_instance.json",
+            "sha256": "3dd971a6cee5b747928462fcdc4c4ee56f716b169b6f60c7cd227946dde4ba17"
+          }
+        ]
+      },
+      "score_contract": {
+        "graph_nodes": 59,
+        "validated_tracks": 59,
+        "extra_validated_tracks": 0,
+        "updated_frame_rows": 757,
+        "complete_graph_node_track_coverage": true,
+        "graph_nodes_with_explicit_confidence": 59,
+        "graph_nodes_with_signed_native_reference": 0,
+        "explicit_graph_track_confidences_equal": true,
+        "graph_track_confidences_equal": true,
+        "node_score_origins": {
+          "1": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8547174215671656
+          },
+          "22": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.828631465891858
+          },
+          "83": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8232023242224006
+          },
+          "107": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9474933911959037
+          },
+          "117": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8052064779388022
+          },
+          "3": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8609778791491326
+          },
+          "13": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7354890607895387
+          },
+          "108": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8731346419200668
+          },
+          "4": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8669168723553434
+          },
+          "5": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8359059908258961
+          },
+          "8": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8636953059607896
+          },
+          "2": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.866093004339493
+          },
+          "7": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8332586880357665
+          },
+          "9": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.772816194400039
+          },
+          "25": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6637292175877154
+          },
+          "40": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7414468526365741
+          },
+          "82": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8621972074834452
+          },
+          "18": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5064796418673962
+          },
+          "89": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7846031633095456
+          },
+          "74": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5645127279826732
+          },
+          "86": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7969284282382105
+          },
+          "84": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8279734179005531
+          },
+          "38": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7148279305427718
+          },
+          "95": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7023358990247807
+          },
+          "59": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8155995765336991
+          },
+          "148": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8631746651919199
+          },
+          "198": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6532579406683655
+          },
+          "11": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.05008069260963436
+          },
+          "10": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5233921315124298
+          },
+          "58": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5761748714451327
+          },
+          "60": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6463546800628799
+          },
+          "20": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5757969197567422
+          },
+          "141": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6893270080912139
+          },
+          "36": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9019739360441088
+          },
+          "133": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6225237866413523
+          },
+          "147": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8052616426932617
+          },
+          "56": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7039831791077833
+          },
+          "26": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8727950442539407
+          },
+          "28": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.47866144667324456
+          },
+          "69": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7795839412088654
+          },
+          "90": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5578701370932455
+          },
+          "130": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7500691562937805
+          },
+          "97": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6475923531703188
+          },
+          "197": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.9110294423960286
+          },
+          "30": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.886674560874587
+          },
+          "80": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "145": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "129": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "81": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.4452554158337015
+          },
+          "55": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.7619571204655816
+          },
+          "185": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6439676308402309
+          },
+          "115": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.017957208354559346
+          },
+          "183": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.8026316244130157
+          },
+          "118": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.32484076433121023
+          },
+          "114": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.39622641509433965
+          },
+          "101": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.0
+          },
+          "73": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.6641221374045801
+          },
+          "199": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.5148847220120469
+          },
+          "200": {
+            "origin": "completed_graph_and_validated_track",
+            "effective_score": 0.22335585340184874
+          }
+        },
+        "comparison": "exact numeric equality after pinned-wrapper float conversion; no tolerance",
+        "signed_native_reference_enabled": false,
+        "native_reference_comparison": "exact canonical JSON native identity excluding only graph position/shape, plus exact full track row",
+        "effective_score_source": "validated_object_tracks.json",
+        "updated_frame_fallback_can_affect_graph_node_scores": false,
+        "scores_rewritten": false
+      },
+      "GT_read": false,
+      "evaluator_called_by_audit": false,
+      "primary_protocol_changed": false,
+      "limitations": [
+        "Additional score-input audit only; existing completion, geometry, code, manifest, official source and GT checks remain required.",
+        "Explicit graph-score equality alone does not authenticate historical track contents; missing graph scores require signed native identity equality excluding only recomputed position/shape, and an unchanged full track row.",
+        "audit_then_invoke rechecks signed files and frame inventory immediately before and after its callback; a standalone audit does not guard a later call.",
+        "No filesystem lock is held: transient changes restored between checks, or changes after an input's last individual check, may escape detection.",
+        "A passing audit is not an AP result or an algorithm improvement."
+      ],
+      "invocation_guard": {
+        "signed_inputs_rechecked_before_callback": true,
+        "signed_inputs_rechecked_after_callback": true,
+        "updated_frame_inventory_rechecked": true,
+        "result_released_only_after_checks": true
+      }
+    },
+    "full_cloud_and_graph_verified": true,
+    "statistical_significance_claimed": false
+  },
+  "evaluation_seed": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/evaluation_seed.json",
+    "sha256": "58500206ee69498f3bc8d78bddfa0b71d803740afea07d7ee40492c189510e81"
+  },
+  "evaluator_supervisor": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/evaluate_coherent_suite.py",
+    "sha256": "62ccc96e379d05dd6b6ff47cbd18b9a43093204b7032c53684dfe378a7fe5658"
+  },
+  "publication_files": {
+    "graph": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/topology_map.json",
+      "sha256": "41fe91a8e2a1949046975a237abd138a04b523c6785928870e063878c7930626"
+    },
+    "tracks": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/validated_object_tracks.json",
+      "sha256": "90be320371328883554b035fd31a64546a10be00ccb66dbdf5c0171088df1f48"
+    },
+    "geometry": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/instance_cloud_bundle_measured.ply",
+      "sha256": "96cb80fda39065be7c033531e7c59146335c7ab1fa017234d660ead4992caf35"
+    },
+    "instance_cloud_cleaned.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/instance_cloud_cleaned.ply",
+      "sha256": "96cb80fda39065be7c033531e7c59146335c7ab1fa017234d660ead4992caf35"
+    },
+    "topology_map_observed.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/topology_map_observed.json",
+      "sha256": "7903565c625024c4e9b13bf7651ff5a9ce3da00455d8635a0223c6c4c89332f3"
+    },
+    "bundle_final_publication_audit.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/bundle_final_publication_audit.json",
+      "sha256": "5e654f77b3bb44b6dc19ca82e9339077a730765f27c38c31cc6d23bfc721c562"
+    },
+    "bundle_publication_proof.json": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/bundle_publication_proof.json",
+      "sha256": "72f224980af872af179025ad2e783a1f41f0fa01b57bc5ebc67c251f0292b294"
+    },
+    "instance_cloud_bundle_measured.ply": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/instance_cloud_bundle_measured.ply",
+      "sha256": "96cb80fda39065be7c033531e7c59146335c7ab1fa017234d660ead4992caf35"
+    },
+    "completion": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/research_completion.json",
+      "sha256": "fc279bbc9ea0c14d8a45382ebcf79348dfb2711478af1f676a8ddbb580398676"
+    },
+    "context_spec": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/continuation/contexts/scannet__scene0011_00.json",
+      "sha256": "40a4506fc08f649c95effc432d9a0c4665fb916dbe632de918ab5f2cc40fd9b0"
+    },
+    "context_binding": {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/continuation/contexts/scannet__scene0011_00_binding.json",
+      "sha256": "cd9bb11ba445c8344db3e84754feee26fd91378c6b32aa3e6b249dfaad1e2e17"
+    },
+    "actual_construction_metadata": {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/gpt_comparison.json",
+      "sha256": "93049ddf4d8bd2e9e73350640b197bd2c650f94d327dd295c23ae05a7d13355c"
+    }
+  },
+  "full_geometry_replay": true,
+  "GT_in_construction": false,
+  "baseline_inference_repeated": false,
+  "API_calls": 0,
+  "training": false,
+  "formal_default": "v19",
+  "candidate_promoted": false,
+  "valid_metrics_available": true,
+  "evaluated_at_utc": "2026-10-14T01:17:13.177322+00:00"
+}

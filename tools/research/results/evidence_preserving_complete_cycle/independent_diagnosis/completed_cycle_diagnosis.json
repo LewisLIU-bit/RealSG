@@ -1,0 +1,7490 @@
+{
+  "complete": true,
+  "rows": [
+    {
+      "dataset": "scannet",
+      "scene": "scene0011_00",
+      "actual_metrics": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "predicted_nodes": 59,
+      "baseline_nodes": 63,
+      "native_outputs": 57,
+      "fresh_outputs": 2,
+      "source_original_admission": {
+        "abstain:insufficient_independent_final_views": 26,
+        "abstain:below_fresh_point_threshold": 34,
+        "abstain:common_original_raw_whole": 1,
+        "abstain:insufficient_same_native_views": 6
+      },
+      "independent_admission": {
+        "abstain:repeated_positive_duplicate_or_original_whole": 2,
+        "fresh_independent_identity:": 2
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 3,
+        "insufficient_repeated_measured_core": 5
+      },
+      "independent_accepted_pair_count": 1648,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          27,
+          28,
+          41,
+          44,
+          46,
+          47,
+          48,
+          49,
+          50,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62
+        ],
+        "added_actual_camera_samples": 20081,
+        "added_owned_native_samples": 3702,
+        "added_unowned_samples": 16379,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 43,
+        "exact_final_positive_measurement_policy": 16
+      },
+      "modified_native_geometry": 57,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            0.9655243629838793,
+            0.9761544591837379,
+            1.0188215540377465
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "60",
+          "extent_ratio": [
+            1.0287772079476598,
+            1.0906411502945668,
+            0.4512241290590276
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            1.2242671647917438,
+            0.7539915450654184,
+            0.8497617236405782
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "148",
+          "extent_ratio": [
+            0.9700078725395839,
+            0.8473160978804826,
+            1.001597866507706
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "80",
+          "extent_ratio": [
+            0.2980372741319087,
+            0.07242498173995408,
+            0.38256612938625506
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "73",
+          "extent_ratio": [
+            0.9999999999276988,
+            1.0000000011127548,
+            1.0000000014107633
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "133",
+          "extent_ratio": [
+            1.1022778094975565,
+            0.9419581913885883,
+            0.957649348918053
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "197",
+          "extent_ratio": [
+            0.7997297460103753,
+            0.875207409135409,
+            1.3918573032827808
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "117",
+          "extent_ratio": [
+            0.6461854606429899,
+            0.9175421472323815,
+            1.0011809608630504
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "9",
+          "extent_ratio": [
+            1.1243974468726339,
+            1.3291912228161349,
+            0.7060986593133852
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "145",
+          "extent_ratio": [
+            0.13536904552711804,
+            0.3406014080859263,
+            0.14387807915571485
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            1.1563393702678244,
+            1.3720845869791378,
+            0.8966244066363203
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "4",
+          "extent_ratio": [
+            1.0559562574482046,
+            0.9632978337843061,
+            0.9586788132281905
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "74",
+          "extent_ratio": [
+            0.991666577859188,
+            1.050967583886465,
+            0.9539588063321535
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "118",
+          "extent_ratio": [
+            0.9999916298135141,
+            1.0119578847926272,
+            1.0000900530824335
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "69",
+          "extent_ratio": [
+            1.223258428565359,
+            1.1749469955944634,
+            1.306734263237342
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "30",
+          "extent_ratio": [
+            1.0403413667661454,
+            1.0624154310506213,
+            1.003130618455957
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "20",
+          "extent_ratio": [
+            0.9079071329408742,
+            0.3454928232534574,
+            0.35190873056613137
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "185",
+          "extent_ratio": [
+            1.0365073302954915,
+            1.0220561582240755,
+            0.996490974708489
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "89",
+          "extent_ratio": [
+            1.1941197039850333,
+            0.7521786267320382,
+            0.5344900702976805
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "95",
+          "extent_ratio": [
+            0.9988432203780446,
+            0.8492521227842175,
+            0.5302737577799146
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            0.8828111911461644,
+            1.0555273406278978,
+            0.9601859125217913
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "13",
+          "extent_ratio": [
+            0.795675009827285,
+            1.0648143145637337,
+            0.802258189790867
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "22",
+          "extent_ratio": [
+            1.0218840892944552,
+            0.9358892638973096,
+            0.4273442542371648
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "56",
+          "extent_ratio": [
+            0.903594230290181,
+            1.1086664442624468,
+            0.9341607475818555
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "10",
+          "extent_ratio": [
+            1.0388680224916966,
+            0.9021320248130192,
+            0.3453881379952783
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "26",
+          "extent_ratio": [
+            1.151884583834153,
+            0.9844067124768291,
+            1.0275192900133847
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "82",
+          "extent_ratio": [
+            0.9892937611139586,
+            1.0382655334140785,
+            1.104695793193601
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "130",
+          "extent_ratio": [
+            0.7460257193203965,
+            0.8021723915051174,
+            0.7926032023464594
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "147",
+          "extent_ratio": [
+            1.0466716104815235,
+            1.0035319708297024,
+            0.907510218331479
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "59",
+          "extent_ratio": [
+            0.9507330511956114,
+            1.1283517875139537,
+            0.9184089727614648
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "114",
+          "extent_ratio": [
+            1.0062352482314596,
+            0.9999794196837666,
+            0.932589469647096
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "101",
+          "extent_ratio": [
+            1.0000000000901452,
+            1.0000000006492875,
+            0.9999999998916705
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            0.7688987110115122,
+            0.9510537276732733,
+            1.0281065568294414
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "38",
+          "extent_ratio": [
+            1.0124627822388381,
+            1.0807683812608657,
+            1.0096628574520825
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "90",
+          "extent_ratio": [
+            1.0000000000917604,
+            0.9999999998299506,
+            1.0000000001292981
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "81",
+          "extent_ratio": [
+            0.7116490945047794,
+            0.575733128842222,
+            0.8513089252394733
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "83",
+          "extent_ratio": [
+            1.0101300661771475,
+            0.912826600208289,
+            0.6571807545067961
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            0.9629754331867324,
+            0.9526621455514944,
+            1.1467187487019772
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "141",
+          "extent_ratio": [
+            0.8910339343161244,
+            0.7228605677834599,
+            0.7753911696204654
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "198",
+          "extent_ratio": [
+            0.8538786915250483,
+            0.24277194802366045,
+            0.4385748414698242
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "97",
+          "extent_ratio": [
+            0.8706430326738966,
+            0.9399019000158061,
+            0.9565132646941613
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "115",
+          "extent_ratio": [
+            0.5273684530380368,
+            0.987082483674996,
+            1.0025313770450524
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "129",
+          "extent_ratio": [
+            0.7124674992438282,
+            0.5200792666570845,
+            0.20269057676462093
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "183",
+          "extent_ratio": [
+            1.000503476816371,
+            1.0013598895786853,
+            1.0003117976929903
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "7",
+          "extent_ratio": [
+            1.0268562690799172,
+            0.6702394317178128,
+            0.9962494831133097
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "108",
+          "extent_ratio": [
+            1.025452286099408,
+            0.9226403923663017,
+            1.1654195723731413
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "18",
+          "extent_ratio": [
+            1.3133670403965776,
+            1.1640125662948249,
+            1.0001657731181894
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "107",
+          "extent_ratio": [
+            1.0096709685877705,
+            0.9388135718142764,
+            0.8163425011917758
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "28",
+          "extent_ratio": [
+            0.7660069139861069,
+            0.47951732371389383,
+            0.7016355288102455
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "55",
+          "extent_ratio": [
+            0.9999999998859719,
+            0.9999999996260429,
+            0.9999999997507133
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "11",
+          "extent_ratio": [
+            0.32221255788111486,
+            0.19217845359365573,
+            0.19151789298099384
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "25",
+          "extent_ratio": [
+            0.9389287667106039,
+            0.5618164347786095,
+            0.2044815661956226
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "86",
+          "extent_ratio": [
+            1.0342653778842765,
+            1.1023611572832805,
+            1.039479940280492
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "84",
+          "extent_ratio": [
+            0.9602368971644073,
+            0.8354456991288726,
+            0.9832244014982543
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "36",
+          "extent_ratio": [
+            1.342113622700119,
+            1.3898109646208678,
+            0.2525425660433268
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            1.0048756476688914,
+            0.8548695395333695,
+            0.9052795248740827
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0015_00",
+      "actual_metrics": {
+        "all_ap": 0.405332076640017,
+        "all_ap_50%": 0.6045625382540418,
+        "all_ap_25%": 0.9283705533259785,
+        "classes": {
+          "object": {
+            "ap": 0.405332076640017,
+            "ap50%": 0.6045625382540418,
+            "ap25%": 0.9283705533259785
+          }
+        }
+      },
+      "predicted_nodes": 62,
+      "baseline_nodes": 77,
+      "native_outputs": 62,
+      "fresh_outputs": 0,
+      "source_original_admission": {
+        "abstain:insufficient_independent_final_views": 21,
+        "abstain:below_fresh_point_threshold": 33,
+        "abstain:insufficient_same_native_views": 5,
+        "abstain:no_repeated_dual_source_same_identity_extension": 1,
+        "abstain:common_original_raw_whole": 2,
+        "abstain:insufficient_pixel_qualified_repeated_measured_core": 1,
+        "extend_native:same_original_native_identity": 1
+      },
+      "independent_admission": {
+        "abstain:repeated_positive_duplicate_or_original_whole": 2
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 3,
+        "insufficient_repeated_measured_core": 2
+      },
+      "independent_accepted_pair_count": 1633,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          17,
+          19,
+          21,
+          29,
+          39,
+          40,
+          45,
+          47,
+          52,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76
+        ],
+        "added_actual_camera_samples": 44324,
+        "added_owned_native_samples": 2344,
+        "added_unowned_samples": 41980,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 49,
+        "exact_final_positive_measurement_policy": 13
+      },
+      "modified_native_geometry": 62,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "150",
+          "extent_ratio": [
+            0.8830968878003768,
+            0.8761490574443417,
+            0.7205113400303211
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            1.021940227126876,
+            1.0166065296842814,
+            0.5033880255023935
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "60",
+          "extent_ratio": [
+            1.0572571128713146,
+            1.0316261778093478,
+            0.8289344833202063
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "99",
+          "extent_ratio": [
+            0.44621076555087796,
+            0.4870194478980994,
+            0.374451541106767
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "73",
+          "extent_ratio": [
+            0.624577337280895,
+            0.8386657950561976,
+            0.3592803665204916
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "75",
+          "extent_ratio": [
+            1.0810452969218318,
+            1.097399441295424,
+            1.2010915958362047
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "72",
+          "extent_ratio": [
+            1.1117760885979184,
+            1.2938520994578024,
+            1.212663171132465
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "9",
+          "extent_ratio": [
+            0.5778133305285993,
+            0.6500450841402189,
+            0.5644571403893223
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "52",
+          "extent_ratio": [
+            0.7698262794165667,
+            1.0468741814452973,
+            0.6188420642038134
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            1.095014354912847,
+            0.9895385820132787,
+            0.6459269760188131
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "21",
+          "extent_ratio": [
+            0.626719027727499,
+            0.8062836009958325,
+            0.4299902888349238
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "49",
+          "extent_ratio": [
+            1.00866596203759,
+            0.9898920900038664,
+            1.1168090550571124
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "61",
+          "extent_ratio": [
+            1.05001192469422,
+            0.964453919799708,
+            1.0096126962653698
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "45",
+          "extent_ratio": [
+            0.6195282304529942,
+            1.007147391203549,
+            0.9542423107837043
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "4",
+          "extent_ratio": [
+            1.1160253770672772,
+            0.9784447814491658,
+            1.396610960845389
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "69",
+          "extent_ratio": [
+            0.8440395533958996,
+            0.974426733221817,
+            0.9989007329934199
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "30",
+          "extent_ratio": [
+            0.9216325475947942,
+            0.7203676626088864,
+            0.6962912836705859
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "19",
+          "extent_ratio": [
+            1.018107244473112,
+            0.9548648606209976,
+            1.0359775569488185
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "15",
+          "extent_ratio": [
+            0.26049539600072846,
+            0.6676105433921738,
+            0.5773671801120063
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "85",
+          "extent_ratio": [
+            0.924868134681502,
+            0.8974109001613779,
+            0.828884300269953
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "16",
+          "extent_ratio": [
+            0.8132250594719865,
+            0.8657748787021459,
+            1.0924997423074447
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "41",
+          "extent_ratio": [
+            1.1163556843063172,
+            1.5030545646217086,
+            0.5101505643094102
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "51",
+          "extent_ratio": [
+            1.0021333791862783,
+            0.9971040672739272,
+            0.9656194101887777
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            1.056371219181911,
+            1.2708822493495333,
+            1.166154513354308
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "50",
+          "extent_ratio": [
+            0.4105132304412074,
+            0.6366502917916507,
+            0.7354336661086482
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "48",
+          "extent_ratio": [
+            0.7417518422028739,
+            0.5715240590855557,
+            0.3973891486177619
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "68",
+          "extent_ratio": [
+            1.053796048739642,
+            1.0879251436757484,
+            1.0387747324695433
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "10",
+          "extent_ratio": [
+            0.9819728682523098,
+            0.94190052300329,
+            0.3862027538193535
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "37",
+          "extent_ratio": [
+            0.8192571747098877,
+            0.5822324564035364,
+            0.3839086483838027
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "26",
+          "extent_ratio": [
+            0.378755569442377,
+            0.3630032953500468,
+            0.8284184452554306
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "64",
+          "extent_ratio": [
+            0.886223680886764,
+            1.1160818313329766,
+            1.5362105547974279
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "59",
+          "extent_ratio": [
+            0.8020176672214869,
+            0.9697507280119794,
+            1.2258319731243088
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "71",
+          "extent_ratio": [
+            0.7852819030627407,
+            0.4804819093119664,
+            0.7967014246208055
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            1.0109783082160582,
+            0.9134855425778486,
+            1.614884549878253
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "12",
+          "extent_ratio": [
+            0.9747643988890656,
+            0.7288579875800043,
+            1.4422389636144424
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            1.0273529335538307,
+            1.0272207403684628,
+            0.472584637625461
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "42",
+          "extent_ratio": [
+            0.6027659332006997,
+            0.9544845430941221,
+            1.182072159490436
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            0.48830339043940557,
+            0.4448165412194906,
+            0.3873763044343881
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "88",
+          "extent_ratio": [
+            0.6608842313793948,
+            0.4230970255584186,
+            0.6559655982449507
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "44",
+          "extent_ratio": [
+            0.5553338622465903,
+            0.8527707589791806,
+            0.7396747288887128
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "39",
+          "extent_ratio": [
+            0.6845466265873749,
+            0.7870782069114881,
+            0.6234048851842353
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "97",
+          "extent_ratio": [
+            1.172901173187728,
+            1.0988827471935674,
+            1.5515970888943262
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "140",
+          "extent_ratio": [
+            1.0775384561962944,
+            1.4521869664958824,
+            4.448187585421134
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "6",
+          "extent_ratio": [
+            0.8074736343220381,
+            0.4182558217996445,
+            0.8114973579838402
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "46",
+          "extent_ratio": [
+            1.1564254863234367,
+            0.7162158715281592,
+            0.47213802228753404
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "32",
+          "extent_ratio": [
+            0.8170561089897301,
+            1.11544953689705,
+            0.4520528295853895
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            0.9783759383665134,
+            0.8597680231633932,
+            0.22470258227647202
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "29",
+          "extent_ratio": [
+            0.5437311067196847,
+            0.5699792101714113,
+            0.43868863213300713
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "137",
+          "extent_ratio": [
+            0.8811170743675268,
+            0.7004542082646127,
+            0.7088458322544529
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "63",
+          "extent_ratio": [
+            0.8829091949965702,
+            1.1130914159716105,
+            0.30808912396882643
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "17",
+          "extent_ratio": [
+            1.0229861477265632,
+            0.9550317144893724,
+            0.9527522888735983
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "66",
+          "extent_ratio": [
+            1.040646019905416,
+            1.106135902006659,
+            0.6600101158701873
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "28",
+          "extent_ratio": [
+            0.8812390045740293,
+            0.8520777513216005,
+            0.9942526257305235
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "18",
+          "extent_ratio": [
+            0.9926125707174847,
+            0.7346999092394614,
+            0.524681469687341
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "127",
+          "extent_ratio": [
+            0.7965341291598257,
+            0.5547782355336527,
+            0.43046632083987385
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "33",
+          "extent_ratio": [
+            1.0011718430818581,
+            0.7711370830545506,
+            0.4988575622633074
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "55",
+          "extent_ratio": [
+            0.4455673550443124,
+            0.6722506342942025,
+            0.7106871895364755
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "31",
+          "extent_ratio": [
+            0.6967140508335289,
+            0.6313479509059399,
+            0.19124567189032726
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "25",
+          "extent_ratio": [
+            0.9829605767617752,
+            0.6747275925909462,
+            0.4040051115664416
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "86",
+          "extent_ratio": [
+            0.9980944824962306,
+            0.997320940461597,
+            0.9961997140727071
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "84",
+          "extent_ratio": [
+            0.9871262381274805,
+            1.0077494684752781,
+            0.6410611914853853
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            1.065165530195944,
+            0.8632676121891077,
+            0.8328774760927367
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0019_00",
+      "actual_metrics": {
+        "all_ap": 0.27729276895943555,
+        "all_ap_50%": 0.35798941798941797,
+        "all_ap_25%": 0.5195719095719096,
+        "classes": {
+          "object": {
+            "ap": 0.27729276895943555,
+            "ap50%": 0.35798941798941797,
+            "ap25%": 0.5195719095719096
+          }
+        }
+      },
+      "predicted_nodes": 48,
+      "baseline_nodes": 50,
+      "native_outputs": 34,
+      "fresh_outputs": 14,
+      "source_original_admission": {
+        "abstain:insufficient_same_native_views": 2,
+        "abstain:insufficient_independent_final_views": 11,
+        "abstain:below_fresh_point_threshold": 19
+      },
+      "independent_admission": {
+        "abstain:repeated_positive_duplicate_or_original_whole": 11,
+        "fresh_independent_identity:": 14
+      },
+      "independent_rejected_components": {},
+      "independent_accepted_pair_count": 149,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          14,
+          15,
+          17,
+          19,
+          20,
+          21,
+          22,
+          23,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          48,
+          49
+        ],
+        "added_actual_camera_samples": 9504,
+        "added_owned_native_samples": 4242,
+        "added_unowned_samples": 5262,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 18,
+        "exact_final_positive_measurement_policy": 30
+      },
+      "modified_native_geometry": 34,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            1.0476591249543898,
+            1.0621667995237027,
+            1.1782313547126828
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            1.0833372992813033,
+            1.083719184489565,
+            1.1583831960558422
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "47",
+          "extent_ratio": [
+            1.1937646971112095,
+            1.343032934358986,
+            1.6248036789635998
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            0.3970430531951715,
+            0.795831550166711,
+            0.7481659344026496
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "61",
+          "extent_ratio": [
+            0.903500053715796,
+            0.9647567838651397,
+            1.00556059595054
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "45",
+          "extent_ratio": [
+            0.9016175269806492,
+            0.8110550200081215,
+            0.9980101761021752
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "4",
+          "extent_ratio": [
+            0.8837507476247313,
+            0.8688217756660306,
+            0.5319461697762751
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "34",
+          "extent_ratio": [
+            1.8973156387812085,
+            1.6096730779521515,
+            1.8280744174254833
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "20",
+          "extent_ratio": [
+            1.1241120416011956,
+            1.3007267967261822,
+            1.5240891051592529
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "54",
+          "extent_ratio": [
+            0.43609334170226727,
+            0.30687545962594426,
+            0.3261740590491666
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "51",
+          "extent_ratio": [
+            0.9668285351311612,
+            1.1699926318359462,
+            1.0939511270270943
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "41",
+          "extent_ratio": [
+            0.9693079068294713,
+            0.8256907899785623,
+            0.7224309024448753
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            0.9838566222296106,
+            0.9101545369824312,
+            0.7546200321096781
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "50",
+          "extent_ratio": [
+            0.4471958993822864,
+            0.45726587863571655,
+            0.880961542444056
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "10",
+          "extent_ratio": [
+            1.0240889086712803,
+            1.1908542479103232,
+            1.064022187967093
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "37",
+          "extent_ratio": [
+            1.0009947763355325,
+            0.819529313015113,
+            0.5757070159893605
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "53",
+          "extent_ratio": [
+            0.925106202240094,
+            0.8136567568957501,
+            0.8081744456603984
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "59",
+          "extent_ratio": [
+            0.5746842547450174,
+            1.1564670265704564,
+            3.1979498911419526
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            1.011462807482969,
+            1.0493881989047342,
+            0.9016903783027336
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "12",
+          "extent_ratio": [
+            1.019754588531118,
+            0.7476736616601943,
+            1.2657312191294465
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "42",
+          "extent_ratio": [
+            1.002109063871289,
+            0.8990501278896901,
+            0.7033470158422451
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            0.9998299876055199,
+            1.0782391265020115,
+            1.0920502616698131
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "27",
+          "extent_ratio": [
+            1.0242924265523077,
+            1.027425068727789,
+            1.0334938028426717
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "39",
+          "extent_ratio": [
+            0.9229259262287334,
+            1.0049155330639898,
+            0.9124768574456863
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "35",
+          "extent_ratio": [
+            1.2232923916269283,
+            1.226532274605321,
+            0.8448777031780396
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "7",
+          "extent_ratio": [
+            0.9934850357937614,
+            1.1061696496914246,
+            1.0865477694079062
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "32",
+          "extent_ratio": [
+            0.9983054623089387,
+            1.0009720414220524,
+            1.0615972623389034
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            0.36412673301597837,
+            0.6813625951111193,
+            0.8806616403461391
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "18",
+          "extent_ratio": [
+            1.0345440719026768,
+            1.201700599988217,
+            1.1169423109575662
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "63",
+          "extent_ratio": [
+            0.723424407367988,
+            0.86405225811157,
+            0.9800192093703717
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "17",
+          "extent_ratio": [
+            1.1613461886674423,
+            1.2603048349727186,
+            2.398940412524084
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "28",
+          "extent_ratio": [
+            1.2252877126250732,
+            1.0424310193413013,
+            0.8985892801185701
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "11",
+          "extent_ratio": [
+            1.000083949619825,
+            1.0010333425782254,
+            0.9785933156132705
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            1.0557617293226316,
+            1.0975799268456943,
+            1.272617219840863
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0025_00",
+      "actual_metrics": {
+        "all_ap": 0.22070917323088823,
+        "all_ap_50%": 0.37181805051585265,
+        "all_ap_25%": 0.6622040925552956,
+        "classes": {
+          "object": {
+            "ap": 0.22070917323088823,
+            "ap50%": 0.37181805051585265,
+            "ap25%": 0.6622040925552956
+          }
+        }
+      },
+      "predicted_nodes": 136,
+      "baseline_nodes": 171,
+      "native_outputs": 128,
+      "fresh_outputs": 8,
+      "source_original_admission": {
+        "abstain:insufficient_independent_final_views": 17,
+        "abstain:insufficient_same_native_views": 3,
+        "abstain:no_repeated_dual_source_same_identity_extension": 2,
+        "abstain:below_fresh_point_threshold": 49
+      },
+      "independent_admission": {
+        "abstain:incomplete_stable_independent_partition": 1,
+        "abstain:repeated_positive_duplicate_or_original_whole": 11,
+        "fresh_independent_identity:": 8
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 6,
+        "insufficient_repeated_measured_core": 16
+      },
+      "independent_accepted_pair_count": 1832,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          34,
+          37,
+          44,
+          45,
+          49,
+          55,
+          61,
+          63,
+          64,
+          65,
+          66,
+          70,
+          72,
+          75,
+          78,
+          82,
+          83,
+          86,
+          87,
+          89,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          107,
+          110,
+          111,
+          113,
+          114,
+          115,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          126,
+          127,
+          128,
+          129,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170
+        ],
+        "added_actual_camera_samples": 36130,
+        "added_owned_native_samples": 11228,
+        "added_unowned_samples": 24902,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 81,
+        "exact_final_positive_measurement_policy": 55
+      },
+      "modified_native_geometry": 128,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "139",
+          "extent_ratio": [
+            1.4276333872817497,
+            1.1708912352529985,
+            1.642387100045785
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "264",
+          "extent_ratio": [
+            0.851123024116855,
+            0.6057757402184397,
+            0.7029455170517867
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "117",
+          "extent_ratio": [
+            0.5853656712892473,
+            0.6461388371199274,
+            0.48713217401624564
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "174",
+          "extent_ratio": [
+            0.8161134366248561,
+            0.8322762728550465,
+            0.3210745838593173
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "61",
+          "extent_ratio": [
+            1.0349132043216032,
+            1.1098232381230577,
+            0.863529824668967
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "34",
+          "extent_ratio": [
+            1.100609811900065,
+            1.0113006230514394,
+            1.239531441976953
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "113",
+          "extent_ratio": [
+            0.8738679630417925,
+            0.8895096170197194,
+            0.8222777422732556
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "51",
+          "extent_ratio": [
+            1.0104082073014744,
+            0.8640767050295238,
+            0.9456699149668729
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "171",
+          "extent_ratio": [
+            0.42305963113399253,
+            0.10498701492067226,
+            0.5371678244147846
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "48",
+          "extent_ratio": [
+            0.8378258002912178,
+            0.9493760073465997,
+            1.0301393133081937
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "93",
+          "extent_ratio": [
+            1.0000000000222378,
+            1.0000000002440885,
+            1.00000000144673
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "56",
+          "extent_ratio": [
+            0.37181823862495017,
+            0.485977728048754,
+            0.46207994336602604
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "37",
+          "extent_ratio": [
+            0.8115377137734686,
+            0.9224630364655494,
+            0.7414688785638078
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "82",
+          "extent_ratio": [
+            1.0517543148013266,
+            1.0525839382519233,
+            0.874599894846668
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "295",
+          "extent_ratio": [
+            0.9902526012399177,
+            0.8031630703194532,
+            1.0321402985570665
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            0.9143419176404154,
+            0.9717832889748487,
+            0.7421385187085667
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "12",
+          "extent_ratio": [
+            1.018439086175131,
+            1.0029252638470796,
+            0.9997664754694335
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "329",
+          "extent_ratio": [
+            0.21368223795582322,
+            0.5926870722449056,
+            0.36154052683360466
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "83",
+          "extent_ratio": [
+            0.9982302009985503,
+            0.971861750926123,
+            0.7997360994735527
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "88",
+          "extent_ratio": [
+            0.9999999999921982,
+            0.9999999998895391,
+            1.0000000014922943
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "231",
+          "extent_ratio": [
+            1.6331353625632652,
+            1.1410109370855712,
+            1.1045982055419616
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "23",
+          "extent_ratio": [
+            0.9646336522255489,
+            0.9493944430341896,
+            0.7044748542067468
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "333",
+          "extent_ratio": [
+            1.3350115991394387,
+            1.2802588109883,
+            1.1774503769839082
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "294",
+          "extent_ratio": [
+            0.9857197905612902,
+            0.8939553488715205,
+            0.28455921515463345
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "43",
+          "extent_ratio": [
+            1.4795119313741951,
+            1.265759878733886,
+            0.84187935235377
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            0.9322239730536285,
+            0.9765348467302686,
+            0.6678723348719205
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "277",
+          "extent_ratio": [
+            0.883355938327461,
+            0.8370442853224821,
+            0.3845477338169041
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "219",
+          "extent_ratio": [
+            0.9355321317925598,
+            0.953173814049159,
+            0.9315164102150187
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "216",
+          "extent_ratio": [
+            0.5738985501354275,
+            0.33724020579346564,
+            0.9554743245916899
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "91",
+          "extent_ratio": [
+            1.001900197917604,
+            1.0120782316381993,
+            0.9937602926264761
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "73",
+          "extent_ratio": [
+            0.9950029975678163,
+            0.9225927257359813,
+            0.671616221139766
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "124",
+          "extent_ratio": [
+            0.9549034056026444,
+            0.9365338697022394,
+            1.0592731736987968
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "178",
+          "extent_ratio": [
+            0.8229574529715143,
+            0.32109260415587854,
+            1.0472802515446118
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "72",
+          "extent_ratio": [
+            1.050861709298997,
+            1.0752635364907122,
+            1.0755274178124117
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "310",
+          "extent_ratio": [
+            1.4024175446081364,
+            1.2704980365930083,
+            1.7739981271819887
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "186",
+          "extent_ratio": [
+            1.2272529118216389,
+            1.2267322614514484,
+            1.285647112983379
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "122",
+          "extent_ratio": [
+            1.0659668076324602,
+            1.1763039094415204,
+            1.1184026555136444
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "143",
+          "extent_ratio": [
+            0.5861945532887453,
+            1.146178209465815,
+            0.7020213855483262
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "14",
+          "extent_ratio": [
+            0.10768543147730142,
+            0.9219574139643437,
+            0.7354883673889582
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "100",
+          "extent_ratio": [
+            0.6976908441313618,
+            0.6243083779555461,
+            0.8063812581045424
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "47",
+          "extent_ratio": [
+            1.0762317756137254,
+            0.9297358082318745,
+            1.0110128673471355
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "166",
+          "extent_ratio": [
+            1.3356348095798394,
+            1.7822272203578384,
+            1.3033610140187062
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "78",
+          "extent_ratio": [
+            0.9987918347280956,
+            0.9990954337434111,
+            0.9985502170930501
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "118",
+          "extent_ratio": [
+            1.053152908938554,
+            0.8207107456971781,
+            1.139542093759128
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "19",
+          "extent_ratio": [
+            0.7926779501689356,
+            0.5708924968521066,
+            0.9187904158955605
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "304",
+          "extent_ratio": [
+            1.4356347033770942,
+            1.0794156910173314,
+            0.7017063257224758
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "244",
+          "extent_ratio": [
+            0.6795980852418998,
+            0.6619192640881855,
+            0.9136921234563053
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "179",
+          "extent_ratio": [
+            0.2524326105474356,
+            0.41699605452781213,
+            0.06019964899837921
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "53",
+          "extent_ratio": [
+            0.9835506852139388,
+            1.1100794228405564,
+            0.9392855863917543
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "116",
+          "extent_ratio": [
+            0.6717910585116107,
+            0.8294363382853194,
+            1.3625242730887088
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "225",
+          "extent_ratio": [
+            0.768061926354593,
+            0.8132957782740257,
+            0.6445301223993659
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "111",
+          "extent_ratio": [
+            0.8697433941774172,
+            0.8951148013243079,
+            0.8610762300408642
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "27",
+          "extent_ratio": [
+            1.0219915587543746,
+            0.84968537522407,
+            0.3295765852231218
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            0.43486783155885106,
+            0.8492158209995714,
+            0.5777719737596133
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "17",
+          "extent_ratio": [
+            1.0502195835902928,
+            0.7630315667552046,
+            0.8669789902948006
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "190",
+          "extent_ratio": [
+            0.880193040471131,
+            1.1112203369502152,
+            0.8061768749815571
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "354",
+          "extent_ratio": [
+            1.1237091918567266,
+            0.9361574777625657,
+            1.3190660064685655
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "335",
+          "extent_ratio": [
+            0.6673994197540998,
+            1.3134948505552928,
+            0.8271798798179498
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "324",
+          "extent_ratio": [
+            1.4743264317836449,
+            1.0187509369656822,
+            1.0182760286139165
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "224",
+          "extent_ratio": [
+            1.053333209367627,
+            0.9842589866908398,
+            1.265553084014133
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "161",
+          "extent_ratio": [
+            0.9887559013645617,
+            0.8935370815766578,
+            1.0374206556909136
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "217",
+          "extent_ratio": [
+            0.7838805595376181,
+            0.6757941814200213,
+            0.7860622696859844
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "79",
+          "extent_ratio": [
+            0.579436253224665,
+            1.0460209948500885,
+            0.6547532254507442
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "196",
+          "extent_ratio": [
+            1.2372923529978992,
+            0.9529440186642592,
+            0.910504533747856
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "330",
+          "extent_ratio": [
+            0.5214353651401716,
+            0.6223587779773331,
+            0.6440430433335923
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            0.600478956655299,
+            0.9927461942271341,
+            0.5976828937239215
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "45",
+          "extent_ratio": [
+            0.9019691877144989,
+            0.7009665709718572,
+            1.0996286593121807
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "257",
+          "extent_ratio": [
+            1.0679542111603417,
+            0.911206191304989,
+            1.4086811008337805
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "226",
+          "extent_ratio": [
+            1.0491573588180065,
+            0.6994030622499,
+            0.7583664706551722
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "243",
+          "extent_ratio": [
+            1.3637887308430583,
+            0.8308532070080273,
+            1.1914470964471542
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "218",
+          "extent_ratio": [
+            0.986784277963717,
+            1.0725759843200797,
+            1.0297193805100808
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "275",
+          "extent_ratio": [
+            0.7294580037110115,
+            1.2391099309866078,
+            1.0216555024061176
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "13",
+          "extent_ratio": [
+            0.951766606940695,
+            1.0077937608871546,
+            1.3106436754062665
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "191",
+          "extent_ratio": [
+            1.2608555422252201,
+            0.34007200445383345,
+            0.6696423064459144
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "288",
+          "extent_ratio": [
+            0.8877913704221937,
+            0.7616593983226204,
+            0.6185009089061647
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "260",
+          "extent_ratio": [
+            0.9382187568310097,
+            0.9049376245674412,
+            0.8030767902034136
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "24",
+          "extent_ratio": [
+            1.1408223609536499,
+            1.4056649782347839,
+            1.6914162567389104
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "164",
+          "extent_ratio": [
+            0.6513249267205061,
+            1.0081986566186552,
+            0.9385049873800256
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "220",
+          "extent_ratio": [
+            0.8211426907160372,
+            0.9766615282855317,
+            1.008681596016335
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "64",
+          "extent_ratio": [
+            0.9609043117291217,
+            1.0021736268737398,
+            1.0627567320843063
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "101",
+          "extent_ratio": [
+            0.5020647900183811,
+            0.7005791736341194,
+            0.6813067560900086
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "121",
+          "extent_ratio": [
+            0.8925056113507346,
+            1.0387395977487441,
+            0.6113656928685571
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "286",
+          "extent_ratio": [
+            1.0310608822172467,
+            1.8362353275085563,
+            1.1255951193490485
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "42",
+          "extent_ratio": [
+            0.824061479882728,
+            0.9724788391823893,
+            0.8870508047644066
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            0.9382540613546383,
+            0.9924231186509904,
+            0.40002918851054825
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "70",
+          "extent_ratio": [
+            0.9150440578761005,
+            0.9773486307788375,
+            0.9799835757149558
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "67",
+          "extent_ratio": [
+            1.0000000001028846,
+            0.9999999998911763,
+            1.0000000006512348
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "7",
+          "extent_ratio": [
+            0.4139682923103097,
+            0.4937170668315066,
+            0.7669988808904028
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "323",
+          "extent_ratio": [
+            0.5427646935960929,
+            0.47734408518811244,
+            0.7354090637363849
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "194",
+          "extent_ratio": [
+            1.0234422572990443,
+            0.672072721607944,
+            0.5017486521739558
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "18",
+          "extent_ratio": [
+            0.9612162465911129,
+            1.1071800249651127,
+            1.0361933900666547
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "29",
+          "extent_ratio": [
+            0.8622981114975266,
+            1.177179219681082,
+            0.9671484235522947
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "119",
+          "extent_ratio": [
+            0.5732421775816212,
+            0.7415820326605146,
+            0.6872691953365619
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "63",
+          "extent_ratio": [
+            0.9083289818183353,
+            0.7527917040455533,
+            0.9907144727043464
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "127",
+          "extent_ratio": [
+            0.9148837256360849,
+            0.6568925490257536,
+            0.6790830395687258
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "33",
+          "extent_ratio": [
+            0.9545357179707732,
+            1.375822316360535,
+            0.870355141154687
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "298",
+          "extent_ratio": [
+            1.0172301659013867,
+            0.9261347775039594,
+            3.4918189394700834
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            0.9008876264950609,
+            0.9374836250593391,
+            0.9107721492490746
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "92",
+          "extent_ratio": [
+            0.9999999999537813,
+            1.0000000002728067,
+            1.0000000007639704
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            0.9972860155430848,
+            1.1227020431921675,
+            0.982188328894688
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "223",
+          "extent_ratio": [
+            0.6218492368072198,
+            0.24776795286717043,
+            0.4185556546019119
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "99",
+          "extent_ratio": [
+            1.0553182948580193,
+            1.4543311397520868,
+            0.7209541296179052
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "120",
+          "extent_ratio": [
+            0.9072899992162106,
+            0.8162925210621461,
+            1.2302004821136643
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "80",
+          "extent_ratio": [
+            0.9999999999098756,
+            0.9999999991793616,
+            0.9999999949032431
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "75",
+          "extent_ratio": [
+            1.0608743021280076,
+            0.9628462916435235,
+            0.88429824815688
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "173",
+          "extent_ratio": [
+            0.4290416831466907,
+            0.2637243514597252,
+            0.4069383362521106
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "254",
+          "extent_ratio": [
+            0.8227685226991543,
+            1.0665452486405902,
+            1.6749389064960583
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "112",
+          "extent_ratio": [
+            1.0790318323844321,
+            1.0480798739429147,
+            1.1609163398389881
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "30",
+          "extent_ratio": [
+            1.083438419624091,
+            1.1727308068833746,
+            1.1187284740743075
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "262",
+          "extent_ratio": [
+            1.1549263278316102,
+            1.3072937429745555,
+            1.9372520979704435
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "15",
+          "extent_ratio": [
+            1.650623864091142,
+            1.267239126954913,
+            1.024046430424919
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "16",
+          "extent_ratio": [
+            0.31827248931953633,
+            0.26052929449494117,
+            0.2644004408368112
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "110",
+          "extent_ratio": [
+            0.9907788196660415,
+            0.7917280407435355,
+            1.0482875339919475
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "50",
+          "extent_ratio": [
+            1.1017370521547913,
+            0.7855983854232877,
+            1.1902317208837334
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "172",
+          "extent_ratio": [
+            0.6171026113604867,
+            0.37663715949575777,
+            0.784219605821039
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "10",
+          "extent_ratio": [
+            0.8880775037793952,
+            1.0104211483771752,
+            1.184459486658905
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "312",
+          "extent_ratio": [
+            0.48608310865808557,
+            0.6081866088253481,
+            0.492019549837329
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "90",
+          "extent_ratio": [
+            1.000000000031949,
+            0.9999999999814657,
+            1.000000000321978
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "123",
+          "extent_ratio": [
+            0.9441817067971157,
+            1.1113725295827683,
+            2.3719736586169042
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "39",
+          "extent_ratio": [
+            0.7384064081444155,
+            0.5265270025476606,
+            0.4660842299423047
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "6",
+          "extent_ratio": [
+            0.7628271050953478,
+            0.7254076288121535,
+            0.5201302687125348
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "46",
+          "extent_ratio": [
+            0.5811011578124409,
+            0.519121606321719,
+            0.4348298810812115
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "32",
+          "extent_ratio": [
+            0.8957975900814106,
+            1.0218073045304255,
+            1.8937931687442917
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "327",
+          "extent_ratio": [
+            0.9173829221513395,
+            0.9711545442081706,
+            1.102461137614642
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "289",
+          "extent_ratio": [
+            1.2138597280936545,
+            1.3019210247819226,
+            1.6881845214585303
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "313",
+          "extent_ratio": [
+            0.9137270788453004,
+            0.7036200361964619,
+            0.3112128501431095
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "31",
+          "extent_ratio": [
+            1.0434326359453967,
+            1.0948482854916834,
+            1.1729518768075071
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "105",
+          "extent_ratio": [
+            0.8832774619789613,
+            0.968725118543885,
+            0.35623579501957897
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0030_00",
+      "actual_metrics": {
+        "all_ap": 0.24053798403550697,
+        "all_ap_50%": 0.47073114737233046,
+        "all_ap_25%": 0.5672770599266005,
+        "classes": {
+          "object": {
+            "ap": 0.24053798403550697,
+            "ap50%": 0.47073114737233046,
+            "ap25%": 0.5672770599266005
+          }
+        }
+      },
+      "predicted_nodes": 175,
+      "baseline_nodes": 218,
+      "native_outputs": 174,
+      "fresh_outputs": 1,
+      "source_original_admission": {
+        "abstain:below_fresh_point_threshold": 58,
+        "abstain:insufficient_independent_final_views": 26,
+        "abstain:insufficient_same_native_views": 9,
+        "abstain:insufficient_pixel_qualified_repeated_measured_core": 3,
+        "abstain:common_original_raw_whole": 3,
+        "abstain:ambiguous_native_identity": 1
+      },
+      "independent_admission": {
+        "abstain:SAM_whole_conflict_not_repeated_in_originals": 1,
+        "abstain:repeated_positive_duplicate_or_original_whole": 2,
+        "fresh_independent_identity:": 1
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 8,
+        "insufficient_repeated_measured_core": 15
+      },
+      "independent_accepted_pair_count": 2958,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          44,
+          60,
+          62,
+          66,
+          76,
+          77,
+          79,
+          81,
+          84,
+          87,
+          88,
+          91,
+          92,
+          93,
+          95,
+          96,
+          99,
+          100,
+          102,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          142,
+          143,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176,
+          177,
+          179,
+          180,
+          181,
+          182,
+          183,
+          185,
+          186,
+          187,
+          188,
+          189,
+          190,
+          191,
+          192,
+          193,
+          194,
+          195,
+          196,
+          197,
+          198,
+          199,
+          200,
+          201,
+          202,
+          203,
+          204,
+          205,
+          206,
+          207,
+          209,
+          210,
+          211,
+          212,
+          213,
+          214,
+          215,
+          216,
+          217
+        ],
+        "added_actual_camera_samples": 46065,
+        "added_owned_native_samples": 16480,
+        "added_unowned_samples": 29585,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 92,
+        "exact_final_positive_measurement_policy": 83
+      },
+      "modified_native_geometry": 174,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "528",
+          "extent_ratio": [
+            0.8131958501019458,
+            0.49893803655966973,
+            0.4711208297248721
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "117",
+          "extent_ratio": [
+            0.7604315546802793,
+            0.6148819717037604,
+            1.0780078197335394
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "484",
+          "extent_ratio": [
+            0.8415458130308239,
+            0.7961562710287873,
+            1.0281632502102191
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "547",
+          "extent_ratio": [
+            1.007378262243629,
+            0.9488230621973162,
+            1.063201414884523
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "500",
+          "extent_ratio": [
+            1.0027767855025413,
+            1.070731061905508,
+            1.122710207814291
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "113",
+          "extent_ratio": [
+            0.9703543659987057,
+            0.5235114445836191,
+            0.6788108902301861
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "383",
+          "extent_ratio": [
+            0.7261932105889178,
+            0.7784742602231108,
+            1.166952978000689
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "490",
+          "extent_ratio": [
+            1.0035737685250832,
+            1.0116751617320006,
+            1.001282820775586
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "95",
+          "extent_ratio": [
+            0.7335933057436085,
+            0.6734005162749215,
+            0.8329973558113362
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "366",
+          "extent_ratio": [
+            1.1014760680318214,
+            0.8303820220464686,
+            1.0265712434478285
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "543",
+          "extent_ratio": [
+            0.811938583662696,
+            0.4644361167500863,
+            0.6968098460521475
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "48",
+          "extent_ratio": [
+            0.9601722731015493,
+            0.5736068077444308,
+            0.9184399244459549
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "56",
+          "extent_ratio": [
+            0.8522793908679621,
+            0.7866370777824133,
+            1.0763382913458037
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "26",
+          "extent_ratio": [
+            0.7717709095352304,
+            1.2442058885430751,
+            0.9224541423739926
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "82",
+          "extent_ratio": [
+            1.0184400837669174,
+            0.9520230017339685,
+            0.6067868945110211
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "478",
+          "extent_ratio": [
+            0.6088795889037382,
+            0.60302806931103,
+            0.9059857093778931
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "474",
+          "extent_ratio": [
+            0.8488812101227172,
+            0.42154909829288956,
+            0.6778391292752283
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "396",
+          "extent_ratio": [
+            0.8428875253752307,
+            0.8561919047339364,
+            0.37642727351142896
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "71",
+          "extent_ratio": [
+            0.9610994136159547,
+            0.9800755572398844,
+            1.000580653452836
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "534",
+          "extent_ratio": [
+            0.9462504733607908,
+            0.9908956829954991,
+            0.6106728477343418
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "38",
+          "extent_ratio": [
+            0.4558169246337342,
+            0.7915786960553343,
+            0.7878922436170818
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "81",
+          "extent_ratio": [
+            1.0529395409533386,
+            1.3315884483976568,
+            0.8753764420702379
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "437",
+          "extent_ratio": [
+            0.6235979545227166,
+            0.6784513546506766,
+            0.6994404546047905
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "12",
+          "extent_ratio": [
+            1.0355210127069072,
+            1.242284997055489,
+            0.8360232432636856
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "519",
+          "extent_ratio": [
+            1.0402334661700103,
+            0.8627083367048913,
+            0.8725389288948188
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "83",
+          "extent_ratio": [
+            0.8887385909376403,
+            1.107885547824883,
+            1.0928912399872233
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "132",
+          "extent_ratio": [
+            1.0502084556593778,
+            1.1611654270055585,
+            0.9381191823795614
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "382",
+          "extent_ratio": [
+            1.2627652575633392,
+            1.52012360301761,
+            0.569884161866147
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "356",
+          "extent_ratio": [
+            0.6827084722348591,
+            0.603569990138992,
+            0.5633867536810012
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "511",
+          "extent_ratio": [
+            0.4825491142122746,
+            0.9054368333838426,
+            0.3790994960098896
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "431",
+          "extent_ratio": [
+            1.1689403856033704,
+            1.0898708895658689,
+            0.7868762775948301
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "23",
+          "extent_ratio": [
+            0.8811499734162334,
+            0.7499509012804951,
+            0.7277207262997399
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "28",
+          "extent_ratio": [
+            0.9088451675777869,
+            0.9209279396429639,
+            2.128963091080974
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "368",
+          "extent_ratio": [
+            0.629642317768701,
+            0.8041827253107242,
+            1.6523085047276922
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "308",
+          "extent_ratio": [
+            0.8915589742675226,
+            1.2070475890546815,
+            0.8313736964324169
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "555",
+          "extent_ratio": [
+            1.0039645067985838,
+            1.0121287184304473,
+            1.0197839114661607
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "65",
+          "extent_ratio": [
+            0.8007630975191571,
+            0.8600032671941392,
+            0.7710388857116321
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "440",
+          "extent_ratio": [
+            0.9299120121195227,
+            1.176888068982117,
+            0.8739023366019992
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "294",
+          "extent_ratio": [
+            1.6616762416290092,
+            1.3995657775634625,
+            0.9700705932289263
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            0.9974852151712578,
+            0.8497642153921824,
+            0.9988016476063312
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "480",
+          "extent_ratio": [
+            0.7800694078718877,
+            0.48385482898663973,
+            0.5232142423450404
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "277",
+          "extent_ratio": [
+            0.9465175382803568,
+            0.680421404286108,
+            0.7818580925916438
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "150",
+          "extent_ratio": [
+            1.092528652810163,
+            0.9509485167649517,
+            1.002231463319149
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "459",
+          "extent_ratio": [
+            1.1380233140767835,
+            0.9808709414117235,
+            1.1629278962689442
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "546",
+          "extent_ratio": [
+            1.0235012430536836,
+            1.0950986570960783,
+            1.3400811753263244
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "600",
+          "extent_ratio": [
+            0.7610777276612753,
+            0.9719632663260954,
+            0.7746046675109578
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "91",
+          "extent_ratio": [
+            0.5866249237148514,
+            0.7555032876666528,
+            0.8416678385957126
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "131",
+          "extent_ratio": [
+            1.5408833389555958,
+            0.7929566163253605,
+            0.37069623718362166
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "133",
+          "extent_ratio": [
+            0.8919522348872023,
+            0.6420645753604827,
+            0.6144498931654032
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "310",
+          "extent_ratio": [
+            0.990905145220398,
+            1.0508955870229206,
+            1.026406452604448
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "122",
+          "extent_ratio": [
+            1.2124662810968194,
+            1.1250338793357892,
+            0.8651178936323654
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "483",
+          "extent_ratio": [
+            0.8102338530834767,
+            0.7500149946916181,
+            0.7037455474691807
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "100",
+          "extent_ratio": [
+            0.7426756043570105,
+            0.7818349348096834,
+            1.642133633577367
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "287",
+          "extent_ratio": [
+            1.0483307996003077,
+            1.772455261029816,
+            1.2209282264606764
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "316",
+          "extent_ratio": [
+            0.8611825665479081,
+            0.5467779439979397,
+            0.8823831213437624
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "118",
+          "extent_ratio": [
+            0.23092243510177998,
+            0.3377124534972718,
+            0.5008445986349691
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "403",
+          "extent_ratio": [
+            1.0212559762497972,
+            0.6022961285647477,
+            0.728099685847649
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "471",
+          "extent_ratio": [
+            0.8306454077739335,
+            0.35945981619192907,
+            0.09942074326210626
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            0.5084382795808438,
+            0.9650510920210376,
+            0.9003969741335331
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "489",
+          "extent_ratio": [
+            0.7601830391974549,
+            0.9218134098747796,
+            1.0018492243172206
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "68",
+          "extent_ratio": [
+            0.937572800589615,
+            0.942241116654184,
+            1.1003583627358113
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "179",
+          "extent_ratio": [
+            1.1201296232528246,
+            1.3633096941583962,
+            1.508007170705653
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "487",
+          "extent_ratio": [
+            1.1406893644288119,
+            0.4914595523184339,
+            0.8695571912410419
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "53",
+          "extent_ratio": [
+            1.0000000001034524,
+            0.999999999460319,
+            1.0000000006234033
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "486",
+          "extent_ratio": [
+            0.7671261705454957,
+            0.435531300385262,
+            0.46323187347536166
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "111",
+          "extent_ratio": [
+            1.0048340335586798,
+            0.31475346060835563,
+            0.7112139112130526
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "27",
+          "extent_ratio": [
+            0.9589374992248322,
+            0.9409531419292677,
+            0.9577661387672098
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "545",
+          "extent_ratio": [
+            0.8558079689523825,
+            0.6688340912027421,
+            0.9555021805590099
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "513",
+          "extent_ratio": [
+            1.061647691338699,
+            0.7792514851510743,
+            1.011210618324519
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "532",
+          "extent_ratio": [
+            1.7652478251630306,
+            1.606928142712519,
+            0.984777212381694
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "479",
+          "extent_ratio": [
+            0.36979070875913067,
+            0.23049341865624315,
+            0.21888293515715843
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            0.6291460710789192,
+            0.5719012135892833,
+            0.3191888965471451
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "561",
+          "extent_ratio": [
+            2.3845555165911625,
+            1.7719082460289557,
+            1.5713434469387233
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "17",
+          "extent_ratio": [
+            1.060449420104996,
+            0.8621870525079232,
+            1.0508287072414637
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "126",
+          "extent_ratio": [
+            0.48269184986843255,
+            0.12173717720962375,
+            0.29810222870489833
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "505",
+          "extent_ratio": [
+            0.8463085506433538,
+            0.68165339584981,
+            0.6101001000040149
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "168",
+          "extent_ratio": [
+            0.5543735800422541,
+            0.9950740111372173,
+            0.808227348927071
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "25",
+          "extent_ratio": [
+            0.9795826245751362,
+            1.0156592114718657,
+            0.8578378461431169
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "86",
+          "extent_ratio": [
+            1.178612324266084,
+            1.2161200453293874,
+            1.356341306638328
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "109",
+          "extent_ratio": [
+            0.8742702958423179,
+            0.7737422904940529,
+            0.6676612463826793
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "682",
+          "extent_ratio": [
+            0.5621660808584301,
+            0.2591883227183079,
+            0.27300894713572293
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "516",
+          "extent_ratio": [
+            1.0210870638088785,
+            1.1657162340293687,
+            0.9776375066089212
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "345",
+          "extent_ratio": [
+            0.937683246183341,
+            1.09763487367059,
+            0.9808337294466969
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "79",
+          "extent_ratio": [
+            1.3759989894014624,
+            0.9875963359129242,
+            2.273626170825079
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "370",
+          "extent_ratio": [
+            0.7616206661996838,
+            0.44736662654437,
+            0.40836761151496304
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "656",
+          "extent_ratio": [
+            1.3073636750412057,
+            2.057819222263558,
+            1.2119021275146395
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "330",
+          "extent_ratio": [
+            0.9178605792826149,
+            0.9932456684887832,
+            0.40785160859992464
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            1.339203157008075,
+            1.0952099132340465,
+            1.2330268612859143
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "210",
+          "extent_ratio": [
+            0.6465802624286339,
+            0.6065776134291084,
+            0.21782538910714305
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "344",
+          "extent_ratio": [
+            0.9817123103066188,
+            1.001710302262465,
+            0.809109204565345
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "493",
+          "extent_ratio": [
+            1.1323177489013123,
+            1.161787415420627,
+            1.3960608055575454
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "469",
+          "extent_ratio": [
+            0.940096632614602,
+            1.1871346015029747,
+            1.4922169868976056
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "125",
+          "extent_ratio": [
+            1.0643086616301067,
+            1.136427267724043,
+            0.8851145937854162
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "275",
+          "extent_ratio": [
+            0.9647385697145523,
+            0.7547922466229429,
+            0.9613398184707014
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "433",
+          "extent_ratio": [
+            0.7506772065394449,
+            0.7384773486729962,
+            0.9436504541811501
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "521",
+          "extent_ratio": [
+            1.023728544557111,
+            1.0557275990501294,
+            0.8715033651679541
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "41",
+          "extent_ratio": [
+            0.7492325088623472,
+            0.6881241475485186,
+            0.7702694220631776
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "13",
+          "extent_ratio": [
+            0.7066978250555439,
+            0.3941084240714646,
+            0.36073165603228374
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "537",
+          "extent_ratio": [
+            1.0862322681650414,
+            0.9695354467045761,
+            0.8517666388500026
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "24",
+          "extent_ratio": [
+            0.9928895789072963,
+            0.915262366179681,
+            1.0369485072448708
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "367",
+          "extent_ratio": [
+            0.8938782337689528,
+            0.9805006903102028,
+            1.1117525883769894
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "77",
+          "extent_ratio": [
+            1.0480559869751034,
+            1.048581169418425,
+            0.8881666737859618
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "64",
+          "extent_ratio": [
+            0.8349076332923924,
+            0.9859877172301433,
+            1.1470829505383067
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "482",
+          "extent_ratio": [
+            0.9066582854651192,
+            0.7586262270094609,
+            0.9688181854096047
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "448",
+          "extent_ratio": [
+            0.9359343343745845,
+            1.4147881373123403,
+            1.7459473895403597
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "106",
+          "extent_ratio": [
+            0.7455283216713526,
+            0.9801136127984377,
+            0.5395513454010715
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "101",
+          "extent_ratio": [
+            0.8313007066358286,
+            1.071902322866183,
+            1.0734294647239362
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "42",
+          "extent_ratio": [
+            0.8144321882180852,
+            0.9991652777534418,
+            1.0192006566287326
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "70",
+          "extent_ratio": [
+            0.4854489686346575,
+            0.44907047334786004,
+            0.7441227319406358
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "454",
+          "extent_ratio": [
+            0.9786350380114918,
+            0.41040383352139775,
+            0.4413867810297939
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "115",
+          "extent_ratio": [
+            1.1570613005036796,
+            1.1289494790430594,
+            0.3021831512133192
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "97",
+          "extent_ratio": [
+            0.795268902755893,
+            0.9296173352882847,
+            0.8553612827169704
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "67",
+          "extent_ratio": [
+            0.709219265656868,
+            1.1098974529410641,
+            0.7329858137526732
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "362",
+          "extent_ratio": [
+            0.4365849906394209,
+            0.2383359371765038,
+            0.4604942677941031
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "660",
+          "extent_ratio": [
+            0.3086178675724334,
+            0.31250055256957576,
+            0.2946930606922023
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "488",
+          "extent_ratio": [
+            0.8021096418105501,
+            0.9852326239793292,
+            1.0561410345480677
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "29",
+          "extent_ratio": [
+            1.0049348338163184,
+            1.0788590419931632,
+            1.0129314219698393
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "443",
+          "extent_ratio": [
+            0.9767762889636716,
+            0.9796609454837971,
+            1.0303520531589674
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "453",
+          "extent_ratio": [
+            1.1005547059748366,
+            0.5284785739148872,
+            0.9299595703759852
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "107",
+          "extent_ratio": [
+            0.25255474642350245,
+            0.1018630504824022,
+            0.16308583164387483
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "33",
+          "extent_ratio": [
+            1.0114349543664598,
+            1.0982242188626847,
+            0.9608197388963103
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "441",
+          "extent_ratio": [
+            0.9958726615783265,
+            0.9951943196595876,
+            0.9652695351144219
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "276",
+          "extent_ratio": [
+            1.025694804501901,
+            0.9276211393152871,
+            0.7349248346588593
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "309",
+          "extent_ratio": [
+            0.8870687028836852,
+            0.649450280371058,
+            0.5635440269805341
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "84",
+          "extent_ratio": [
+            0.8969978359322401,
+            0.7226247078733253,
+            0.842243386095685
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "540",
+          "extent_ratio": [
+            1.0495820152851265,
+            1.1202609398427081,
+            1.5058459237622466
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "306",
+          "extent_ratio": [
+            1.0617631663050564,
+            1.6640317424464728,
+            1.2284095547439347
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            0.693896899691197,
+            0.7825077303529364,
+            0.3614809837284795
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            1.807575163310896,
+            0.9284591914131227,
+            1.0524627507132998
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "99",
+          "extent_ratio": [
+            0.5324016932910728,
+            0.29447944886873495,
+            0.6389601894011423
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "305",
+          "extent_ratio": [
+            0.9500180017731968,
+            1.1147402390065684,
+            1.0709111120746664
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "94",
+          "extent_ratio": [
+            0.968982975524025,
+            0.832804859301178,
+            0.76844692258453
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "80",
+          "extent_ratio": [
+            0.8454663512240262,
+            1.2002713902942888,
+            1.0214335772137482
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "608",
+          "extent_ratio": [
+            0.5257611608387364,
+            0.6377053509824935,
+            0.14158908361698055
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "284",
+          "extent_ratio": [
+            0.9418675831388515,
+            0.9859757660760889,
+            0.9974003535494763
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "398",
+          "extent_ratio": [
+            0.8561744560469138,
+            1.6847440014313209,
+            0.3358312468171259
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "173",
+          "extent_ratio": [
+            0.38470031518683606,
+            0.44917459683850514,
+            0.7038097778455988
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "21",
+          "extent_ratio": [
+            1.0004358718060993,
+            1.0549883479709257,
+            0.7611519311988968
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "278",
+          "extent_ratio": [
+            0.85912180620342,
+            1.1344498096690365,
+            0.764419400408959
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "112",
+          "extent_ratio": [
+            0.7694413228888317,
+            0.9825035891096711,
+            0.827192295628691
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "468",
+          "extent_ratio": [
+            0.7561923869852422,
+            0.5245965598386834,
+            0.861546081887154
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "74",
+          "extent_ratio": [
+            0.5134291149684654,
+            0.6209067398574948,
+            0.584778429653988
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "30",
+          "extent_ratio": [
+            0.840199485247617,
+            1.057749606825361,
+            1.0941475461732162
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "470",
+          "extent_ratio": [
+            0.8163807816936373,
+            1.0499690736804315,
+            0.8619832230237368
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "20",
+          "extent_ratio": [
+            0.8066963393900636,
+            0.8832569573094984,
+            0.6759256854585416
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "15",
+          "extent_ratio": [
+            0.9672520955645548,
+            1.0804947779670806,
+            1.1955815518100563
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "498",
+          "extent_ratio": [
+            1.168383638652287,
+            1.2383311537961352,
+            0.8835987639724784
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "16",
+          "extent_ratio": [
+            1.1048560273546848,
+            1.1143477234677062,
+            0.6250274303948296
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "110",
+          "extent_ratio": [
+            0.5882976754174185,
+            0.9159765848906937,
+            0.5175553692049925
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "96",
+          "extent_ratio": [
+            0.8374383209773524,
+            0.6172553871001214,
+            0.7453043890658445
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "342",
+          "extent_ratio": [
+            0.9809196722002947,
+            0.9013233238727708,
+            0.5972712450979192
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "103",
+          "extent_ratio": [
+            0.8563826104263528,
+            0.9761985071194074,
+            0.5552086123441266
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "307",
+          "extent_ratio": [
+            0.9719173962967668,
+            0.9708271106598937,
+            1.0016972896580831
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "481",
+          "extent_ratio": [
+            0.8427579628939825,
+            0.530499388543333,
+            0.5789622458453407
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "347",
+          "extent_ratio": [
+            1.0660347526424023,
+            1.2499811268982357,
+            0.8694069784575352
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "59",
+          "extent_ratio": [
+            0.7533020890612957,
+            1.0625753013992616,
+            0.9933954580703386
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "114",
+          "extent_ratio": [
+            1.1182158130659392,
+            0.9247029613419987,
+            0.8353173342507205
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "503",
+          "extent_ratio": [
+            0.7514127852563299,
+            0.9583652253094683,
+            0.7781003384267312
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "348",
+          "extent_ratio": [
+            0.7094060150155416,
+            0.5378599399301216,
+            0.16565718432809456
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "476",
+          "extent_ratio": [
+            1.0512472844408738,
+            0.8588260644957288,
+            1.0645293108983205
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "429",
+          "extent_ratio": [
+            1.2450974089630698,
+            1.0023019826008872,
+            1.9183722071696094
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "123",
+          "extent_ratio": [
+            1.0259364101479624,
+            0.951468237121353,
+            0.1325551127636214
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "343",
+          "extent_ratio": [
+            1.0024149605999542,
+            0.9080040826879695,
+            0.5752245422879029
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "442",
+          "extent_ratio": [
+            0.6167086031908725,
+            0.5947671210142178,
+            0.5377277968261405
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "473",
+          "extent_ratio": [
+            1.0000966151825856,
+            1.0025550497386535,
+            1.0037312324340844
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "6",
+          "extent_ratio": [
+            1.1473363116675035,
+            1.1405438834755408,
+            1.0305811575219301
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "46",
+          "extent_ratio": [
+            0.8626247018885255,
+            0.8126258498977013,
+            0.8610609568473039
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "108",
+          "extent_ratio": [
+            0.7623759907127657,
+            1.0960537987641565,
+            1.1099630229559758
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "66",
+          "extent_ratio": [
+            0.8635353380031827,
+            1.064676773018185,
+            0.8490114151863878
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "485",
+          "extent_ratio": [
+            0.7953327876042293,
+            0.7647033288292585,
+            0.7611341157738039
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "31",
+          "extent_ratio": [
+            1.057918282246929,
+            1.3045094793473324,
+            1.4177739179820512
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "576",
+          "extent_ratio": [
+            0.9530067819625653,
+            0.9946017898718356,
+            0.9934364777157941
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "134",
+          "extent_ratio": [
+            0.9560642262787148,
+            0.961172547758895,
+            1.007664429435373
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "542",
+          "extent_ratio": [
+            0.6527279153735942,
+            0.19796934922206497,
+            0.7260342613310325
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "scannet",
+      "scene": "scene0046_00",
+      "actual_metrics": {
+        "all_ap": 0.3619707470611858,
+        "all_ap_50%": 0.6360274162387936,
+        "all_ap_25%": 0.7614304941458406,
+        "classes": {
+          "object": {
+            "ap": 0.3619707470611858,
+            "ap50%": 0.6360274162387936,
+            "ap25%": 0.7614304941458406
+          }
+        }
+      },
+      "predicted_nodes": 73,
+      "baseline_nodes": 88,
+      "native_outputs": 73,
+      "fresh_outputs": 0,
+      "source_original_admission": {
+        "abstain:insufficient_independent_final_views": 22,
+        "abstain:below_fresh_point_threshold": 47,
+        "extend_native:same_original_native_identity": 1,
+        "abstain:insufficient_same_native_views": 4,
+        "abstain:no_repeated_dual_source_same_identity_extension": 1
+      },
+      "independent_admission": {
+        "abstain:repeated_positive_duplicate_or_original_whole": 4
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 4,
+        "insufficient_repeated_measured_core": 3
+      },
+      "independent_accepted_pair_count": 1484,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          10,
+          30,
+          36,
+          50,
+          51,
+          53,
+          54,
+          57,
+          59,
+          61,
+          62,
+          63,
+          65,
+          67,
+          68,
+          69,
+          70,
+          72,
+          73,
+          74,
+          76,
+          78,
+          79,
+          80,
+          81,
+          82,
+          84,
+          85,
+          86
+        ],
+        "added_actual_camera_samples": 37061,
+        "added_owned_native_samples": 22415,
+        "added_unowned_samples": 14646,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 58,
+        "exact_final_positive_measurement_policy": 15
+      },
+      "modified_native_geometry": 73,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "150",
+          "extent_ratio": [
+            0.9779655742286101,
+            0.9993793688469496,
+            0.9231214691001474
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "92",
+          "extent_ratio": [
+            0.9708418496813449,
+            0.964466415415499,
+            0.9845416672892219
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            0.9646516536369597,
+            0.8707899916434477,
+            0.9010689784481934
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "139",
+          "extent_ratio": [
+            0.9075522396268725,
+            0.5664951981569463,
+            0.9588082963339897
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "98",
+          "extent_ratio": [
+            0.9949129169037941,
+            1.109526378163736,
+            0.6045886404384156
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "99",
+          "extent_ratio": [
+            1.0338647244244767,
+            1.1095771935319663,
+            0.6322731306850399
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "120",
+          "extent_ratio": [
+            0.8177874371012588,
+            0.5860858592235066,
+            0.751924927422434
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "94",
+          "extent_ratio": [
+            0.9188214254686755,
+            0.8171237366366747,
+            0.8990401023779059
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "131",
+          "extent_ratio": [
+            1.3399649439890322,
+            1.373156206706045,
+            2.512609623666619
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "128",
+          "extent_ratio": [
+            1.0489129849720595,
+            1.2980803268533163,
+            1.0539663630198217
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "133",
+          "extent_ratio": [
+            0.9304938452683073,
+            1.2902264139154411,
+            1.4256247048671291
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "79",
+          "extent_ratio": [
+            1.093458503117622,
+            1.2467179455570636,
+            1.0221510722750258
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "9",
+          "extent_ratio": [
+            2.5700660540565123,
+            3.468272276470496,
+            4.051088270956017
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "143",
+          "extent_ratio": [
+            1.049211416322253,
+            1.2234222070818572,
+            0.8949757756910227
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "173",
+          "extent_ratio": [
+            0.35478649452229455,
+            0.8533713355500968,
+            0.6401263979112466
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "100",
+          "extent_ratio": [
+            1.1848526659631038,
+            1.4935890092494994,
+            0.658830437747318
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            0.7270324951230712,
+            0.8291408628983767,
+            0.251614392976884
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "21",
+          "extent_ratio": [
+            0.8748965924396516,
+            0.8771134470488158,
+            0.8293264772255785
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "49",
+          "extent_ratio": [
+            1.0876959769225705,
+            1.1869574640556715,
+            1.1197512040379272
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "118",
+          "extent_ratio": [
+            1.0436076650215858,
+            1.117716825000476,
+            0.9064341783304612
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "4",
+          "extent_ratio": [
+            1.002728740926487,
+            1.0029432558714073,
+            1.0015384820056223
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "34",
+          "extent_ratio": [
+            1.1290121258684291,
+            0.99734267494202,
+            0.938838679112848
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "74",
+          "extent_ratio": [
+            0.6899147728955214,
+            1.0668758247583456,
+            0.9799269771476999
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "69",
+          "extent_ratio": [
+            0.9724231583832511,
+            1.1741964481867901,
+            0.775033645017778
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "20",
+          "extent_ratio": [
+            0.9910611837649778,
+            0.9509103344256159,
+            0.7649949993113098
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "170",
+          "extent_ratio": [
+            0.6433979568141631,
+            0.24587843641785964,
+            0.530672514188139
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "15",
+          "extent_ratio": [
+            0.9992917864392148,
+            0.9081582463053413,
+            1.131844104049453
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "152",
+          "extent_ratio": [
+            1.2858818545187445,
+            1.3893561249688848,
+            0.9189753674994992
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "185",
+          "extent_ratio": [
+            1.0047686178880093,
+            1.68871605421777,
+            1.163541795983764
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "85",
+          "extent_ratio": [
+            1.0335725404871117,
+            1.1479686120333925,
+            2.7173428603628573
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "135",
+          "extent_ratio": [
+            0.9974757967606753,
+            1.1802660670488583,
+            0.6498343299474041
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "153",
+          "extent_ratio": [
+            0.43500144180981104,
+            1.0018150897768747,
+            0.36366900224246757
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "96",
+          "extent_ratio": [
+            1.113758982982108,
+            1.222920780693739,
+            0.7259826750345463
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "95",
+          "extent_ratio": [
+            0.969155122208004,
+            0.7709984484372903,
+            0.8554130800504259
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            1.1542030653635615,
+            1.040441658541025,
+            0.4532762150009999
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "48",
+          "extent_ratio": [
+            1.0512088007975973,
+            0.9722388075723767,
+            0.9869176357550179
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "93",
+          "extent_ratio": [
+            1.1602378092959287,
+            0.7627163857189007,
+            0.9511571303354095
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "56",
+          "extent_ratio": [
+            1.1429796479587877,
+            0.9888298213385045,
+            1.0654052702347003
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "37",
+          "extent_ratio": [
+            1.0170447060974523,
+            1.022289894540942,
+            1.2672530825794384
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "155",
+          "extent_ratio": [
+            0.83565598593044,
+            0.7014295315645159,
+            0.7618493107573072
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "130",
+          "extent_ratio": [
+            1.0562741109100102,
+            1.1127433292825535,
+            1.0994501230411582
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "147",
+          "extent_ratio": [
+            0.6689020682467289,
+            0.7429518106971292,
+            0.8108743072213439
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "142",
+          "extent_ratio": [
+            1.493051635532107,
+            1.0326473882848013,
+            0.863798371622844
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "71",
+          "extent_ratio": [
+            1.0165879308489327,
+            1.2206586992891044,
+            1.1284917655652222
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "136",
+          "extent_ratio": [
+            1.0335645691086393,
+            1.0127011317886123,
+            1.156755836907701
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            0.946379201637801,
+            1.0020649025396795,
+            0.8392319329474964
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "38",
+          "extent_ratio": [
+            1.076883118356159,
+            1.263500799040573,
+            1.0048416907377746
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "90",
+          "extent_ratio": [
+            0.8198396921023003,
+            0.9552694691040807,
+            0.08647974058752839
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "12",
+          "extent_ratio": [
+            0.8878184044117773,
+            0.9813362749944686,
+            1.3059302659699854
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            0.8311590933779445,
+            1.1228553475631702,
+            0.658880336892908
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "141",
+          "extent_ratio": [
+            0.7886319645101844,
+            0.9866814952610851,
+            0.9726817364082698
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "104",
+          "extent_ratio": [
+            0.820391956642064,
+            1.2711067228113053,
+            1.0999271499322354
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "177",
+          "extent_ratio": [
+            1.0061316096396244,
+            0.8702528128252668,
+            1.6470583165705304
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "97",
+          "extent_ratio": [
+            1.025861513089512,
+            0.492113877904154,
+            1.2057419237035256
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "27",
+          "extent_ratio": [
+            1.0157506063675754,
+            1.1726710143782364,
+            0.545686604938204
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "35",
+          "extent_ratio": [
+            0.9868611423444676,
+            0.7186345596276806,
+            1.1486288073563422
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "39",
+          "extent_ratio": [
+            0.7258042851389216,
+            0.7274532080021956,
+            0.9057317574047163
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "129",
+          "extent_ratio": [
+            0.97048793724387,
+            1.0520101807460112,
+            1.0466027834657117
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "7",
+          "extent_ratio": [
+            0.2831169573622043,
+            1.5765304489311776,
+            0.5174734856148573
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "46",
+          "extent_ratio": [
+            0.9194127250760536,
+            1.0632876697586044,
+            0.8122361260115395
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "119",
+          "extent_ratio": [
+            0.9621621225577398,
+            0.6856471019415811,
+            0.50833072031601
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            1.1114489581233626,
+            1.0245868376610987,
+            1.050722927810485
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "137",
+          "extent_ratio": [
+            0.9962244017137056,
+            1.0302529951190855,
+            1.1662015364375167
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "149",
+          "extent_ratio": [
+            0.9999999999998572,
+            1.0000000000426392,
+            1.000000001181694
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "102",
+          "extent_ratio": [
+            1.4739263221706884,
+            1.1614741737385852,
+            0.8115944701434802
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "55",
+          "extent_ratio": [
+            0.9364213717541356,
+            0.9023265895808652,
+            0.5057049229918278
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "11",
+          "extent_ratio": [
+            1.0367680116417723,
+            1.0242686831035,
+            0.9398036981179688
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "146",
+          "extent_ratio": [
+            0.9819073298343126,
+            1.2120969885553547,
+            0.9323231663852314
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "168",
+          "extent_ratio": [
+            1.0001077284023534,
+            1.0081313710669852,
+            0.9859611134139414
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "167",
+          "extent_ratio": [
+            1.2038906648734955,
+            1.1468918557859928,
+            1.385917335515087
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "134",
+          "extent_ratio": [
+            1.0235935509396246,
+            1.0917116323639333,
+            1.0944855625065646
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "84",
+          "extent_ratio": [
+            0.9999999999988111,
+            1.0000000000022458,
+            1.0000000000751914
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            1.0389736573761408,
+            1.1579448182084742,
+            1.0472596408449029
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    },
+    {
+      "dataset": "hypersim",
+      "scene": "ai_001_010",
+      "actual_metrics": {
+        "box": {
+          "geometry_only_box_AP25": 0.5677962412424149,
+          "geometry_only_box_AP50": 0.27343135523315454,
+          "geometry_only_box_AP": 0.10748099622965576
+        },
+        "point": {
+          "all_ap": 0.3544024683228131,
+          "all_ap_50%": 0.5738530753483579,
+          "all_ap_25%": 0.7272568270928927,
+          "classes": {
+            "object": {
+              "ap": 0.3544024683228131,
+              "ap50%": 0.5738530753483579,
+              "ap25%": 0.7272568270928927
+            }
+          }
+        }
+      },
+      "predicted_nodes": 143,
+      "baseline_nodes": 141,
+      "native_outputs": 141,
+      "fresh_outputs": 2,
+      "source_original_admission": {
+        "abstain:below_fresh_point_threshold": 39,
+        "abstain:common_original_raw_whole": 4,
+        "abstain:shared_original_residual_identity": 3,
+        "abstain:insufficient_independent_final_views": 21,
+        "abstain:insufficient_same_native_views": 8
+      },
+      "independent_admission": {
+        "abstain:incomplete_stable_independent_partition": 2,
+        "abstain:repeated_positive_duplicate_or_original_whole": 2,
+        "fresh_independent_identity:": 2
+      },
+      "independent_rejected_components": {
+        "cross_view_branch_identity_ambiguity": 23,
+        "insufficient_repeated_measured_core": 14
+      },
+      "independent_accepted_pair_count": 45222,
+      "original_geometry_retained": {
+        "policy": "actual_same_native_measured_samples_before_final_proof",
+        "selected_native_rows": [
+          90,
+          102,
+          105,
+          106,
+          107,
+          115,
+          128,
+          133
+        ],
+        "added_actual_camera_samples": 5091,
+        "added_owned_native_samples": 3225,
+        "added_unowned_samples": 1866,
+        "restored_geometry_requires_recomputed_quality": true,
+        "generated_points": 0,
+        "ownership_stolen_from_peer": false
+      },
+      "quality_origins": {
+        "proven_unchanged_native_track": 133,
+        "exact_final_positive_measurement_policy": 10
+      },
+      "modified_native_geometry": 141,
+      "per_node_geometry_changes": [
+        {
+          "node_id": "60",
+          "extent_ratio": [
+            1.448329367194466,
+            1.0880697543007813,
+            1.1255198378280813
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "175",
+          "extent_ratio": [
+            0.06376140697387299,
+            78.44289152207666,
+            1.0455268329763086
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "264",
+          "extent_ratio": [
+            1.1045043094337992,
+            1.072148164028277,
+            1.2178791750895008
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "117",
+          "extent_ratio": [
+            1.658363247036631,
+            1.978654319909826,
+            0.9087410373731913
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "174",
+          "extent_ratio": [
+            1.7626490763849638,
+            1.102120663331241,
+            1.0803553598513644
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "156",
+          "extent_ratio": [
+            1.0297634067567079,
+            1.0395524871326738,
+            1.0046493620870764
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "61",
+          "extent_ratio": [
+            0.9836916983966439,
+            0.9603739139888351,
+            1.002729929194009
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "34",
+          "extent_ratio": [
+            1.0036401795127894,
+            0.9812440702006433,
+            0.992944956772886
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "214",
+          "extent_ratio": [
+            0.9841321949101023,
+            1.05418754732373,
+            1.0011205989744136
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "113",
+          "extent_ratio": [
+            0.9769132875728751,
+            0.9872458477157908,
+            1.011256470518167
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "54",
+          "extent_ratio": [
+            1.151521152698953,
+            0.928327335107863,
+            1.0003955491377872
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "95",
+          "extent_ratio": [
+            0.9928351728433157,
+            1.8226868386970176,
+            1.0032175228125042
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "93",
+          "extent_ratio": [
+            19.122136230309184,
+            0.11113186674437103,
+            1.0445233922204618
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "37",
+          "extent_ratio": [
+            1.1036699496286035,
+            1.205505348585938,
+            1.19605986140296
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "82",
+          "extent_ratio": [
+            1.0075593596729826,
+            1.1759310165421275,
+            1.0176208464686651
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "474",
+          "extent_ratio": [
+            1.0946951215304688,
+            0.9823141247124791,
+            1.3367495721659346
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "3",
+          "extent_ratio": [
+            0.9999022310281231,
+            1.0000495264124127,
+            1.0089622909729459
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "88",
+          "extent_ratio": [
+            2.5650060342914314,
+            2.753729160385715,
+            1.050306490323675
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "283",
+          "extent_ratio": [
+            1.0726106724443667,
+            1.132029193036481,
+            1.2643429007680773
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "23",
+          "extent_ratio": [
+            1.0061930250084519,
+            1.0262402456286268,
+            0.9973458594612807
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "239",
+          "extent_ratio": [
+            0.9700959026672894,
+            1.9598800091391426,
+            1.0098162908836255
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "472",
+          "extent_ratio": [
+            1.8458436341029696,
+            3.4474707254840946,
+            2.542134267670315
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "28",
+          "extent_ratio": [
+            2.5416981870683406,
+            1.3143101640881831,
+            0.8669061146130195
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "65",
+          "extent_ratio": [
+            1.1173309515616145,
+            1.08220661124593,
+            1.0336167110382737
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "240",
+          "extent_ratio": [
+            1.9440073105464004,
+            1.9822414374804387,
+            1.0838633970159126
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "1",
+          "extent_ratio": [
+            1.1477256660434532,
+            1.186220389078057,
+            1.0130102946472648
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "458",
+          "extent_ratio": [
+            1.1752406712014574,
+            2.241477842522463,
+            1.0268722041835603
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "150",
+          "extent_ratio": [
+            0.8020561750662902,
+            1.274876759155327,
+            0.9963557315615234
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "459",
+          "extent_ratio": [
+            1.344706364277075,
+            1.7726158582839595,
+            1.0098101383181215
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "292",
+          "extent_ratio": [
+            1.765703727873334,
+            0.7722811659897392,
+            1.0330307558175038
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "131",
+          "extent_ratio": [
+            0.6542968186449395,
+            1.5453910889628193,
+            0.9999999748910328
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "178",
+          "extent_ratio": [
+            1.0852507734224444,
+            2.0794624092957936,
+            1.041879735549096
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "212",
+          "extent_ratio": [
+            1.1176531792094633,
+            1.0079373910582026,
+            1.0269587936355558
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "213",
+          "extent_ratio": [
+            0.9563011458395037,
+            1.5815622067400321,
+            0.9807524352583534
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "282",
+          "extent_ratio": [
+            1.0716849451828394,
+            1.473105929716977,
+            1.1864908933923957
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "411",
+          "extent_ratio": [
+            1.1528208216179827,
+            1.1443852290996288,
+            3.5583881922832896
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "186",
+          "extent_ratio": [
+            1.183019060566835,
+            1.0214839882469229,
+            1.3626905975292032
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "465",
+          "extent_ratio": [
+            1.9284680725063654,
+            0.78410333446657,
+            1.0673098203377807
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "100",
+          "extent_ratio": [
+            1.3238421888222858,
+            0.7818694056287245,
+            1.0435184992997306
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "47",
+          "extent_ratio": [
+            1.0374333858222424,
+            1.0886127685380178,
+            1.1012263804766242
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "450",
+          "extent_ratio": [
+            0.992692521902205,
+            0.9900588599642031,
+            0.32711220684054443
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "78",
+          "extent_ratio": [
+            0.9991376732116382,
+            1.2009427888840662,
+            1.0306735249104806
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "4",
+          "extent_ratio": [
+            0.9822792756437755,
+            0.9768640394213468,
+            0.9924163130640608
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "471",
+          "extent_ratio": [
+            1.1457192284300686,
+            1.2301596602706502,
+            1.1340113515748396
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "274",
+          "extent_ratio": [
+            1.098465437722114,
+            1.430223334887988,
+            1.0968793903683194
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "19",
+          "extent_ratio": [
+            1.0030099319391643,
+            1.0121592801730086,
+            0.9926564350158096
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "176",
+          "extent_ratio": [
+            0.11407357331457424,
+            18.738730358950416,
+            1.0165211768603655
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "89",
+          "extent_ratio": [
+            1.3433080425123292,
+            1.4119878159014048,
+            1.0225259629199008
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "40",
+          "extent_ratio": [
+            1.0282176636399156,
+            1.0287068731248759,
+            1.0174212284296589
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "462",
+          "extent_ratio": [
+            1.1083515617049329,
+            0.9871001769237894,
+            1.0252454183720583
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "269",
+          "extent_ratio": [
+            1.1152270640498672,
+            0.931380561311745,
+            0.4351963133986045
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "111",
+          "extent_ratio": [
+            1.1595360893216844,
+            1.1755653869941194,
+            0.9965758589518903
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "27",
+          "extent_ratio": [
+            3.1660684622917454,
+            1.1031075407224025,
+            1.0502593268132636
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "247",
+          "extent_ratio": [
+            1.2800452910965758,
+            1.0548344841082926,
+            1.089747714295721
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "256",
+          "extent_ratio": [
+            0.325151712642467,
+            3.087066466618767,
+            1.057527897250072
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "57",
+          "extent_ratio": [
+            1.1332772752759037,
+            1.0919336451123784,
+            1.0994893113378437
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "62",
+          "extent_ratio": [
+            1.0825580409090214,
+            0.7088897690257443,
+            1.0593897035523914
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "236",
+          "extent_ratio": [
+            3.606767558915483,
+            0.2761417096156385,
+            1.422204418893834
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "25",
+          "extent_ratio": [
+            1.1894349529472046,
+            1.0005984756806536,
+            1.0405176139685046
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "109",
+          "extent_ratio": [
+            1.1768031697347954,
+            1.071249435478323,
+            0.994782755529725
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "279",
+          "extent_ratio": [
+            1.1298844407163997,
+            1.5551596389719555,
+            2.468940590763059
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "456",
+          "extent_ratio": [
+            2.049720840565889,
+            0.5323616276256309,
+            0.7557468984341588
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "217",
+          "extent_ratio": [
+            0.9638815801900501,
+            0.9649847791880963,
+            0.9993377415977228
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "461",
+          "extent_ratio": [
+            1.7488633881280493,
+            1.0775575716831916,
+            1.1872798577395973
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "192",
+          "extent_ratio": [
+            0.9857828525333447,
+            0.8673852959963555,
+            0.9970109331678615
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "58",
+          "extent_ratio": [
+            1.0111508479844742,
+            1.3135541709923737,
+            1.0226700440316074
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "45",
+          "extent_ratio": [
+            0.9866309843592204,
+            0.9449798386751274,
+            0.9782809644984082
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "210",
+          "extent_ratio": [
+            0.9842082568537824,
+            0.7332325023960528,
+            0.984117175919903
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "469",
+          "extent_ratio": [
+            1.8736895219048815,
+            1.4496032235537273,
+            1.2805268783800974
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "257",
+          "extent_ratio": [
+            0.49378597873549485,
+            2.757736111386153,
+            1.2716621847102012
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "446",
+          "extent_ratio": [
+            0.97668529979641,
+            0.9879143207568889,
+            0.5947701300871859
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "41",
+          "extent_ratio": [
+            1.000479211584986,
+            1.0382616009507937,
+            1.032952071064557
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "13",
+          "extent_ratio": [
+            1.065153128830999,
+            1.0148459836984307,
+            1.0504888111763182
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "191",
+          "extent_ratio": [
+            0.9762969344398578,
+            1.0528988715087708,
+            0.9938506428978944
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "273",
+          "extent_ratio": [
+            1.3310755706125064,
+            1.0518095438849742,
+            0.9860937372000188
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "297",
+          "extent_ratio": [
+            1.001820288611358,
+            1.0931357991220754,
+            1.0748148119135803
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "448",
+          "extent_ratio": [
+            0.9914844599175793,
+            0.9909374011541958,
+            1.1551101762735918
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "199",
+          "extent_ratio": [
+            0.9518020506971174,
+            0.9997774714816937,
+            1.0102398473930079
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "101",
+          "extent_ratio": [
+            1.0492413496950626,
+            1.1637846139981172,
+            1.1773466878480654
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "300",
+          "extent_ratio": [
+            1.9093650481848026,
+            1.1234451854944874,
+            1.0166438070691233
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "70",
+          "extent_ratio": [
+            7.546096809187283,
+            1.6674702404488737,
+            1.097429889163306
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "8",
+          "extent_ratio": [
+            1.0531660528973155,
+            0.9840151220812959,
+            1.067203873291245
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "42",
+          "extent_ratio": [
+            0.9601331392640801,
+            0.9647923999762963,
+            0.9799478058775026
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "457",
+          "extent_ratio": [
+            1.001262854851541,
+            1.0848966027521307,
+            0.9773878563209106
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "460",
+          "extent_ratio": [
+            0.8113821375987328,
+            1.7000365947542098,
+            1.5227708488941052
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "454",
+          "extent_ratio": [
+            0.9935751753901453,
+            0.8665671225573236,
+            0.9664191831769589
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "455",
+          "extent_ratio": [
+            2.06961995044881,
+            1.5678204381664653,
+            1.0756365685662375
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "157",
+          "extent_ratio": [
+            1.0580501861232827,
+            1.0622776481688943,
+            1.3216736027620246
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "7",
+          "extent_ratio": [
+            1.0183421351840747,
+            0.9975550855253035,
+            0.9926719351388098
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "29",
+          "extent_ratio": [
+            1.000479748647833,
+            1.0133767139840224,
+            1.0114271409760573
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "443",
+          "extent_ratio": [
+            2.561661678967797,
+            1.0183268995782109,
+            1.0309796752709084
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "445",
+          "extent_ratio": [
+            0.9910789206996462,
+            0.9826701835704555,
+            0.5138586379929807
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "449",
+          "extent_ratio": [
+            0.9888382611120845,
+            0.9756661006969647,
+            0.778720847469152
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "453",
+          "extent_ratio": [
+            0.9932134363727272,
+            0.9915313189648661,
+            0.9948167455724501
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "301",
+          "extent_ratio": [
+            2.643271631106449,
+            1.7849339353055778,
+            1.0196754109805084
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "181",
+          "extent_ratio": [
+            1.0304275136947065,
+            2.1403335014000184,
+            1.016785548489055
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "162",
+          "extent_ratio": [
+            1.2019969253381155,
+            1.015199454570374,
+            1.0057118588814122
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "452",
+          "extent_ratio": [
+            0.9856479309202769,
+            1.0863754875970921,
+            0.4666120814490869
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "84",
+          "extent_ratio": [
+            0.9914843362892356,
+            0.992587377787781,
+            0.9845964715026603
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "298",
+          "extent_ratio": [
+            4.472995130648814,
+            0.22046977354192185,
+            1.0171416723525306
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "5",
+          "extent_ratio": [
+            0.9669995646334876,
+            0.9884278037532692,
+            0.9942298139505487
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "2",
+          "extent_ratio": [
+            1.161003236606367,
+            1.0903212704511116,
+            1.0142656032521669
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "223",
+          "extent_ratio": [
+            1.00788007552982,
+            1.3748096121214273,
+            1.0001850459515058
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "94",
+          "extent_ratio": [
+            1.0519370613219132,
+            1.0861070914375683,
+            1.3060071737184253
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "464",
+          "extent_ratio": [
+            1.799334260657493,
+            2.836548012104778,
+            0.9990535357297187
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "463",
+          "extent_ratio": [
+            4.45628233974847,
+            1.0184381153054207,
+            1.0624690958128729
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "21",
+          "extent_ratio": [
+            5.228523300770753,
+            0.2576913558072199,
+            1.1598468030263867
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "468",
+          "extent_ratio": [
+            1.9847192493138397,
+            1.8537077880818889,
+            1.2647051422584175
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "470",
+          "extent_ratio": [
+            1.2332338904727982,
+            1.9876998831692558,
+            1.0371290257761012
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "15",
+          "extent_ratio": [
+            1.0287761081289715,
+            1.0631464878672279,
+            1.0021450567015224
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "138",
+          "extent_ratio": [
+            1.0167496274390273,
+            1.086716052555328,
+            1.017422640917203
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "337",
+          "extent_ratio": [
+            1.126644673861959,
+            1.061763081756773,
+            1.0339164799378247
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "96",
+          "extent_ratio": [
+            1.491247903918575,
+            1.256634960960025,
+            1.7563007515385434
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "103",
+          "extent_ratio": [
+            1.2012336611366516,
+            1.1820026913059847,
+            0.9988277350948669
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "211",
+          "extent_ratio": [
+            1.0091523950765309,
+            1.2910057700259283,
+            0.9907674264831874
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "22",
+          "extent_ratio": [
+            0.9876113492174815,
+            1.0078750052046643,
+            0.9974022285659713
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "172",
+          "extent_ratio": [
+            1.9802219849984126,
+            0.5268437210456142,
+            1.0204288799696808
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "347",
+          "extent_ratio": [
+            1.737884150006247,
+            1.4603744038679278,
+            1.450066602734407
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "10",
+          "extent_ratio": [
+            0.9822319442872253,
+            0.9720505236251027,
+            0.9977424055650049
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "451",
+          "extent_ratio": [
+            0.9834454539514281,
+            0.976384128663755,
+            0.5347030571155813
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "59",
+          "extent_ratio": [
+            1.1100197190384224,
+            0.9862880492440109,
+            0.994364136753605
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "114",
+          "extent_ratio": [
+            1.080485500628745,
+            1.0019630729129907,
+            2.953632779986479
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "348",
+          "extent_ratio": [
+            1.0090830175628585,
+            1.016135304933224,
+            0.9973736219154278
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "90",
+          "extent_ratio": [
+            0.9048337788909782,
+            1.0454302306622687,
+            0.9983841546137261
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "444",
+          "extent_ratio": [
+            0.99113847172904,
+            0.9940585330730711,
+            0.9988609287800646
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "447",
+          "extent_ratio": [
+            0.9920231863284167,
+            0.9966059488232434,
+            0.2950593101605134
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "141",
+          "extent_ratio": [
+            1.0011470937448081,
+            0.9998419065105811,
+            1.5550966386565033
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "206",
+          "extent_ratio": [
+            0.9983906178878438,
+            1.03574461124405,
+            1.5814742436229559
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "177",
+          "extent_ratio": [
+            3.2946674679270584,
+            0.3420625577587704,
+            1.0618037323924048
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "39",
+          "extent_ratio": [
+            0.992964503044336,
+            0.9949883658999031,
+            0.9434711897193884
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "466",
+          "extent_ratio": [
+            1.9354942700795785,
+            0.7666681581481848,
+            1.159462965918613
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "35",
+          "extent_ratio": [
+            1.006923174347579,
+            1.4029690698066288,
+            1.0542018396638826
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "473",
+          "extent_ratio": [
+            0.9574753021825381,
+            1.0038745983203168,
+            1.0011116844021934
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "46",
+          "extent_ratio": [
+            1.0442814804876577,
+            0.8178018264660892,
+            0.9968082975601531
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "108",
+          "extent_ratio": [
+            1.0035672097280173,
+            1.4480859735190394,
+            1.0098859857260836
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "32",
+          "extent_ratio": [
+            1.482680613514313,
+            2.1249875234423823,
+            1.0581923549108412
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "102",
+          "extent_ratio": [
+            2.023519993027975,
+            1.0530779686553349,
+            1.4130020895126352
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "55",
+          "extent_ratio": [
+            1.017472724613851,
+            1.1035151669635122,
+            1.7992182878047482
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "31",
+          "extent_ratio": [
+            0.9021829366645219,
+            1.445455742923679,
+            1.0631212117463937
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "204",
+          "extent_ratio": [
+            0.988813198104307,
+            0.9324528228684829,
+            1.0021174499562502
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        },
+        {
+          "node_id": "467",
+          "extent_ratio": [
+            1.1350773560603211,
+            0.8353964326293026,
+            1.0386066990638685
+          ],
+          "position_changed": true,
+          "shape_changed": true
+        }
+      ],
+      "independent_GT_only_in_evaluation": true,
+      "construction_uses_GT": false
+    }
+  ],
+  "receipts": [
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0011_00_independent_evaluation.json",
+      "sha256": "182eb99210938c495da183e2cfa7a5f99032841e2d92c362b39c80fd22e5378d"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0011_00/research_completion.json",
+      "sha256": "fc279bbc9ea0c14d8a45382ebcf79348dfb2711478af1f676a8ddbb580398676"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0015_00_independent_evaluation.json",
+      "sha256": "729d93e5c1638e96bf2096056cc563c92071f4774ed569073166f8c21a92fa65"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0015_00/research_completion.json",
+      "sha256": "7ef23a1d7c7cc4b2fe9945e59069711d4c1948c4fbdbd43c298783d1ed4272ba"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0019_00_independent_evaluation.json",
+      "sha256": "63fc4b70b9a1f8b682b7cf92420af8e2ab463529705ad4af1cb846f153c63c86"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0019_00/research_completion.json",
+      "sha256": "92b4f540bfd61d080b75cc543fa0e1e25adf2d04d379de41d4dd0e9a1fc9c5e2"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0025_00_independent_evaluation.json",
+      "sha256": "97197a725233787bc7e02582b9b17b9d9414bc49d077bbb6d5ba6680df557189"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0025_00/research_completion.json",
+      "sha256": "37c9e0c45f30abeef377cfd8de1e8672889aafdee8d941687c1b0a46fedf1bcf"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0030_00_independent_evaluation.json",
+      "sha256": "303a24ccc219b588c11d4ba25d898b9000782416bc75007b6dc19a0f4945179e"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0030_00/research_completion.json",
+      "sha256": "5f1c0bafb90f0196ae95c05395c3f8a8686972392d2125ceaf0302f94a8a5bde"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0046_00_independent_evaluation.json",
+      "sha256": "f39381eafc703418a37c44b316324fa7c9025ae2d86d216e54467df04bc32ef3"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/scannet/scene0046_00/research_completion.json",
+      "sha256": "d34c4ec4c0a1e2cad5783f9eeb1fe7178bd1b44fac4a054779df9a842a4e0079"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/hypersim__ai_001_010_independent_evaluation.json",
+      "sha256": "b48f9061052612c7e69b942727bd78a39b297706970c31aacc5bc90b1819e32a"
+    },
+    {
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle/evidence_preserving_identity/hypersim/ai_001_010/research_completion.json",
+      "sha256": "8a915d446e8508d4f24c2c1099b3a6c03b35e8408e2e3b2e6f8d9fd7c0ce8755"
+    }
+  ],
+  "diagnosis_reads_existing_evaluations_only": true,
+  "evaluator_runs": 0,
+  "no_GT_export_to_construction": true,
+  "no_training": true,
+  "formal_default": "v19",
+  "candidate_promoted": false,
+  "script_sha256": "da2072b8f2dbfd8772e8ddf9ce5f4fc371543773816f902e4aed836539ac40f0"
+}

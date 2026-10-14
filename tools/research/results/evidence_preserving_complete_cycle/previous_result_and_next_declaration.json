@@ -1,0 +1,329 @@
+{
+  "complete": true,
+  "scan_results": [
+    {
+      "scene": "scene0011_00",
+      "candidate": {
+        "all_ap": 0.41611150127189805,
+        "all_ap_50%": 0.719283535552333,
+        "all_ap_25%": 0.7289794526996728,
+        "classes": {
+          "object": {
+            "ap": 0.41611150127189805,
+            "ap50%": 0.719283535552333,
+            "ap25%": 0.7289794526996728
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.41611150127189805,
+          "all_ap_50%": 0.719283535552333,
+          "all_ap_25%": 0.7289794526996728,
+          "classes": {
+            "object": {
+              "ap": 0.41611150127189805,
+              "ap50%": 0.719283535552333,
+              "ap25%": 0.7289794526996728
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3088585354411982,
+          "all_ap_50%": 0.7025028403787802,
+          "all_ap_25%": 0.9016587689442875,
+          "classes": {
+            "object": {
+              "ap": 0.3088585354411982,
+              "ap50%": 0.7025028403787802,
+              "ap25%": 0.9016587689442875
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0015_00",
+      "candidate": {
+        "all_ap": 0.405332076640017,
+        "all_ap_50%": 0.6045625382540418,
+        "all_ap_25%": 0.9283705533259785,
+        "classes": {
+          "object": {
+            "ap": 0.405332076640017,
+            "ap50%": 0.6045625382540418,
+            "ap25%": 0.9283705533259785
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.40771209386343793,
+          "all_ap_50%": 0.6113344299569529,
+          "all_ap_25%": 0.9348034579499254,
+          "classes": {
+            "object": {
+              "ap": 0.40771209386343793,
+              "ap50%": 0.6113344299569529,
+              "ap25%": 0.9348034579499254
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.46167841891059946,
+          "all_ap_50%": 0.6346092116917955,
+          "all_ap_25%": 0.8801726414914994,
+          "classes": {
+            "object": {
+              "ap": 0.46167841891059946,
+              "ap50%": 0.6346092116917955,
+              "ap25%": 0.8801726414914994
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0019_00",
+      "candidate": {
+        "all_ap": 0.27729276895943555,
+        "all_ap_50%": 0.35798941798941797,
+        "all_ap_25%": 0.5195719095719096,
+        "classes": {
+          "object": {
+            "ap": 0.27729276895943555,
+            "ap50%": 0.35798941798941797,
+            "ap25%": 0.5195719095719096
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.27729276895943555,
+          "all_ap_50%": 0.35798941798941797,
+          "all_ap_25%": 0.5195719095719096,
+          "classes": {
+            "object": {
+              "ap": 0.27729276895943555,
+              "ap50%": 0.35798941798941797,
+              "ap25%": 0.5195719095719096
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.28595238095238096,
+          "all_ap_50%": 0.4468783068783069,
+          "all_ap_25%": 0.7861904761904762,
+          "classes": {
+            "object": {
+              "ap": 0.28595238095238096,
+              "ap50%": 0.4468783068783069,
+              "ap25%": 0.7861904761904762
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0025_00",
+      "candidate": {
+        "all_ap": 0.22070917323088823,
+        "all_ap_50%": 0.37181805051585265,
+        "all_ap_25%": 0.6622040925552956,
+        "classes": {
+          "object": {
+            "ap": 0.22070917323088823,
+            "ap50%": 0.37181805051585265,
+            "ap25%": 0.6622040925552956
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.22070917323088823,
+          "all_ap_50%": 0.37181805051585265,
+          "all_ap_25%": 0.6622040925552956,
+          "classes": {
+            "object": {
+              "ap": 0.22070917323088823,
+              "ap50%": 0.37181805051585265,
+              "ap25%": 0.6622040925552956
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.33582955374371687,
+          "all_ap_50%": 0.5591284498193505,
+          "all_ap_25%": 0.7773008291046445,
+          "classes": {
+            "object": {
+              "ap": 0.33582955374371687,
+              "ap50%": 0.5591284498193505,
+              "ap25%": 0.7773008291046445
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0030_00",
+      "candidate": {
+        "all_ap": 0.24053798403550697,
+        "all_ap_50%": 0.47073114737233046,
+        "all_ap_25%": 0.5672770599266005,
+        "classes": {
+          "object": {
+            "ap": 0.24053798403550697,
+            "ap50%": 0.47073114737233046,
+            "ap25%": 0.5672770599266005
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.24053798403550697,
+          "all_ap_50%": 0.47073114737233046,
+          "all_ap_25%": 0.5672770599266005,
+          "classes": {
+            "object": {
+              "ap": 0.24053798403550697,
+              "ap50%": 0.47073114737233046,
+              "ap25%": 0.5672770599266005
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.3242399038529188,
+          "all_ap_50%": 0.5428366894905762,
+          "all_ap_25%": 0.7213553342729764,
+          "classes": {
+            "object": {
+              "ap": 0.3242399038529188,
+              "ap50%": 0.5428366894905762,
+              "ap25%": 0.7213553342729764
+            }
+          }
+        }
+      }
+    },
+    {
+      "scene": "scene0046_00",
+      "candidate": {
+        "all_ap": 0.3619707470611858,
+        "all_ap_50%": 0.6360274162387936,
+        "all_ap_25%": 0.7614304941458406,
+        "classes": {
+          "object": {
+            "ap": 0.3619707470611858,
+            "ap50%": 0.6360274162387936,
+            "ap25%": 0.7614304941458406
+          }
+        }
+      },
+      "baselines": {
+        "v19": {
+          "all_ap": 0.3630507251228712,
+          "all_ap_50%": 0.6374937344734044,
+          "all_ap_25%": 0.7614304941458406,
+          "classes": {
+            "object": {
+              "ap": 0.3630507251228712,
+              "ap50%": 0.6374937344734044,
+              "ap25%": 0.7614304941458406
+            }
+          }
+        },
+        "ESAM": {
+          "all_ap": 0.4650899035473615,
+          "all_ap_50%": 0.6869239224897226,
+          "all_ap_25%": 0.8168711431458022,
+          "classes": {
+            "object": {
+              "ap": 0.4650899035473615,
+              "ap50%": 0.6869239224897226,
+              "ap25%": 0.8168711431458022
+            }
+          }
+        }
+      }
+    }
+  ],
+  "kitchen_boxes": {
+    "geometry_only_box_AP25": 0.5677962412424149,
+    "geometry_only_box_AP50": 0.27343135523315454,
+    "geometry_only_box_AP": 0.10748099622965576
+  },
+  "kitchen_points": {
+    "all_ap": 0.3544024683228131,
+    "all_ap_50%": 0.5738530753483579,
+    "all_ap_25%": 0.7272568270928927,
+    "classes": {
+      "object": {
+        "ap": 0.3544024683228131,
+        "ap50%": 0.5738530753483579,
+        "ap25%": 0.7272568270928927
+      }
+    }
+  },
+  "evaluation_receipts": [
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0011_00_independent_evaluation.json",
+      "sha256": "182eb99210938c495da183e2cfa7a5f99032841e2d92c362b39c80fd22e5378d"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0015_00_independent_evaluation.json",
+      "sha256": "729d93e5c1638e96bf2096056cc563c92071f4774ed569073166f8c21a92fa65"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0019_00_independent_evaluation.json",
+      "sha256": "63fc4b70b9a1f8b682b7cf92420af8e2ab463529705ad4af1cb846f153c63c86"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0025_00_independent_evaluation.json",
+      "sha256": "97197a725233787bc7e02582b9b17b9d9414bc49d077bbb6d5ba6680df557189"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0030_00_independent_evaluation.json",
+      "sha256": "303a24ccc219b588c11d4ba25d898b9000782416bc75007b6dc19a0f4945179e"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/scannet__scene0046_00_independent_evaluation.json",
+      "sha256": "f39381eafc703418a37c44b316324fa7c9025ae2d86d216e54467df04bc32ef3"
+    },
+    {
+      "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_bundle/cycle_declarations/fixed_evaluation/hypersim__ai_001_010_independent_evaluation.json",
+      "sha256": "b48f9061052612c7e69b942727bd78a39b297706970c31aacc5bc90b1819e32a"
+    }
+  ],
+  "completed_full_maps_and_fixed_evaluation": true,
+  "formal_default": "v19",
+  "promoted": false,
+  "distinct_completed_method_families": 16,
+  "completed_diagnosis": {
+    "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/evidence_preserving_diagnosis/completed_cycle_diagnosis.json",
+    "sha256": "e56cf079808ed2243ffd27f6ce6c992b272d913b20f5ab50be205988ce2d49b9"
+  },
+  "next_policy": "branch_preserving_native_geometry",
+  "next_queue": {
+    "state": "uniform_full_replay",
+    "pid": 452862,
+    "completed_stages": [
+      {
+        "stage": "missing_actual_cores",
+        "exit_code": 0,
+        "log": {
+          "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle/missing_actual_cores.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "AP_computed": false,
+    "updated_at_utc": "2026-10-14T02:13:05.551923+00:00"
+  },
+  "next_contract_tests": 82,
+  "next_AP_available": false,
+  "next_source_sha256": "1f9bd6ab195ff6db3702f11cae589182acc163c9145984f4c55a502fcea9c02c",
+  "new_API_calls": 0,
+  "training": false,
+  "report_source_sha256": "77f8fac941c6f88c6c5fa59f9553e2089ba15567f1b7c715197c26314141435a"
+}

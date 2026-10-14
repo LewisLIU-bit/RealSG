@@ -1,0 +1,16 @@
+{
+  "state": "uniform_full_replay",
+  "pid": 452862,
+  "completed_stages": [
+    {
+      "stage": "missing_actual_cores",
+      "exit_code": 0,
+      "log": {
+        "path": "/mnt/c/Users/22174/Documents/Codex/2026-10-03/nin/v20_work/branch_preserving_bundle/queued_cycle/missing_actual_cores.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "AP_computed": false,
+  "updated_at_utc": "2026-10-14T02:13:05.551923+00:00"
+}

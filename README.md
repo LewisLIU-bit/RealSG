@@ -621,3 +621,7 @@ The old v2 candidate queue was stopped after four repeated plane/face publicatio
 ### Completed coherent negative result and evidence-preserving next batch
 
 All seven closed maps and fixed evaluations completed. The original three development scans and010 regressed;0030 improved but no scan surpassed ESAM in all three metrics. Formal v19 is retained. Independent geometry/ranking diagnosis shows real geometry losses and zero fresh independent admissions. The next uniform `evidence_preserving_local_identity` batch protects complete native measurements, uses local positive duplicate/whole vetoes, and requires stable dual-source native extensions.75 contracts pass; real queue PID 383225 is active, with no new AP/training/API yet. See report27.18 and AGENTS15.25; no duplicate dispatch.
+
+### Native preservation result and branch/canonical geometry batch
+
+The seven-domain evidence-preserving maps and fixed evaluations completed with exit0. Four scans equal v19,0015/0046 slightly regress. Kitchen common-point AP50 gains0.98pp but historical boxes regress; no promotion. Read report27.19/AGENTS15.26. The next uniform batch quarantines independently corroborated merged observers and retains authenticated actual upstream canonical shapes only for exact unchanged native measured identities.82 contracts pass; actual queue PID 452862 is active. No new AP/training/API. Six scans plus010 remain partial requested scope;0050 stopped,0063 unavailable.
