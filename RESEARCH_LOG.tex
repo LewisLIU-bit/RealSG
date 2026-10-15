@@ -30,7 +30,7 @@
 
 
 
-\textbf{持续研究最新进度：} MV3DIS已完成原生前端、三ScanNet构建及独立评价，三场等权AP40.47\%，v19为36.70\%；MaskClustering缓存适配六场构建和独立评价全部完成，服务退出0。 新三场Hypersim已通过输入校验并完成168帧CropFormer缓存。ESAM六场等权复合AP17.87\%；v19新Hypersim因GPT中转连接失败仍无地图/AP，六场胜负与论文条件pending。详见27.26；正式v19、算法0/3及零新增训练保持。
+\textbf{持续研究最新进度：} MV3DIS三ScanNet等权AP40.47\%，v19为36.70\%；其新Hypersim 168帧GroundingDINO+SAM2前端已exit 0，但官方3D需要ScanNet网格/超点，固定新场景无兼容几何输入，因此新域3D/AP仍缺失。MaskClustering缓存适配六场构建/独立评价全部完成；ESAM六场等权复合AP17.87\%。v19新Hypersim仍无完整缓存、地图/AP，六场胜负与论文条件pending。详见27.27；正式v19、算法0/3及零新增训练保持。
 
 
 
@@ -6448,6 +6448,25 @@ ai\_010\_003 & pending & 29.88/1.39/0.14\% & 19.75/8.66/4.35\% \\ \hline
 
 
 真实逐场数值、缓存/输入/源码/权重/预测/分数证明位于 \texttt{v20\_\allowbreak{}work/\allowbreak{}six\_\allowbreak{}scene\_\allowbreak{}runtime/\allowbreak{}actual\_\allowbreak{}baseline\_\allowbreak{}measurements\_\allowbreak{}v2.\allowbreak{}json} 及其引用的原始收据。MV3DIS为 \texttt{mv3dis\_\allowbreak{}native\_\allowbreak{}cli\_\allowbreak{}v3}，MaskClustering为 \texttt{maskclustering\_\allowbreak{}native\_\allowbreak{}graph\_\allowbreak{}v1} 与 \texttt{maskclustering\_\allowbreak{}depth\_\allowbreak{}recovery\_\allowbreak{}v2}；原生BallQuery构建为 \texttt{maskclustering\_\allowbreak{}ballquery\_\allowbreak{}ninja\_\allowbreak{}recovery/\allowbreak{}build\_\allowbreak{}receipt.\allowbreak{}json}。永久停止0050，0063缺失不阻断本地离线基线。未做开放命名、未见类拒识与关系语义同口径测试，不据未在Hypersim微调声称这些能力。
+
+
+
+\subsection*{27.27 MV3DIS新Hypersim前端完成与原生3D输入边界（2026-10-16）}
+\addcontentsline{toc}{subsection}{27.27 MV3DIS新Hypersim前端完成与原生3D输入边界（2026-10-16）}
+
+固定三个新Hypersim场景的官方GroundingDINO + SAM2.1-Hiera-L前端已真实处理全部168张预注册RGB并exit 0：ai\_005\_001 34帧、ai\_008\_005 67帧、ai\_010\_003 67帧。复用了前一阶段固定的原RGB，以文件字节和解码像素不变的符号链接满足原生\texttt{.\allowbreak{}jpg}扩展名；官方源文件、参数和权重未改，无API或训练。新预测缓存完整哈希见\texttt{mv3dis\_\allowbreak{}hypersim\_\allowbreak{}frontend\_\allowbreak{}v1/\allowbreak{}service\_\allowbreak{}status.\allowbreak{}json}与其frozen\_spec。它只是2D前端完成，不包含Hypersim三维推理或AP。
+
+
+
+随后对照官方原生3D输入链，核实\texttt{mv3dis\_\allowbreak{}main.\allowbreak{}py}从\texttt{scans\_\allowbreak{}dir/\allowbreak{}scans/\allowbreak{}<scene>/\allowbreak{}<scene>\_\allowbreak{}vh\_\allowbreak{}clean\_\allowbreak{}2.\allowbreak{}ply}载入顶点，并要求同目录ScanNet格式\texttt{.\allowbreak{}segs.\allowbreak{}json}超点标签与同长度网格顶点数组。固定Hypersim工作空间只有RGB-D/位姿及此前独立构建的GT-free观测点域，没有兼容的官方网格/超点文件。三个观测域分别有4,356,441、3,700,561、5,274,892个1厘米观测点；原三ScanNet锚点则使用136,769–237,360个重建网格顶点及871–1,611个作者超点。两者几何表示与全局图规模明显不同。
+
+
+
+本轮没有把采样点伪装成官方重建网格，也没有手造三角面或按体素合并来补\texttt{.\allowbreak{}segs.\allowbreak{}json}。那会创建一个新的3D表示/分割方法，不能作为原生MV3DIS论文方法的Hypersim实测。对应的GT-free原生契约审计保存在\texttt{v20\_\allowbreak{}work/\allowbreak{}six\_\allowbreak{}scene\_\allowbreak{}runtime/\allowbreak{}mv3dis\_\allowbreak{}hypersim\_\allowbreak{}frontend\_\allowbreak{}v1/\allowbreak{}3d\_\allowbreak{}contract\_\allowbreak{}audit.\allowbreak{}json}；确认没有足够输入之后停止此分支的3D/AP请求。此前官方3D原生实现和独立评价仅在三个ScanNet锚点完成，均值AP40.474244\%，完整逐场值在27.26；不得把此均值扩写成六场MV3DIS成绩。
+
+
+
+因此MV3DIS仍是六场比较中的部分基线：ScanNet三场有原生3D/AP，Hypersim三场只有前端缓存而无可比3D/AP，六场均值为null。Open3DIS、OpenYOLO3D等其他缺完整几何/权重/运行闭包的方法亦继续按缺失状态报告。用户六场v19 AP仍因GPT中转连接失败而pending；0050永久停止且没有重试。正式v19、论文门槛、0/3新增算法尝试和零训练保持不变。
 
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="source-sha256" content="cbfc46ece20ebcb7bf222df0a86bd4dc1af0d717fb8c76e8fb23341ac7bfdad9">
+<meta name="source-sha256" content="83b568a3e87d180979c862616b931a4dbc8f64b569e8eaab51be52f73977eae0">
 <meta name="report-version" content="v19">
 <meta name="report-updated" content="2026-10-16">
 <meta name="math-display-count" content="88">
@@ -339,6 +339,7 @@ footer { border-top:1px solid var(--line); margin-top:40px; padding-top:18px; co
 <a class="toc-depth-3" href="#section-27-24">27.24 六场等权平均AP、强基线与论文产出条件（2026-10-15）</a>
 <a class="toc-depth-3" href="#section-27-25">27.25 六场基线实测状态与论文条件（2026-10-15）</a>
 <a class="toc-depth-3" href="#section-27-26">27.26 MV3DIS真实成绩、MaskClustering与六场证据账本（2026-10-16）</a>
+<a class="toc-depth-3" href="#section-27-27">27.27 MV3DIS新Hypersim前端完成与原生3D输入边界（2026-10-16）</a>
 <a class="toc-depth-2" href="#section-28">28. 保留数据、日志与直接可视化命令</a>
 <a class="toc-depth-2" href="#section-29">29. 数学、组件与论文对应</a>
 <a class="toc-depth-3" href="#section-29-1">29.1 参考文献</a></nav>
@@ -349,7 +350,7 @@ footer { border-top:1px solid var(--line); margin-top:40px; padding-top:18px; co
 <p>更新：2026-10-16。仅保留各版本最终结果。默认原始版RAM、v11既有Qwen、v12及以后既有GPT；另保留GPT原始流程和Qwen→DINO对照。数据保留ScanNet、Hypersim和scene0802。</p>
 <p>厨房历史目标为严格AP25≥70%、AP50≥55%。用户最新研究候选保留规则为固定三个ScanNet加三个新Hypersim共六场等权平均AP高于冻结v19；AP25/AP50逐场和分域报告但非必须上涨门槛。两域点掩码/框协议及阈值端点不同，六场为用户复合统计；缺场则pending，不能用pooled或可用子集代替，不自动切换正式默认。GAU统计处理标注整体与预测小实例的粒度差异；它借助GT表面归属，不能与严格AP直接混比或宣称达到原目标。</p>
 <p>当前主流程为v19，复用每场景唯一的既有GPT与199份签名SAM3概念/放大观测。第二场景严格AP25/AP50/AP75为66.53%/43.55%/19.40%，同一成品的GAU-AP为80.00%/56.81%/23.90%；第一场景两种口径均100%。COVE恢复少视角可见身份及被掩码遗漏的实测表面，BASE自动发现并验证底部支撑残余。厨房新增15次本地SAM3几何框验证，没有新增GPT/Qwen请求。新增未参与调试的第三场景，冻结算法对比见26.6。薄柜隐藏形状仍未解决；MATCH-3D联合模型的方法见第27章，最少训练路线与自主诊断见27.6；未开始数据训练、未接入v19。</p>
-<p><strong>持续研究最新进度：</strong> MV3DIS已完成原生前端、三ScanNet构建及独立评价，三场等权AP40.47%，v19为36.70%；MaskClustering缓存适配六场构建和独立评价全部完成，服务退出0。 新三场Hypersim已通过输入校验并完成168帧CropFormer缓存。ESAM六场等权复合AP17.87%；v19新Hypersim因GPT中转连接失败仍无地图/AP，六场胜负与论文条件pending。详见27.26；正式v19、算法0/3及零新增训练保持。</p>
+<p><strong>持续研究最新进度：</strong> MV3DIS三ScanNet等权AP40.47%，v19为36.70%；其新Hypersim 168帧GroundingDINO+SAM2前端已exit 0，但官方3D需要ScanNet网格/超点，固定新场景无兼容几何输入，因此新域3D/AP仍缺失。MaskClustering缓存适配六场构建/独立评价全部完成；ESAM六场等权复合AP17.87%。v19新Hypersim仍无完整缓存、地图/AP，六场胜负与论文条件pending。详见27.27；正式v19、算法0/3及零新增训练保持。</p>
 <h2 id="heading-0">v19 更新摘要（当前最终版）</h2>
 <p>第19章保留原始对照和各最终版；第26章记录本轮最终证据。6.9保留官方GT说明、129个编号与12张图册（包含新增独立场景），默认展示当前v19的GAU实体并集及匹配，严格匹配并列。</p>
 <table>
@@ -9178,6 +9179,11 @@ GRAPH  部件、关系与发布
 <p>官方PyTorch3D BallQuery原CUDA源已实际编译，8组CPU/CUDA索引、次序、填充值完全一致，距离最大误差1.49e-8；没有声称反向或训练通过。首轮两个Hypersim失败为float深度反投影点数与作者depth&lt;20有效像素数不一致。全293帧GT-free审计实际确认：005的34帧、010的57帧失配；三个ScanNet及008全部深度数组经统一门控逐位不变。恢复只在数据适配器将作者原有效域外像素置零后交给原反投影，20米阈值未调，原输入文件和官方源码未改；四场完成结果及哈希直接复用。原失败日志/退出码保留。</p>
 <p><strong>决定与下一步。</strong> v19的新Hypersim共享GPT缓存仍仅005约31/34，另两场首请求连接失败；成功字节保留，不重发、不切模型/端点/账号/缓存根，尚无完整新场景v19地图/AP。六场v19均值、强基线完整胜负和论文条件均pending。目前不能宣称v19具有明显优势，不能开始条件论文。其他已讨论基线仍按完整权重/输入/运行闭包推进；无闭包项目明确缺失，不用论文数字填本机列。ESAM++缺完整兼容在线权重，Stream3D公开源无Python推理，Open3DIS/OpenYOLO3D尚缺完整可运行权重闭包；MV3DIS新Hypersim需要原生几何分段输入适配。所有新训练仍未启动，算法三次限额未消耗。</p>
 <p>真实逐场数值、缓存/输入/源码/权重/预测/分数证明位于 <code>v20_work/six_scene_runtime/actual_baseline_measurements_v2.json</code> 及其引用的原始收据。MV3DIS为 <code>mv3dis_native_cli_v3</code>，MaskClustering为 <code>maskclustering_native_graph_v1</code> 与 <code>maskclustering_depth_recovery_v2</code>；原生BallQuery构建为 <code>maskclustering_ballquery_ninja_recovery/build_receipt.json</code>。永久停止0050，0063缺失不阻断本地离线基线。未做开放命名、未见类拒识与关系语义同口径测试，不据未在Hypersim微调声称这些能力。</p>
+<h3 id="section-27-27">27.27 MV3DIS新Hypersim前端完成与原生3D输入边界（2026-10-16）</h3>
+<p>固定三个新Hypersim场景的官方GroundingDINO + SAM2.1-Hiera-L前端已真实处理全部168张预注册RGB并exit 0：ai_005_001 34帧、ai_008_005 67帧、ai_010_003 67帧。复用了前一阶段固定的原RGB，以文件字节和解码像素不变的符号链接满足原生<code>.jpg</code>扩展名；官方源文件、参数和权重未改，无API或训练。新预测缓存完整哈希见<code>mv3dis_hypersim_frontend_v1/service_status.json</code>与其frozen_spec。它只是2D前端完成，不包含Hypersim三维推理或AP。</p>
+<p>随后对照官方原生3D输入链，核实<code>mv3dis_main.py</code>从<code>scans_dir/scans/&lt;scene&gt;/&lt;scene&gt;_vh_clean_2.ply</code>载入顶点，并要求同目录ScanNet格式<code>.segs.json</code>超点标签与同长度网格顶点数组。固定Hypersim工作空间只有RGB-D/位姿及此前独立构建的GT-free观测点域，没有兼容的官方网格/超点文件。三个观测域分别有4,356,441、3,700,561、5,274,892个1厘米观测点；原三ScanNet锚点则使用136,769–237,360个重建网格顶点及871–1,611个作者超点。两者几何表示与全局图规模明显不同。</p>
+<p>本轮没有把采样点伪装成官方重建网格，也没有手造三角面或按体素合并来补<code>.segs.json</code>。那会创建一个新的3D表示/分割方法，不能作为原生MV3DIS论文方法的Hypersim实测。对应的GT-free原生契约审计保存在<code>v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/3d_contract_audit.json</code>；确认没有足够输入之后停止此分支的3D/AP请求。此前官方3D原生实现和独立评价仅在三个ScanNet锚点完成，均值AP40.474244%，完整逐场值在27.26；不得把此均值扩写成六场MV3DIS成绩。</p>
+<p>因此MV3DIS仍是六场比较中的部分基线：ScanNet三场有原生3D/AP，Hypersim三场只有前端缓存而无可比3D/AP，六场均值为null。Open3DIS、OpenYOLO3D等其他缺完整几何/权重/运行闭包的方法亦继续按缺失状态报告。用户六场v19 AP仍因GPT中转连接失败而pending；0050永久停止且没有重试。正式v19、论文门槛、0/3新增算法尝试和零训练保持不变。</p>
 <h2 id="section-28">28. 保留数据、日志与直接可视化命令</h2>
 <p>数据只保留ScanNet/Hypersim及scene0802。每个PartAware版本归并到一个partaware_vN目录，v12保留既有参照，v13、v14、v15、v16、v17、v18和v19各只保留一套包含两个场景的最终成品；原始RAM、GPT原始和Qwen→DINO对照分别保留。scene0802的矫正输入、基础/改进流程结果及fuse点云保留，443份矫正位姿与输入逐文件一致。3RScan/KITTI、中途试验和无用调试日志按用户要求删除，没有备份。</p>
 <p>最新命令显示正式完成点云；RSI下层曲面是已标记的形状假设。改成instance_cloud_cleaned.ply可只查看真实观测，配合topology_map_observed.json查看实测框。</p>

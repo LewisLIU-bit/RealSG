@@ -1,0 +1,33 @@
+{
+  "state": "frontend_complete_3D_pending",
+  "pid": 172,
+  "started_at_utc": "2026-10-15T18:35:09.278589+00:00",
+  "scenes": [
+    {
+      "scene": "ai_005_001",
+      "state": "frontend_complete_3D_pending",
+      "frames": 34,
+      "path": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_005_001.pth",
+      "sha256": "9e9b5154effcf7c4c066c41db3f166734592bb6efaf7096eae619fb30e618286"
+    },
+    {
+      "scene": "ai_008_005",
+      "state": "frontend_complete_3D_pending",
+      "frames": 67,
+      "path": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_008_005.pth",
+      "sha256": "73680c7e32bbd140e7043de5b437dd6c22476c51d75b7df712cd9deb5d412e86"
+    },
+    {
+      "scene": "ai_010_003",
+      "state": "frontend_complete_3D_pending",
+      "frames": 67,
+      "path": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_010_003.pth",
+      "sha256": "64135ae51131b52233d0e221c2dba73b497a64eafca7fd4deae0eb18ea617946"
+    }
+  ],
+  "full_3D_AP_complete": false,
+  "API_calls": 0,
+  "training": false,
+  "updated_at_utc": "2026-10-15T18:55:56.284851+00:00",
+  "official_source_unchanged": true
+}

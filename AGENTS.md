@@ -1175,3 +1175,11 @@ MaskClustering：六场构建和独立评价全部完成，服务退出0。 三S
 ESAM从未舍入原值重算六场复合50.979584/31.100585/17.867636%，历史四舍五入17.8698更正为原值统计，不重跑评价。WSL/GPU访问已恢复，旧权限阻塞是历史状态。新Hypersim168 CropFormer缓存、输入校验均已完成，不重跑；v19 GPT约31/34、0/67、0/67，connection failure仍阻塞，未重发或换路，未形成三场完整地图/AP。六场v19及论文pending、正式v19、0/3新算法尝试、16方法族、零训练保持。其余基线缺完整运行闭包如实列，不用下载/随机前向/论文数冒称完成。0050永久停，0063缺失不阻断；不push、不触碰OP3DSG/GSA/frontend README脏项。
 
 MV3DIS新Hypersim本地原生前端服务 `mv3dis_hypersim_frontend_v1`已声明并启动，固定168RGB/官方权重/原ScanNet200文本，等共享GPU锁，不重复。只代表前端运行，不代表3D/AP；下一步需GT-free原生几何分段输入适配，不能以前端冒称六场完成。原125ScanNet前端不会重跑。
+
+### 15.35 2026-10-16 MV3DIS Hypersim前端终止边界
+
+MV3DIS新Hypersim官方GroundingDINO+SAM2.1-Hiera-L前端已真实完成168帧并exit0；34/67/67，原RGB字节及解码像素不变，未调用API/训练。服务`v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1`状态`frontend_complete_3D_pending`。
+
+之后的官方MV3DIS 3D主程序需要每场ScanNet路径格式的`*_vh_clean_2.ply`和`*.segs.json`超点，且标签长度与同一网格点序严格一致。固定新Hypersim工作空间无兼容网格/超点，只有RGB-D位姿及独立的GT-free观测域；原观察域4,356,441/3,700,561/5,274,892点，ScanNet原生锚点网格136,769–237,360点、作者超点871–1,611。拒绝伪造官方mesh/segs或将新手工体素图冒充原生3D AP，3场Hypersim MV3DIS AP保留为missing。审计`v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/3d_contract_audit.json`；源码/输入/前端缓存哈希留存。此为输入表示闭包缺失，不是算法或成绩退步，不重复前端/不改冻结源。
+
+更新状态账本时保持MV3DIS六场均值null，标注3个Hypersim前端已完成但无3D/AP；不能把ScanNet AP40.47%标为六场成绩。报告27.27，正式v19、ESAM/MV3DIS ScanNet既有AP及MaskClustering六场成绩不变；v19 GPT仍有原连接失败边界，0050永久停止、0063缺缓存不阻断离线工作，算法尝试0/3、训练0。

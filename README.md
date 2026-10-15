@@ -681,7 +681,7 @@ MV3DIS completed its official GroundingDINO+SAM2.1-Hiera-L frontend and native
 Per-scene AP:34.46%,44.00%,42.97%; equal-scene mean40.47% versus frozen v19
 36.70%. Source and native markers remain unchanged. Signed key-only adaptation
 and fresh CLI cwd resolved the two preserved earlier bookkeeping failures.
-Hypersim MV3DIS AP is pending; no complete six-scene ranking is claimed.
+The official GroundingDINO+SAM2 frontend is complete for all168 fixed new Hypersim RGBs. Native 3D/AP remains missing: the official MV3DIS 3D loader requires a ScanNet-style mesh and per-vertex .segs.json, while these fixed workspaces only contain RGB-D/pose and GT-free observed points. No synthetic mesh or voxel graph was substituted. MV3DIS therefore has only the three ScanNet AP results and no six-scene mean; no complete six-scene ranking is claimed.
 The local official frontend service for the168 fixed new Hypersim RGBs is
 declared and waits for the shared GPU lock; this is only frontend work, with
 native geometry-segmentation input adaptation and3D/AP still pending.
@@ -702,4 +702,4 @@ sparse-input/CropFormer sensitivity gave ScanNet mean AP28.65%.
 Domain protocols remain distinct, and these adaptations and failure boundaries
 are reported. Frozen v19 still lacks new Hypersim maps/AP because its GPT relay
 failed; six-scene v19 advantage and paper condition remain pending.
-See `v20_work/six_scene_runtime/actual_baseline_measurements_v2.json` and report27.26.
+See `v20_work/six_scene_runtime/actual_baseline_measurements_v2.json`, the MV3DIS native 3D contract audit, and report27.27.

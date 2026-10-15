@@ -1,6 +1,6 @@
 {
   "schema": "eviscene.six_scene_cohort_status.v1",
-  "updated_at_utc": "2026-10-15T18:39:36.020216+00:00",
+  "updated_at_utc": "2026-10-15T20:40:39.418743+00:00",
   "decision_file": "v20_work/six_scene_decision.json",
   "mean_definition": "six equal scene weights, per-scene AP; not pooled AP",
   "v19": {
@@ -244,7 +244,7 @@
       "cohort_complete": false,
       "six_scene_mean_AP": null,
       "actual_new_inference_this_turn": true,
-      "status": "Official native 2D + 3D inference/evaluation complete on three ScanNet anchors; Hypersim AP pending",
+      "status": "Official native 2D frontend exit0 on all 168 new Hypersim RGBs; official 3D/AP pending because mesh/superpoint input contract is unavailable",
       "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local",
       "actual_frontend_complete": true,
       "frontend_receipt": "v20_work/six_scene_runtime/mv3dis_maskgen.log",
@@ -308,7 +308,32 @@
           "protocol": "class_agnostic_point_mask_0.50_0.90"
         }
       },
-      "actual_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json"
+      "actual_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json",
+      "hypersim_frontend": {
+        "service": "v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1",
+        "state": "frontend_complete_3D_pending",
+        "frontend_exit": 0,
+        "frontend_status_sha256": "aec863e44ebe05d7d554867c2da1346ff5b6beb5fc4c89e7afac70b96f8c47cb",
+        "frozen_spec_sha256": "309f7331caba2c61ab64144cd1052f9ee9ab014ed2521ec389471b5de2ce0c1d",
+        "contract_audit": "v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/3d_contract_audit.json",
+        "contract_audit_sha256": "33861258320b0e020acae613a05cbc28a3817147c55704d20a5436fc8410a7a8",
+        "frames": {
+          "ai_005_001": 34,
+          "ai_008_005": 67,
+          "ai_010_003": 67
+        },
+        "masks_sha256": {
+          "ai_005_001": "9e9b5154effcf7c4c066c41db3f166734592bb6efaf7096eae619fb30e618286",
+          "ai_008_005": "73680c7e32bbd140e7043de5b437dd6c22476c51d75b7df712cd9deb5d412e86",
+          "ai_010_003": "64135ae51131b52233d0e221c2dba73b497a64eafca7fd4deae0eb18ea617946"
+        },
+        "full_3D_AP_complete": false,
+        "AP_computed": false,
+        "official_source_unchanged": true,
+        "API_calls": 0,
+        "training": false,
+        "boundary": "Official MV3DIS 3D loader requires ScanNet-style mesh and .segs.json superpoints; fixed Hypersim workspaces contain only RGB-D/pose and GT-free observed domains. No synthetic voxel/mesh substitute was run."
+      }
     },
     {
       "name": "MaskClustering",
@@ -520,5 +545,5 @@
   },
   "paper_condition": "pending: v19 new Hypersim AP and strong-baseline six-scene comparison incomplete",
   "formal_default": "v19",
-  "blocker": "Persistent GPT image relay connection failure; local WSL/GPU execution is available"
+  "blocker": "v19 GPT image relay remains failed; MV3DIS new Hypersim frontend is complete but native 3D mesh/superpoint input contract is unavailable; no synthetic substitute run"
 }
