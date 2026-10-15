@@ -1,0 +1,30 @@
+{
+  "schema": "eviscene.MV3DIS_native_independent_AP.v1",
+  "scene": "scene0011_00",
+  "complete": true,
+  "metrics": {
+    "all_ap_25%": 0.7952008928571429,
+    "all_ap_50%": 0.59375,
+    "all_ap": 0.34458261645761645
+  },
+  "predictions": 65,
+  "mesh_vertices": 237360,
+  "eligible_GT_instances": 28,
+  "native_prediction_sha256": "bb239db415ea3ee4c463a51f0a32a0d57f9ab0dcab921d5390353374dc0324ce",
+  "native_prediction": "/home/lewisliu/baselines/mv3dis_outputs/native_cli_v3/scene0011_00/final/scene0011_00.pth",
+  "GT_hashes": {
+    "mesh_sha256": "2941664625d52110aefbfb2b5fd3c869c3f51b999a036a27ba3e0033e3bf21f5",
+    "segments_sha256": "00546eb1505379add58fb3792d03f8b8dddef1bd60d357b243e040c4db3404e2",
+    "aggregation_sha256": "155e188c1bababbe5522931b1cf7c6c971cb4464e75ab389de752afeffe6b23b",
+    "mapping_sha256": "68674782476d967c35e8d0776933b70e10d21f1ea8019eba20221d38275139c0"
+  },
+  "evaluator_sha256": "0ecbb4fde815af2973acd1f493fee7ab42d777c0c36a5174076dbae22594c64c",
+  "original_decoder_sha256": "c67335c765f49e1fd415378c0815ff64a7740e163240986f7a0a2da6ff4848de",
+  "confidence": "Native exported class-agnostic labels have constant 1.0 confidence",
+  "mask_filter_or_NMS_added": false,
+  "source_mesh_order_unchanged": true,
+  "GT_in_construction": false,
+  "model_reruns_in_evaluation": 0,
+  "protocol": "class_agnostic_point_mask_0.50_0.90",
+  "timestamp_utc": "2026-10-15T18:02:54.833543+00:00"
+}

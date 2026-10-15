@@ -1,0 +1,21 @@
+{
+  "complete": true,
+  "scene": "ai_008_005",
+  "metrics": {
+    "AP25": 0.23710052501300705,
+    "AP50": 0.19208086713631822,
+    "AP": 0.10022049729779717
+  },
+  "predictions": 50,
+  "protocol": {
+    "eligible_GT": 63,
+    "independent_GT_source_sha256": "a5851a86556412ecb67f2644b28de9f63016d474db2da81d2f164887e1888047",
+    "protocol": "strict_geometry_box_0.50_0.95",
+    "box_source": "Bounds of native predicted measured masks; no learned/amodal box head"
+  },
+  "independent_evaluation": true,
+  "prediction_sha256": "c9441f60cff585a51863171e0f9d9cf7ec7875d4bbccf5fe73a3c6d12be7cb57",
+  "GT_in_construction": false,
+  "original_source_byte_unchanged": true,
+  "full_official_paper_reproduction": false
+}

@@ -1,0 +1,174 @@
+{
+  "complete": true,
+  "scene": "scene0019_00",
+  "frames": 15,
+  "source_index_sha256": "1d1f17e7edf9e3acdf570f23a75dcbe98cd0c5bf296b25ed767ca0cf7e092a6a",
+  "model_signature": "17fdf8dc66a875bf75056ac2a36aa5884e741824b7ef5f39f29c7c6edf574809",
+  "geometry": {
+    "kind": "Original unlabeled ScanNet reconstructed mesh vertices",
+    "source": "/home/lewisliu/datasets/scannet/scans/scene0019_00/scene0019_00_vh_clean_2.ply",
+    "sha256": "fad4b0d0a086bf6cc7885104efbe926208935fc0cb690b227fb3678b561002be"
+  },
+  "input_manifest_sha256": "0be3768df15263bde3b58fa255b68147f12f923c300b647f40b5437a8c60a2d7",
+  "GT_in_construction": false,
+  "mask_gates": {
+    "score_at_least": 0.5,
+    "original_pixel_area_at_least": 400
+  },
+  "original_maskclustering_thresholds": {
+    "mask_visible_threshold": 0.3,
+    "undersegment_filter_threshold": 0.3,
+    "view_consensus_threshold": 0.9,
+    "contained_threshold": 0.8,
+    "point_filter_threshold": 0.5,
+    "dataset": "scannet",
+    "cropformer_path": "/raid/miyan/ckpt/Mask2Former_hornet_3x_576d0b.pth",
+    "step": 10
+  },
+  "sampling": "All fixed preselected frames, step1; explicit sparse-input adaptation",
+  "actual_pytorch3d_CUDA_binary_sha256": "dad886d575277de7501a128f7a86053d215a8a7ea2c18d07c0170283f6d26f19",
+  "records": [
+    {
+      "frame_id": "000000",
+      "cached_entity_receipt_sha256": "b55e9f09827366039f2ef6193b00dbc21ab7aec923304df8bce4873bdef8ae1a",
+      "original_rgb_sha256": "06f13ac4c44884e86aae8e1689572043d681b0fcf2ec56b9b07429e3b96f4ab2",
+      "depth_sha256": "92e1b294960458e07570116c4133c543b46670c6876c15a7597707dd33a616df",
+      "pose_sha256": "0246658e9313354a8cc4c74eba922976070990e3c5b564e76ac87dd580381cce",
+      "masks_after_native_gates": 8,
+      "aligned_mask_sha256": "3c54693cd682d02c5b6ac1454e9c8fb597dfd533e123ad49a707f815827f9652"
+    },
+    {
+      "frame_id": "000040",
+      "cached_entity_receipt_sha256": "d538b91669fbdc66f3cd5fc374ba693c00329ebb6a52d7d4769eb04b2cba5872",
+      "original_rgb_sha256": "6e31950fb8f8907acde55f310b07709188f34bfc7d81220a147d4ae674eac808",
+      "depth_sha256": "49aeb49367ffa566b87c7b629753bfbeae1c423a0bd234f0dbc66cc878fdb490",
+      "pose_sha256": "1c6bc7ae6a6a4ea81471c45e0e97a0304ec8f6309b10fe94c1eb4908bfb9defc",
+      "masks_after_native_gates": 8,
+      "aligned_mask_sha256": "8f25f9f114d9fd64a0ca279cb95ae35bf11cf255792ca933fc985b8fd67b4c95"
+    },
+    {
+      "frame_id": "000080",
+      "cached_entity_receipt_sha256": "e7e3c903fb4d21a2fb086f42cac1890e9c140bfa1ab638d3fd5f30b099e1d0fa",
+      "original_rgb_sha256": "ecdeee176e924c00297463de1fd08d6ef4b12a21806be5a1a359d3c09a653853",
+      "depth_sha256": "881104105faf44139a55e3ad59d3996ac04be3ba265804b0809b27bc0df7abea",
+      "pose_sha256": "cb4d7019a10b79a95bd10c833f89a7ec9df835a601325d8e7373784e48ef1e93",
+      "masks_after_native_gates": 11,
+      "aligned_mask_sha256": "56210e8f0c3429e5036420605877e53078f4a79c424b2914205f92815a4c2367"
+    },
+    {
+      "frame_id": "000120",
+      "cached_entity_receipt_sha256": "29388c97b3b2204da06c18bf921d86cf6ee7f06435ed49129479e98a601c66bf",
+      "original_rgb_sha256": "9f7c98c11273479c374a1266184dac13e8be1ff6cd569bfeb6e9e9454b8083ce",
+      "depth_sha256": "c4c6436630979f0f89effc7f1290471775f0f43a2bd9f3c6b9840f14ec4dee52",
+      "pose_sha256": "766506534081a1404112d3ac5a424196e5f275bdc4556bdd7a2912e2748c6c19",
+      "masks_after_native_gates": 5,
+      "aligned_mask_sha256": "ae72aa849288847fa2c0f04893882d79e660eead445afe37c064c8022a46dfc8"
+    },
+    {
+      "frame_id": "000160",
+      "cached_entity_receipt_sha256": "c2c4cbf01fd442f4fa80ea3090150f42e10105f283cc7915f5e51c94e9e2ab39",
+      "original_rgb_sha256": "a510427f9ff2b8d31d213a3bd2f9d1647d5d67ff5f4296a9894bc3e1377eb13e",
+      "depth_sha256": "def8052399bc4f336131e3d83b5196b868a21a4ebd06a2fd2221cbc2d7fcf2e6",
+      "pose_sha256": "c26683b46ba17a5acc1173726f6609e72c5950b80e48da6f7cbb7cf8c26d9037",
+      "masks_after_native_gates": 20,
+      "aligned_mask_sha256": "a06df32e849e63ef17f6e8909dc6668b5fc3b2fe52ab43e32dff84a4fcba2ab0"
+    },
+    {
+      "frame_id": "000200",
+      "cached_entity_receipt_sha256": "26ba8807df4a6889f0169ea7fa572097fc0cb0fa99599df221ef312665d4dc59",
+      "original_rgb_sha256": "6efa59a4f31499f3bb6911f0fea9b558b0a68ae01da5b131c63189168f57f396",
+      "depth_sha256": "1a2a8ecee4c54549c50773a93d194b1406825f1b1473d8a42f549c30b1d25ccc",
+      "pose_sha256": "de780d96c61148487b590260c314f8e74e2037241c89b7781a3733b6536ef440",
+      "masks_after_native_gates": 24,
+      "aligned_mask_sha256": "ca3f3c1f972c957111fcac7e69d7924a661ec0827862dc3973ab88b43c1c809f"
+    },
+    {
+      "frame_id": "000240",
+      "cached_entity_receipt_sha256": "05849c6c26e655cff8d18f261bf97b63f41c64a3b2bac1295792b66a3dd990af",
+      "original_rgb_sha256": "3af37ebfe540ba98eb9c76134731226bd533084853af7156352d42b49eed7d6f",
+      "depth_sha256": "e5b2b55193957f5a0395eafc21ae2159f58d54e63a26e8557ad14206ff3d2da0",
+      "pose_sha256": "5b0fc3f2f404e5f339f2b546261c72a3d12539ab4aa2f268caa761ca00da5b2e",
+      "masks_after_native_gates": 12,
+      "aligned_mask_sha256": "753df09e83c9cb86216bbbc1a7deb5dfba4cfda22a73ad44f4b987e0d1aeb77e"
+    },
+    {
+      "frame_id": "000280",
+      "cached_entity_receipt_sha256": "4621c9d099cebfe656b2cf86588ce05fafe2a775659592c1bca65720fbe82448",
+      "original_rgb_sha256": "14e3a4ea9b10e202b74700be5007a1ea309ef4f470f2631aaa71d36de22d97ba",
+      "depth_sha256": "d5a4beb39eaebe888b87790aef0cae85608d007b52f4e876cb4ce77da563a1af",
+      "pose_sha256": "7aaeb7be0d2d1f5a3c0bbe129a276945111043966863146d8528bfb21cf6af7a",
+      "masks_after_native_gates": 6,
+      "aligned_mask_sha256": "12933963ada701e91c263b8e743269d856614a69d599356ea02aed0741985743"
+    },
+    {
+      "frame_id": "000320",
+      "cached_entity_receipt_sha256": "d18fdbb6d9f45bd323a67b65ae4a4671c1eb9af18bbe37919a8eb182fb49cede",
+      "original_rgb_sha256": "8b0f9701b16ce488d330120a65533b26b4174d7946c98b2dbaa9387fff0c78aa",
+      "depth_sha256": "880155d2705999a738445b9d15efd16f383861fe5d6fb6c5d6cfb9ff14b802d3",
+      "pose_sha256": "4fad185d4db241abe2fe7097caedf1a609978d4a7295ef7610e377a64835c509",
+      "masks_after_native_gates": 7,
+      "aligned_mask_sha256": "6981f93ff09165d3d358038aac92098b11cce9946e8b122e41d4713e2f65ffaf"
+    },
+    {
+      "frame_id": "000360",
+      "cached_entity_receipt_sha256": "ba71bdc707ff37abca7dd6f5968a7f6eea3fa964139ceca51593e227154852de",
+      "original_rgb_sha256": "02326253e1bab69b3cb7743e7d643539138751866dc071d7520e917f31533acc",
+      "depth_sha256": "c10a202e915611a39af20241c073d8dec9722d5edb0eb743e72c7331fa3d8ab0",
+      "pose_sha256": "7dcce5b127bab5443bb18b837dc63a4b2e825a0e78f054b96b3d76d321e1c923",
+      "masks_after_native_gates": 8,
+      "aligned_mask_sha256": "377d9148a1f0825b9b2cd392abdce905d1849d1553c6a40a46a1b80589f4b5ff"
+    },
+    {
+      "frame_id": "000400",
+      "cached_entity_receipt_sha256": "0d3825886a2a5e7182e07dbe8095d7a3394272601d2c79a3e9fb3667921a195b",
+      "original_rgb_sha256": "f6c8773d853ca167a3e0ce58c476e564d43f292968a65e966521aef997ca52e6",
+      "depth_sha256": "ab5e244a071c14ba45f713dc474ac5470034013c79baef18c68b88d1bcea8284",
+      "pose_sha256": "7c71327b77eccdeb2e0ce0ae1ec69d9b85dc8a761b243116b0a1fd9afad8c492",
+      "masks_after_native_gates": 38,
+      "aligned_mask_sha256": "aa1959ee9e2b40c6857fc4de7cae48ff9889491220400062bca362640a916aea"
+    },
+    {
+      "frame_id": "000440",
+      "cached_entity_receipt_sha256": "31b94d5bce94e31a4d646f1805fc71fc498860eda4c467a3500543e226c17373",
+      "original_rgb_sha256": "24841ac5001016e6dcde3e69e60880ada707f59f9645175f1bfb8466fd7ed412",
+      "depth_sha256": "8179f0d4fd695425f898744aaa4c013d41be677632b8190e5ca6932f2fef61ea",
+      "pose_sha256": "2a73cf867fa3847e9e32a41d4cb45245685cde4bed07663c47744aa3b517039c",
+      "masks_after_native_gates": 42,
+      "aligned_mask_sha256": "914d5a0263392f5d4cdc7acfcf2f09fb89faac19aa60e1c3dbda22a5b4389094"
+    },
+    {
+      "frame_id": "000480",
+      "cached_entity_receipt_sha256": "7d8abc481cff19b3051ee4f0e92b76ed86bc8af96bee9ce266932b2567c041ee",
+      "original_rgb_sha256": "3a9413e98a5976e04ce1ec13705646a41441e43c4e256605b3bd18f888947440",
+      "depth_sha256": "733691e5c39dda947f73bb5ed79f17eb681e1daeb1c2a8313c9cd666531cdbe1",
+      "pose_sha256": "4d56d3392d348ec660636e4449eb33d365fdccf1c372a94158359cfddf8e77d3",
+      "masks_after_native_gates": 42,
+      "aligned_mask_sha256": "ec827b08d55bda8e4f0131b52834ce769f08bcffef5a87bca61567f2c07a2e3c"
+    },
+    {
+      "frame_id": "000520",
+      "cached_entity_receipt_sha256": "5f3eac811187ee78a8c8a8d75c01dff3391291d00dd823f7eaae68fe26b9757a",
+      "original_rgb_sha256": "cad8f025e994b44325c5f81996293eae49ddd01e3bd813c74a224ed465e00dd3",
+      "depth_sha256": "5efde0a92ec420b92614d2128cecb7c6958551c99288300bd474e9ab1e8770a0",
+      "pose_sha256": "16b42ffdaec7a02146ae41b6efef41779db59e960446d273e87d51a810494f70",
+      "masks_after_native_gates": 16,
+      "aligned_mask_sha256": "2e3b09fa38afb1e30ab02d62477534d0ae420052730a9bbaa98cb8f97646ab8b"
+    },
+    {
+      "frame_id": "000560",
+      "cached_entity_receipt_sha256": "d074c30ab81e15bd7efd86fd9b8afce720c30fbfb004880d65190edb156bc181",
+      "original_rgb_sha256": "710539332018f3e97fafdd3d47f300f2c72165900e13c7e52c0534fbbd9bc41c",
+      "depth_sha256": "d23635abc83aad0bcb1b5293bde4f53083268d7bef75021d3b320307ffc1202b",
+      "pose_sha256": "0564d23444ded941ba5eb1dd69f160d56ddb46f819a33281d3e66969f691114b",
+      "masks_after_native_gates": 8,
+      "aligned_mask_sha256": "7946f9b82562afab299243e4f8d258f38aecb25cebbb7c9ccfe8c3634f76df31"
+    }
+  ],
+  "output": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0019_00/data/prediction/fixed_shared_cropformer_class_agnostic/scene0019_00.npz",
+  "output_sha256": "b29a901403f1b2182471bf0c728369dbe7232de959da656e067d0a827dcbf72c",
+  "name": "Native MaskClustering graph with signed CropFormer v2 cached frontend",
+  "full_official_paper_reproduction": false,
+  "no_new_frontend_inference": true,
+  "API_calls": 0,
+  "new_training": false
+}

@@ -68,6 +68,42 @@ not ESAM++; random encoder smoke checks are not AP results.
 The unchanged official model and tested external CPU compatibility adapters
 are documented in [baseline setup](tools/esam_baseline/README.md).
 
+## Six-scene comparison and paper decision
+
+The fixed cohort is ScanNet scene0011_00/scene0015_00/scene0019_00 plus Hypersim
+ai_005_001/ai_008_005/ai_010_003. The latest user rule retains a candidate if its
+equal-scene arithmetic mean AP improves over frozen v19. AP25/AP50 and every
+scene/domain result remain visible; their improvement is not required. Never
+replace the six-scene mean with pooled AP or an available subset. ScanNet uses
+point-mask AP (.50-.90), Hypersim uses primary geometry-box AP (.50-.95); report
+the protocol differences and domain means alongside this user-defined composite.
+The original three ScanNet v19 scene mean AP is 36.70%, distinct from pooled 37.11%.
+
+The 34/67/67 fixed new Hypersim inputs passed the actual uniform numerical
+validation with all original bytes preserved. The 168 fullshape-v2 CropFormer
+cache frames completed. Frozen v19 GPT provenance/maps/AP remain incomplete
+after a relay SQL timeout and subsequent connection failures; 31 successful
+responses are retained without resending. New Hypersim v19 AP remains missing.
+Old kitchen109/104 GT counts do not apply to the new scenes.
+
+All discussed strong baselines require actual local inference and independent
+evaluation. Source downloads, random smoke checks, paper scores and shared-GPT
+frontend variants do not count as complete official baselines. Per-method status
+and missing evidence are recorded in v20_work/six_scene_status.json.
+
+Only a completed six-scene comparison showing a clear v19 advantage over strong
+baselines triggers English and Chinese arXiv-style papers with editable sources
+and verified PDFs. Authors are exactly lewei liu / 刘乐为; focus on v19 and exclude
+discarded versions. Otherwise attempt at most three additional substantive general
+improvements (currently 0/3), then provide a practical training plan if there is
+still no clear advantage; do not start training automatically. No target-domain
+fine-tuning alone does not prove unseen-class rejection or naming accuracy.
+
+The existing eviscene heartbeat continues local baselines. WSL and GPU access
+are restored; old access failures remain historical receipts. See the actual
+measurements below and report27.26. No training or new algorithm attempts
+have started; the three-attempt counter remains0/3.
+
 ## Autonomous research cycle
 
 Formal default remains v19. The latest retained research candidate SAGE-CORE-V
@@ -637,3 +673,33 @@ All seven branch-preserving maps and recovered fixed evaluations completed exit0
 ### Native score continuity and measured-envelope batch
 
 Native score continuity completed seven fixed evaluations with exit0. All six ScanNet AP triplets equal v19;010 point AP50 +0.98pp and mean +0.11pp, strict boxes remain below v19. A no-GT audit found stable cores plus additional original measured surfaces in0015/0019 but no fully qualified split. Next measured-envelope policy binds surfaces only to identities proven by repeated cores.92 contracts pass; queue PID 657960 active, AP pending. See report27.22/AGENTS15.29. No upgrade, training or API; formal v19 remains.
+
+## Six-scene baseline measurements
+
+MV3DIS completed its official GroundingDINO+SAM2.1-Hiera-L frontend and native
+3D pipeline on the fixed125 ScanNet frames, then independent evaluation.
+Per-scene AP:34.46%,44.00%,42.97%; equal-scene mean40.47% versus frozen v19
+36.70%. Source and native markers remain unchanged. Signed key-only adaptation
+and fresh CLI cwd resolved the two preserved earlier bookkeeping failures.
+Hypersim MV3DIS AP is pending; no complete six-scene ranking is claimed.
+The local official frontend service for the168 fixed new Hypersim RGBs is
+declared and waits for the shared GPU lock; this is only frontend work, with
+native geometry-segmentation input adaptation and3D/AP still pending.
+
+MaskClustering executes the unmodified official graph/postprocessing and native
+CUDA BallQuery with existing signed fullshape-v2 CropFormer caches; this is an
+explicit frontend/sparse-input adaptation, not full official paper reproduction.
+ScanNet mean AP25/AP50/AP is69.18/40.87/15.99%; Hypersim mean is
+15.03/9.46/4.94%; six-scene composite is42.10/25.16/10.46%.
+State:complete. Two Hypersim float-depth projection failures have a
+GT-free diagnosed uniform native20m-domain repair; four identical completed
+scenes are reused, original failed receipts retained.
+
+Official frozen ESAM completed all six scenes: ScanNet mean AP35.2163%,
+new Hypersim strict-box mean0.5190%, six-scene user composite17.8676%.
+CDIS native default gave zero detections on the sparse anchors; its registered
+sparse-input/CropFormer sensitivity gave ScanNet mean AP28.65%.
+Domain protocols remain distinct, and these adaptations and failure boundaries
+are reported. Frozen v19 still lacks new Hypersim maps/AP because its GPT relay
+failed; six-scene v19 advantage and paper condition remain pending.
+See `v20_work/six_scene_runtime/actual_baseline_measurements_v2.json` and report27.26.

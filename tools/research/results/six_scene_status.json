@@ -1,0 +1,524 @@
+{
+  "schema": "eviscene.six_scene_cohort_status.v1",
+  "updated_at_utc": "2026-10-15T18:39:36.020216+00:00",
+  "decision_file": "v20_work/six_scene_decision.json",
+  "mean_definition": "six equal scene weights, per-scene AP; not pooled AP",
+  "v19": {
+    "per_scene": [
+      {
+        "scene": "scene0011_00",
+        "complete": true,
+        "metrics": {
+          "all_ap_25%": 0.7289794526996728,
+          "all_ap_50%": 0.719283535552333,
+          "all_ap": 0.41611150127189805
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json",
+        "source_summary_sha256": "787100d3aebada3fc55964933c9fe3d009cf659386cad9b583d1707656808fc9"
+      },
+      {
+        "scene": "scene0015_00",
+        "complete": true,
+        "metrics": {
+          "all_ap_25%": 0.9348034579499254,
+          "all_ap_50%": 0.6113344299569529,
+          "all_ap": 0.40771209386343793
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json",
+        "source_summary_sha256": "787100d3aebada3fc55964933c9fe3d009cf659386cad9b583d1707656808fc9"
+      },
+      {
+        "scene": "scene0019_00",
+        "complete": true,
+        "metrics": {
+          "all_ap_25%": 0.5195719095719096,
+          "all_ap_50%": 0.35798941798941797,
+          "all_ap": 0.27729276895943555
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json",
+        "source_summary_sha256": "787100d3aebada3fc55964933c9fe3d009cf659386cad9b583d1707656808fc9"
+      }
+    ],
+    "missing_scenes": [
+      "ai_005_001",
+      "ai_008_005",
+      "ai_010_003"
+    ],
+    "three_scannet_arithmetic_mean": {
+      "all_ap_25%": 0.7277849400738359,
+      "all_ap_50%": 0.5628691278329013,
+      "all_ap": 0.36703878803159046
+    },
+    "six_scene_mean_AP": null,
+    "evidence_status": "Existing frozen v19 ScanNet receipts retained; no complete new Hypersim GPT provenance/map/AP",
+    "new_hypersim": {
+      "complete": false,
+      "missing_scenes": [
+        "ai_005_001",
+        "ai_008_005",
+        "ai_010_003"
+      ],
+      "reason": "Bounded relay GPT cache stopped after SQL timeout/connection failure; successful raw responses retained, no successful frame resent, no complete provenance/map/AP"
+    }
+  },
+  "baselines": [
+    {
+      "name": "ESAM",
+      "cohort_complete": true,
+      "six_scene_mean_AP": 0.1786763645706919,
+      "actual_new_inference_this_turn": true,
+      "status": "Official frozen checkpoint: new Hypersim inference and strict-box evaluation complete; six-scene comparison pending v19",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local",
+      "scannet_arithmetic_mean": {
+        "AP25": 0.8560072955420878,
+        "AP50": 0.5946634529829609,
+        "AP": 0.35216311176805953
+      },
+      "hypersim_arithmetic_mean": {
+        "AP25": 0.16358438708426076,
+        "AP50": 0.027348256923420317,
+        "AP": 0.005189617373324189
+      },
+      "hypersim_per_scene": {
+        "ai_005_001": {
+          "complete": true,
+          "protocol": "hypersim_strict_geometry_box_0.50_0.95",
+          "metrics": {
+            "AP25": 0.0037251655629139072,
+            "AP50": 0,
+            "AP": 0
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json"
+        },
+        "ai_008_005": {
+          "complete": true,
+          "protocol": "hypersim_strict_geometry_box_0.50_0.95",
+          "metrics": {
+            "AP25": 0.18819638966697788,
+            "AP50": 0.06815588188137207,
+            "AP": 0.01413366693478738
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json"
+        },
+        "ai_010_003": {
+          "complete": true,
+          "protocol": "hypersim_strict_geometry_box_0.50_0.95",
+          "metrics": {
+            "AP25": 0.2988316060228905,
+            "AP50": 0.013888888888888888,
+            "AP": 0.0014351851851851852
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json"
+        }
+      },
+      "per_scene": {
+        "scene0011_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.9016587689442875,
+            "AP50": 0.7025028403787802,
+            "AP": 0.3088585354411982
+          },
+          "source": "scan200_work/esam_evaluation.json",
+          "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0015_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.8801726414914994,
+            "AP50": 0.6346092116917955,
+            "AP": 0.46167841891059946
+          },
+          "source": "scan200_work/esam_evaluation.json",
+          "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0019_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.7861904761904762,
+            "AP50": 0.4468783068783069,
+            "AP": 0.28595238095238096
+          },
+          "source": "scan200_work/esam_evaluation.json",
+          "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "ai_005_001": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.0037251655629139072,
+            "AP50": 0.0,
+            "AP": 0.0
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+          "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        },
+        "ai_008_005": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.18819638966697788,
+            "AP50": 0.06815588188137207,
+            "AP": 0.01413366693478738
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+          "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        },
+        "ai_010_003": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.2988316060228905,
+            "AP50": 0.013888888888888888,
+            "AP": 0.0014351851851851852
+          },
+          "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+          "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        }
+      },
+      "actual_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json"
+    },
+    {
+      "name": "ESAM++",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Public core encoder smoke pass only; full compatible trained checkpoint unavailable in prior audit",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "CDIS",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": true,
+      "status": "Official geometry backend with shared CropFormer frontend: default sparse track zero; registered sparse sensitivity result above; not full 312-scene reproduction",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local",
+      "scannet_sparse_variant_arithmetic_mean": {
+        "AP25": 0.6442476923246154,
+        "AP50": 0.5096380040570706,
+        "AP": 0.28653931042959035
+      },
+      "scannet_default_variant_arithmetic_mean": {
+        "AP25": 0,
+        "AP50": 0,
+        "AP": 0
+      },
+      "scannet_sparse_per_scene": {
+        "scene0011_00": {
+          "complete": true,
+          "protocol": "scannet_class_agnostic_point_mask_0.50_0.90",
+          "metrics": {
+            "AP25": 0.6264478764478765,
+            "AP50": 0.4736842105263158,
+            "AP": 0.23677812466839152
+          },
+          "source": "v20_work/six_scene_runtime/cdis_sparse_cropformer/service_status.json"
+        },
+        "scene0015_00": {
+          "complete": true,
+          "protocol": "scannet_class_agnostic_point_mask_0.50_0.90",
+          "metrics": {
+            "AP25": 0.7507396449704142,
+            "AP50": 0.575229801644896,
+            "AP": 0.3986422757561821
+          },
+          "source": "v20_work/six_scene_runtime/cdis_sparse_cropformer/service_status.json"
+        },
+        "scene0019_00": {
+          "complete": true,
+          "protocol": "scannet_class_agnostic_point_mask_0.50_0.90",
+          "metrics": {
+            "AP25": 0.5555555555555556,
+            "AP50": 0.48,
+            "AP": 0.2241975308641975
+          },
+          "source": "v20_work/six_scene_runtime/cdis_sparse_cropformer/service_status.json"
+        }
+      }
+    },
+    {
+      "name": "MV3DIS",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": true,
+      "status": "Official native 2D + 3D inference/evaluation complete on three ScanNet anchors; Hypersim AP pending",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local",
+      "actual_frontend_complete": true,
+      "frontend_receipt": "v20_work/six_scene_runtime/mv3dis_maskgen.log",
+      "frontend_frames": 125,
+      "frontend_outputs": {
+        "scenes": [
+          "scene0011_00",
+          "scene0015_00",
+          "scene0019_00"
+        ],
+        "weight_sha256": {
+          "GroundingDINO": "3b3ca2563c77c69f651d7bd133e97139c186df06231157a64c507099c52bc799",
+          "SAM2_1_Hiera_L": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318"
+        }
+      },
+      "backend_failure": "Historical input-key and processed.txt early-marker failures preserved; resolved by signed key-only cache adapter and fresh isolated native CLI cwd",
+      "scannet_arithmetic_mean": {
+        "AP25": 0.7830631656152489,
+        "AP50": 0.5774542366804272,
+        "AP": 0.4047424360049583
+      },
+      "hypersim_arithmetic_mean": null,
+      "per_scene": {
+        "scene0011_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.7952008928571429,
+            "AP50": 0.59375,
+            "AP": 0.34458261645761645
+          },
+          "predictions": 65,
+          "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0011_00_evaluation.json",
+          "source_sha256": "e81a7033563e015f8ec9593e5cf6bd20a1094996042fc05166f78f0e532983dd",
+          "prediction_sha256": "bb239db415ea3ee4c463a51f0a32a0d57f9ab0dcab921d5390353374dc0324ce",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0015_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.8076923076923077,
+            "AP50": 0.620094191522763,
+            "AP": 0.4399934028416423
+          },
+          "predictions": 81,
+          "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0015_00_evaluation.json",
+          "source_sha256": "2b26b0cc2baa09b9bfe99d8dadc000b843945ce785d73c025c8acbdebeae7846",
+          "prediction_sha256": "6df5392c572cdbe29889aac4c8c9e5b8cded69e67ac2a66983386dc26743fa39",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0019_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.7462962962962962,
+            "AP50": 0.5185185185185185,
+            "AP": 0.42965128871561614
+          },
+          "predictions": 34,
+          "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0019_00_evaluation.json",
+          "source_sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372",
+          "prediction_sha256": "017157752d452ae57a929ea21bd44a1b85bcedf420b3c316d6c73a7c50b66944",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        }
+      },
+      "actual_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json"
+    },
+    {
+      "name": "MaskClustering",
+      "cohort_complete": true,
+      "six_scene_mean_AP": 0.1046465646497211,
+      "actual_new_inference_this_turn": true,
+      "status": "complete: native graph, common CropFormer-v2 frontend adapter; full official paper reproduction false",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local",
+      "scannet_arithmetic_mean": {
+        "AP25": 0.6918052668052668,
+        "AP50": 0.40869534948482317,
+        "AP": 0.1598633042136869
+      },
+      "hypersim_arithmetic_mean": {
+        "AP25": 0.15025014169884912,
+        "AP50": 0.09458176875331313,
+        "AP": 0.049429825085755295
+      },
+      "per_scene": {
+        "scene0011_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.75,
+            "AP50": 0.42857142857142855,
+            "AP": 0.14553558165690517
+          },
+          "predictions": 51,
+          "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0011_00/evaluation.json",
+          "source_sha256": "e4f621057e9a3184cddc9f71effe9bb29de68a3bf75e0399dd1e3c446d69a354",
+          "prediction_sha256": "c7ce0b9435d63804ab81d6d07e0cefcc0704301965dc4b0cf59e8566b5cc75e4",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0015_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.8004158004158004,
+            "AP50": 0.5614035087719298,
+            "AP": 0.24115309641625432
+          },
+          "predictions": 49,
+          "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0015_00/evaluation.json",
+          "source_sha256": "09a045413e1e78bc28d950dc3aeb66109583caa47a395af866c2ec5d67f838a3",
+          "prediction_sha256": "cfb0fc0795ce24d6eb6d8378a8b856c456ea7e1d96394a00429abca314e58687",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "scene0019_00": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.5249999999999999,
+            "AP50": 0.2361111111111111,
+            "AP": 0.09290123456790124
+          },
+          "predictions": 48,
+          "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0019_00/evaluation.json",
+          "source_sha256": "cf4fe5c94ae125f5cf6424a6f4b82a30836bf6261119c184ed29aaccf11accad",
+          "prediction_sha256": "b29a901403f1b2182471bf0c728369dbe7232de959da656e067d0a827dcbf72c",
+          "protocol": "class_agnostic_point_mask_0.50_0.90"
+        },
+        "ai_008_005": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.23710052501300705,
+            "AP50": 0.19208086713631822,
+            "AP": 0.10022049729779717
+          },
+          "predictions": 50,
+          "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/ai_008_005/evaluation.json",
+          "source_sha256": "be134cc098bbd379135b75e9fb3fd9a10e91f716f95603efd3cb9c3347b5a606",
+          "prediction_sha256": "c9441f60cff585a51863171e0f9d9cf7ec7875d4bbccf5fe73a3c6d12be7cb57",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        },
+        "ai_005_001": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.01611479028697572,
+            "AP50": 0.005077262693156733,
+            "AP": 0.00460685377903921
+          },
+          "predictions": 28,
+          "source": "v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_005_001/evaluation.json",
+          "source_sha256": "2aa0211d2e7201f5e061678a38e36800a7caeb9de40c8f5b56df9b9fe1f63d76",
+          "prediction_sha256": "9990f81cedac1812e7ffc56ff44ea3032d81baebf94f99aaef10fcf0033f7067",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        },
+        "ai_010_003": {
+          "complete": true,
+          "metrics": {
+            "AP25": 0.19753510979656463,
+            "AP50": 0.08658717643046443,
+            "AP": 0.0434621241804295
+          },
+          "predictions": 92,
+          "source": "v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_010_003/evaluation.json",
+          "source_sha256": "84fd43aaf9bd0aed4795607f1d6f63d75f98b1f8e256342f658535458f373d49",
+          "prediction_sha256": "8f91f7d20273d198b7b17c04f0b29274d90428c27b08dc21d13d4df999154b3d",
+          "protocol": "strict_geometry_box_0.50_0.95"
+        }
+      },
+      "actual_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json"
+    },
+    {
+      "name": "OpenYOLO3D",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official source present; local setup/inference not complete",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "Open3DIS",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official text source fetched; complete compatible weights/runtime still missing",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "Stream3D",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned public source has no Python inference files",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "ThinkGraphs",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official source present; local setup/inference not complete",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "OVIP-SG",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official source present; local setup/inference not complete",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "OV-Octree-Graph",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official source present; local setup/inference not complete",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "OP3DSG",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Pinned official source present; local setup/inference not complete",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "KNA-SG",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Need official runnable source and input-contract audit; no local AP",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    },
+    {
+      "name": "OpenSGG-VL",
+      "cohort_complete": false,
+      "six_scene_mean_AP": null,
+      "actual_new_inference_this_turn": false,
+      "status": "Need official runnable source and input-contract audit; no local AP",
+      "runtime_recheck": "WSL access restored; actual receipts/processes inspected 2026-10-16 local"
+    }
+  ],
+  "inputs": {
+    "downloaded_frames": [
+      34,
+      67,
+      67
+    ],
+    "validation_v1_complete": [
+      false,
+      true,
+      true
+    ],
+    "validation_recovery_code_contracts_passed": true,
+    "validation_recovery_on_actual_inputs_executed": true,
+    "cropformer_new_hypersim": {
+      "complete": true,
+      "frames": [
+        34,
+        67,
+        67
+      ],
+      "service": "v20_work/six_scene_runtime/cropformer_new_hypersim",
+      "model_inference_completed": true,
+      "AP_computed": false
+    },
+    "validation_complete": [
+      true,
+      true,
+      true
+    ],
+    "validation_receipt": "v20_work/hypersim_transfer_inputs/validation_recovery_v2/receipt.json"
+  },
+  "attempts_since_latest_user_cap": {
+    "started": 0,
+    "completed": 0,
+    "maximum": 3
+  },
+  "paper_condition": "pending: v19 new Hypersim AP and strong-baseline six-scene comparison incomplete",
+  "formal_default": "v19",
+  "blocker": "Persistent GPT image relay connection failure; local WSL/GPU execution is available"
+}

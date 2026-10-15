@@ -1,0 +1,134 @@
+{
+  "schema": "eviscene.official_PyTorch3D_ballquery_build.v1",
+  "complete": true,
+  "started_at_utc": "2026-10-15T18:12:17.873541+00:00",
+  "official_repository": "facebookresearch/pytorch3d",
+  "commit": "88e182f989c80836f4bd744e0d9cb1852762ce01",
+  "scope": "Only official CPU/CUDA BallQuery function and thin bindings; not the whole PyTorch3D library",
+  "method_parameters_changed": false,
+  "model_or_GT_or_API_used": false,
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 1534,
+      "sha256": "6da05663049417a91409fa349bfad5778ed56c9ef68226dde28dffd541481579"
+    },
+    {
+      "path": "pytorch3d/csrc/ball_query/ball_query.h",
+      "bytes": 3378,
+      "sha256": "28f7a89e54e430aeed581c80ed1cfd81c414817019efc72e0d7e9cf6abc4a30c"
+    },
+    {
+      "path": "pytorch3d/csrc/ball_query/ball_query_cpu.cpp",
+      "bytes": 2044,
+      "sha256": "82f1248fc769fc1766d386de67aa9692f64dd23db53f2ee087033f027d54afd9"
+    },
+    {
+      "path": "pytorch3d/csrc/ball_query/ball_query.cu",
+      "bytes": 5250,
+      "sha256": "384b39a1d4ef7175ff1318f390e4ff8dd89b59e57db695d0aeea59258ade10d8"
+    },
+    {
+      "path": "pytorch3d/csrc/utils/pytorch3d_cutils.h",
+      "bytes": 708,
+      "sha256": "26e7ae1e9d843a88ecb927205f47e39f1b2f5792f3b60d112d96461efeda67a8"
+    },
+    {
+      "path": "pytorch3d/ops/ball_query.py",
+      "bytes": 6160,
+      "sha256": "17c0fe82d8e69436c45094ea9c5b249745242cb30eb7b9699d81f0b780ce90d0"
+    }
+  ],
+  "prior_ninja_failure_sha256": "2f150d907739aba17f664b9069b5bd6e2c2db6ef214d9eb120b27732a477df5c",
+  "sources_redownloaded": false,
+  "torch": "2.14.0+cu130",
+  "CUDA": "13.0",
+  "device": "NVIDIA GeForce RTX 5070 Laptop GPU",
+  "tests": [
+    {
+      "batch": 1,
+      "n": 15,
+      "m": 23,
+      "k": 20,
+      "radius": 0.03,
+      "skip": false,
+      "exact_indices": true,
+      "distances_max_error": 2.9103830456733704e-11
+    },
+    {
+      "batch": 1,
+      "n": 15,
+      "m": 23,
+      "k": 20,
+      "radius": 0.03,
+      "skip": true,
+      "exact_indices": true,
+      "distances_max_error": 2.9103830456733704e-11
+    },
+    {
+      "batch": 2,
+      "n": 21,
+      "m": 31,
+      "k": 6,
+      "radius": 0.2,
+      "skip": false,
+      "exact_indices": true,
+      "distances_max_error": 3.725290298461914e-09
+    },
+    {
+      "batch": 2,
+      "n": 21,
+      "m": 31,
+      "k": 6,
+      "radius": 0.2,
+      "skip": true,
+      "exact_indices": true,
+      "distances_max_error": 3.725290298461914e-09
+    },
+    {
+      "batch": 3,
+      "n": 11,
+      "m": 7,
+      "k": 20,
+      "radius": 2,
+      "skip": false,
+      "exact_indices": true,
+      "distances_max_error": 1.4901161193847656e-08
+    },
+    {
+      "batch": 3,
+      "n": 11,
+      "m": 7,
+      "k": 20,
+      "radius": 2,
+      "skip": true,
+      "exact_indices": true,
+      "distances_max_error": 1.4901161193847656e-08
+    },
+    {
+      "batch": 1,
+      "n": 1,
+      "m": 1,
+      "k": 20,
+      "radius": 0.03,
+      "skip": false,
+      "exact_indices": true,
+      "distances_max_error": 0.0
+    },
+    {
+      "batch": 1,
+      "n": 1,
+      "m": 1,
+      "k": 20,
+      "radius": 0.03,
+      "skip": true,
+      "exact_indices": true,
+      "distances_max_error": 0.0
+    }
+  ],
+  "strict_native_neighbor_order_and_padding_verified": true,
+  "binding_sha256": "4af53b900b0e83a07d708451bd4a2cc246361f16d2e2fb996656484cdcb7297b",
+  "binary_path": "/home/lewisliu/baselines/maskclustering_official_ballquery/build/eviscene_official_ballquery_88e182f.so",
+  "binary_sha256": "dad886d575277de7501a128f7a86053d215a8a7ea2c18d07c0170283f6d26f19",
+  "no_backward_or_training_claim": true
+}

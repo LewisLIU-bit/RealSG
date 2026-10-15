@@ -1,0 +1,285 @@
+{
+  "schema": "eviscene.actual_six_scene_baseline_measurements.v2",
+  "updated_at_utc": "2026-10-15T18:39:36.020216+00:00",
+  "fixed_cohort": [
+    "scene0011_00",
+    "scene0015_00",
+    "scene0019_00",
+    "ai_005_001",
+    "ai_008_005",
+    "ai_010_003"
+  ],
+  "formal_default": "v19",
+  "equal_scene_weights": [
+    0.16666666666666666,
+    0.16666666666666666,
+    0.16666666666666666,
+    0.16666666666666666,
+    0.16666666666666666,
+    0.16666666666666666
+  ],
+  "protocols": {
+    "scannet": "class-agnostic point-mask AP .50-.90",
+    "hypersim": "strict geometry-box AP .50-.95; >=; native strict=False"
+  },
+  "composite_is_user_defined_not_single_official_benchmark": true,
+  "new_algorithm_attempts_since_user_cap": "0/3",
+  "training": false,
+  "ESAM": {
+    "per_scene": {
+      "scene0011_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.9016587689442875,
+          "AP50": 0.7025028403787802,
+          "AP": 0.3088585354411982
+        },
+        "source": "scan200_work/esam_evaluation.json",
+        "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0015_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.8801726414914994,
+          "AP50": 0.6346092116917955,
+          "AP": 0.46167841891059946
+        },
+        "source": "scan200_work/esam_evaluation.json",
+        "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0019_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.7861904761904762,
+          "AP50": 0.4468783068783069,
+          "AP": 0.28595238095238096
+        },
+        "source": "scan200_work/esam_evaluation.json",
+        "source_sha256": "fe36fabad42e43551aa74074e591f2fc85df1629f7925a0e3c0734787f603516",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "ai_005_001": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.0037251655629139072,
+          "AP50": 0.0,
+          "AP": 0.0
+        },
+        "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+        "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      },
+      "ai_008_005": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.18819638966697788,
+          "AP50": 0.06815588188137207,
+          "AP": 0.01413366693478738
+        },
+        "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+        "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      },
+      "ai_010_003": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.2988316060228905,
+          "AP50": 0.013888888888888888,
+          "AP": 0.0014351851851851852
+        },
+        "source": "v20_work/six_scene_runtime/esam/independent_evaluation.json",
+        "source_sha256": "6ab63401791bb4c17e07e49955bbf05350355305252ebc9b0c560e41eb2dc00c",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      }
+    },
+    "scannet_mean": {
+      "AP25": 0.8560072955420878,
+      "AP50": 0.5946634529829609,
+      "AP": 0.35216311176805953
+    },
+    "hypersim_mean": {
+      "AP25": 0.16358438708426076,
+      "AP50": 0.027348256923420317,
+      "AP": 0.005189617373324189
+    },
+    "six_scene_composite": {
+      "AP25": 0.5097958413131742,
+      "AP50": 0.3110058549531906,
+      "AP": 0.1786763645706919
+    }
+  },
+  "MV3DIS": {
+    "per_scene": {
+      "scene0011_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.7952008928571429,
+          "AP50": 0.59375,
+          "AP": 0.34458261645761645
+        },
+        "predictions": 65,
+        "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0011_00_evaluation.json",
+        "source_sha256": "e81a7033563e015f8ec9593e5cf6bd20a1094996042fc05166f78f0e532983dd",
+        "prediction_sha256": "bb239db415ea3ee4c463a51f0a32a0d57f9ab0dcab921d5390353374dc0324ce",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0015_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.8076923076923077,
+          "AP50": 0.620094191522763,
+          "AP": 0.4399934028416423
+        },
+        "predictions": 81,
+        "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0015_00_evaluation.json",
+        "source_sha256": "2b26b0cc2baa09b9bfe99d8dadc000b843945ce785d73c025c8acbdebeae7846",
+        "prediction_sha256": "6df5392c572cdbe29889aac4c8c9e5b8cded69e67ac2a66983386dc26743fa39",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0019_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.7462962962962962,
+          "AP50": 0.5185185185185185,
+          "AP": 0.42965128871561614
+        },
+        "predictions": 34,
+        "source": "v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0019_00_evaluation.json",
+        "source_sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372",
+        "prediction_sha256": "017157752d452ae57a929ea21bd44a1b85bcedf420b3c316d6c73a7c50b66944",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      }
+    },
+    "scannet_mean": {
+      "AP25": 0.7830631656152489,
+      "AP50": 0.5774542366804272,
+      "AP": 0.4047424360049583
+    },
+    "hypersim_mean": null,
+    "six_scene_composite": null,
+    "actual_frontend": "Official GroundingDINO + SAM2.1-Hiera-L, fixed 125 frames; not CropFormer",
+    "unchanged_official_core": true,
+    "native_confidence": "constant1.0",
+    "hypersim_status": "pending native input/superpoint adaptation; no completed Hypersim AP",
+    "new_hypersim_frontend": {
+      "service": "v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1",
+      "status": {
+        "state": "native_grounding_SAM2_frontend",
+        "pid": 172,
+        "started_at_utc": "2026-10-15T18:35:09.278589+00:00",
+        "scenes": [],
+        "full_3D_AP_complete": false,
+        "API_calls": 0,
+        "training": false,
+        "updated_at_utc": "2026-10-15T18:37:04.065538+00:00"
+      },
+      "status_sha256": "dc38e454495ff2ca838e2355995419bab146913f8a9d11162ca61896cfbe1612",
+      "full_3D_AP_complete": false
+    }
+  },
+  "MaskClustering": {
+    "per_scene": {
+      "scene0011_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.75,
+          "AP50": 0.42857142857142855,
+          "AP": 0.14553558165690517
+        },
+        "predictions": 51,
+        "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0011_00/evaluation.json",
+        "source_sha256": "e4f621057e9a3184cddc9f71effe9bb29de68a3bf75e0399dd1e3c446d69a354",
+        "prediction_sha256": "c7ce0b9435d63804ab81d6d07e0cefcc0704301965dc4b0cf59e8566b5cc75e4",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0015_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.8004158004158004,
+          "AP50": 0.5614035087719298,
+          "AP": 0.24115309641625432
+        },
+        "predictions": 49,
+        "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0015_00/evaluation.json",
+        "source_sha256": "09a045413e1e78bc28d950dc3aeb66109583caa47a395af866c2ec5d67f838a3",
+        "prediction_sha256": "cfb0fc0795ce24d6eb6d8378a8b856c456ea7e1d96394a00429abca314e58687",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "scene0019_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.5249999999999999,
+          "AP50": 0.2361111111111111,
+          "AP": 0.09290123456790124
+        },
+        "predictions": 48,
+        "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0019_00/evaluation.json",
+        "source_sha256": "cf4fe5c94ae125f5cf6424a6f4b82a30836bf6261119c184ed29aaccf11accad",
+        "prediction_sha256": "b29a901403f1b2182471bf0c728369dbe7232de959da656e067d0a827dcbf72c",
+        "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "ai_008_005": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.23710052501300705,
+          "AP50": 0.19208086713631822,
+          "AP": 0.10022049729779717
+        },
+        "predictions": 50,
+        "source": "v20_work/six_scene_runtime/maskclustering_native_graph_v1/ai_008_005/evaluation.json",
+        "source_sha256": "be134cc098bbd379135b75e9fb3fd9a10e91f716f95603efd3cb9c3347b5a606",
+        "prediction_sha256": "c9441f60cff585a51863171e0f9d9cf7ec7875d4bbccf5fe73a3c6d12be7cb57",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      },
+      "ai_005_001": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.01611479028697572,
+          "AP50": 0.005077262693156733,
+          "AP": 0.00460685377903921
+        },
+        "predictions": 28,
+        "source": "v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_005_001/evaluation.json",
+        "source_sha256": "2aa0211d2e7201f5e061678a38e36800a7caeb9de40c8f5b56df9b9fe1f63d76",
+        "prediction_sha256": "9990f81cedac1812e7ffc56ff44ea3032d81baebf94f99aaef10fcf0033f7067",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      },
+      "ai_010_003": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.19753510979656463,
+          "AP50": 0.08658717643046443,
+          "AP": 0.0434621241804295
+        },
+        "predictions": 92,
+        "source": "v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_010_003/evaluation.json",
+        "source_sha256": "84fd43aaf9bd0aed4795607f1d6f63d75f98b1f8e256342f658535458f373d49",
+        "prediction_sha256": "8f91f7d20273d198b7b17c04f0b29274d90428c27b08dc21d13d4df999154b3d",
+        "protocol": "strict_geometry_box_0.50_0.95"
+      }
+    },
+    "scannet_mean": {
+      "AP25": 0.6918052668052668,
+      "AP50": 0.40869534948482317,
+      "AP": 0.1598633042136869
+    },
+    "hypersim_mean": {
+      "AP25": 0.15025014169884912,
+      "AP50": 0.09458176875331313,
+      "AP": 0.049429825085755295
+    },
+    "six_scene_composite": {
+      "AP25": 0.421027704252058,
+      "AP50": 0.25163855911906813,
+      "AP": 0.1046465646497211
+    },
+    "state": "complete",
+    "full_official_paper_reproduction": false,
+    "variant": "Unmodified official graph/postprocessing and native CUDA BallQuery, existing fullshape-v2 CropFormer cache; all selected frames step1",
+    "box_source": "Axis-aligned bounds of predicted measured masks; no learned or amodal box head",
+    "recovery": "Uniformly apply existing native depth>0 and depth<20 criterion before float-depth projection. Four byte-identical input-domain results reused, two failed scenes recovered.",
+    "recovery_status_sha256": "33c9081bbbca84a53b5c34ccf6f9f587153b95fa5ff6f17679a6590ea17dc342"
+  }
+}
