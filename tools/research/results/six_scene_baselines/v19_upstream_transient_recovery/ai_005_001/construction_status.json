@@ -1,0 +1,23 @@
+{
+  "scene": "ai_005_001",
+  "state": "complete",
+  "pid": 12,
+  "started_at_utc": "2026-10-16T00:04:29.120123+00:00",
+  "input_manifest_sha256": "6de9683e8ee440548a32621a1aaf6cea856d02767cbdb863fa5e7cabc257d220",
+  "recognition_provenance_sha256": "879bb25e43eab7853b86d17cb4569d5322321aac9708e75ff726c0f68c669c91",
+  "construction_fingerprint": "250368fb6d5d99eb5a9129ef3d51ed44be10176789d8d7ea4c8d9bd882b2f894",
+  "files": {
+    "topology_map.json": "210ee5ca0ea1c1df383df9968c03b044b71ba35d15b7d6d012991b620d32c942",
+    "topology_map_observed.json": "11def3a012b6ae42c2f041ceaf3d2834c0ece38e0fbad8835b9159c286d9732a",
+    "instance_cloud_cleaned.ply": "616942116689ba61e17ef5b31ef35f45af0ea9497257ae5b14c05f46b675183f",
+    "object_tracks.json": "53ff507e17b5f658cc160ecebcee96cb3242d14e8c61ccf22e602ccd50a79efb",
+    "validated_object_tracks.json": "6ef58e7ec92bb8073c0bddefe8eacbedabf41bb410935b7ac1b3f419b52c51e9"
+  },
+  "evaluation_sha256": "22427f2a7883ab93932245033b82379de707816e7b0a3ee7d34a7d82e88dc816",
+  "metrics": {
+    "geometry_only_box_AP25": 0.03532008830022075,
+    "geometry_only_box_AP50": 0.02704194260485651,
+    "geometry_only_box_AP": 0.024316689903566863
+  },
+  "updated_at_utc": "2026-10-16T00:23:09.914555+00:00"
+}

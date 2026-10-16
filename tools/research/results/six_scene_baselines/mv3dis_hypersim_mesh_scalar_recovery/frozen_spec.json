@@ -1,0 +1,53 @@
+{
+  "schema": "eviscene.MV3DIS_PLY_scalar_recovery.v1",
+  "created_at_utc": "2026-10-16T00:01:26.939444+00:00",
+  "supervisor_sha256": "dc99865164a7fc5bafcf208adfb3dc1fc8e6a115d1d6838b103c0ba9c394aaca",
+  "old_declaration_sha256": "1b9e8daeb7af600d408ad7ccacc0dccebd2eb1c5f4affd6fd9a81b68d875c796",
+  "failures": [
+    {
+      "scene": "ai_005_001",
+      "failure_sha256": "bb7a320fb484f87a9a4db4e911baf498054a41023c9f3443d34e416b9a2229b8",
+      "original_mesh_sha256": "8ad0d44d02ee0352ef5453bcc97647a334819d4f6e5accd66863a603921f1ffd"
+    },
+    {
+      "scene": "ai_008_005",
+      "failure_sha256": "bb7a320fb484f87a9a4db4e911baf498054a41023c9f3443d34e416b9a2229b8",
+      "original_mesh_sha256": "d35b06ea8940e0d60cfbf6e7c6e2ad34e4ee2ffd4d9bd5c32aa77b272f08e0c0"
+    },
+    {
+      "scene": "ai_010_003",
+      "failure_sha256": "bb7a320fb484f87a9a4db4e911baf498054a41023c9f3443d34e416b9a2229b8",
+      "original_mesh_sha256": "5c26b26061617461c2ee2745e3d3a2e988ac51259b6625b3fb6f72bd1a043641"
+    }
+  ],
+  "source_files": {
+    "evaluation/eval_class_agnostic_scannet200.py": "c67335c765f49e1fd415378c0815ff64a7740e163240986f7a0a2da6ff4848de",
+    "evaluation/evaluate_class_agnostic_instancepy3.py": "38c6a1e20bcbb1031705e1fd6b939b90e2595dd300d22a8b8a145d6154fa59c0",
+    "evaluation/scannet200_constants_and_splits.py": "e61344c4446ff42e13f52234e8b724e7a3c4173275b67cb95709492a7af667a3",
+    "evaluation/util.py": "857a1095250a7821742c682d52ea9bee936fb1f50726d36ecfb424633fe8a66a",
+    "evaluation/util_3d.py": "5c38b411428547f6d1bfd3491687a58b7f1d657ceab627e358deb780f032fea5",
+    "generate_2d_mask_conf.py": "b4e9a6fce4d3a7a3b376ae9da925a0fc6c7818c98d6f29ffc3de9be6c16ac51b",
+    "helpers/mv3dis_utils.py": "909a18ef1b8c43903d2642b17abac4b659f41f435819911d6487aac2c86ff1a8",
+    "linetimer.py": "8fa47679b2c849e36baf12269e56d3447d8432b3e84e6537d561f5d59cf070d1",
+    "mask_generator/__init__.py": "2e3c7cb9a5bb4497755b5238ca5d4c9a4ef3ba33be1afae85c2192bf2b601728",
+    "mask_generator/mask_generator.py": "aac3228a7364bfef99ed61b86af6a3db1d0f9b447233a36fbce42ca4083bf071",
+    "mask_generator/run.py": "961dedb21dfb3f9ba3d8b5d5c0ec26f8d478a6d8e7859935f8102f8b241ff72c",
+    "mv3dis_base.py": "3c8f7d4c52a4b6dad056b554ec3bef9ed665d2830d538903b05c70d036314d34",
+    "mv3dis_main.py": "59552e31d000c963857e18a1c6f52f0b8449c92526fdd6b50d7bc40f54a24517"
+  },
+  "repair": "Encode float32 x/y/z required by official tinyply destination; coordinates equal prior frozen points.pts exactly; triangle indices preserved",
+  "TSDF_rerun": false,
+  "frontend_rerun": false,
+  "parameters_unchanged": {
+    "voxel_length_m": 0.04,
+    "sdf_trunc_m": 0.16,
+    "depth_trunc_m": 65.536,
+    "volume_unit_resolution": 16,
+    "depth_sampling_stride": 4,
+    "segmentator_k": 0.01,
+    "segmentator_min_vertices": 20
+  },
+  "GT_in_construction": false,
+  "API_calls": 0,
+  "training": false
+}

@@ -1,0 +1,58 @@
+{
+  "created_at_utc": "2026-10-16T00:29:58.617604+00:00",
+  "prior_log_sha256": "13444ccdc2b53136d35755d72c32fcec1cdced87b68d52448153c75c681f3432",
+  "changes": [
+    {
+      "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/broadcast_kernel.cu",
+      "headers": [
+        "sort.h",
+        "execution_policy.h",
+        "fill.h"
+      ],
+      "before_sha256": "dec68cbda878b783fbc6b7688476f06e5b5fc4c022a15ef953de628c8c6df82b",
+      "after_sha256": "12753ad8569be0c584770401cfbbb8eb5bdfd0c5ad2aa1566d1bbd132a733503"
+    },
+    {
+      "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/coordinate_map_gpu.cu",
+      "headers": [
+        "remove.h",
+        "unique.h",
+        "scan.h",
+        "sequence.h",
+        "transform.h"
+      ],
+      "before_sha256": "59cec5a635a155fbd3b816832df3a95a7cbc6f75ce0b909b175ba32aac51f9b3",
+      "after_sha256": "045f3b77665a3e3e5497f0f6e0d861b74dd6f52369808e475848cff2d9b11335"
+    },
+    {
+      "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/kernel_map.cuh",
+      "headers": [
+        "reduce.h"
+      ],
+      "before_sha256": "d35b4a2f3e5a84f6d356712be526bc3215a789de4f87675681f7494573d74f44",
+      "after_sha256": "c88c1914f4863ada2f91d953ed4d8900114afe99b06ca84dfcd69636653d902e"
+    },
+    {
+      "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/pooling_max_kernel.cu",
+      "headers": [
+        "sequence.h"
+      ],
+      "before_sha256": "9d950ac473b3101c7e750cbc869b824e093d1fa8e5ee5ac5c494c9240ea6bf2c",
+      "after_sha256": "dfffc54a7d5ef2c884c54d7ae7a8a9259a6350e7b79852f520fc453a57f1403d"
+    },
+    {
+      "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/spmm.cu",
+      "headers": [
+        "sort.h",
+        "reduce.h",
+        "execution_policy.h"
+      ],
+      "before_sha256": "2f4392d4ef28cd602c6a7836383376bbcc8557b42d1290382030f38a430113cc",
+      "after_sha256": "d2e66afcef44ed41675ae4a411fea709502d68f8ef4466a1f245aea2093801f1"
+    }
+  ],
+  "reason": "CUDA13 Thrust no longer supplies algorithm declarations by unrelated transitive includes",
+  "sparse_math_or_weights_changed": false,
+  "production_unchanged": true,
+  "training": false
+}

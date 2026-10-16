@@ -1,0 +1,695 @@
+{
+  "schema": "eviscene.six_scene_canonical_sync.v4",
+  "complete": true,
+  "report": "27.28",
+  "created_at": "2026-10-16T08:37:12.086944+08:00",
+  "prior_receipt_sha256": "55083f7876efffcf8e0147a017003bc1bee5e7976e7866f123603110a2c0370a",
+  "images_or_weights_or_pointcloud_copied": false,
+  "formal_default": "v19",
+  "records": [
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/AGENTS.md",
+      "destination": "/home/lewisliu/PartAware-SG/AGENTS.md",
+      "before_sha256": "6b91b6a999cf187082480244a0e51f4ac34628c7dadfbf39f0cf52b289fd962d",
+      "sha256": "884f9751c2537f26c8d9307975be79469b9d2ee6e010801ae5533252c55dc3af"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/README_PartAware-SG.md",
+      "destination": "/home/lewisliu/PartAware-SG/README.md",
+      "before_sha256": "c144c29d283a7d2efd75c5667b69557c45dc9ee9ed78439c6714df2f0beef21f",
+      "sha256": "84d186971d6410961fa74a4bdac1dee367bf413551ad58504b08664a60dfe6b2"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/RESEARCH_REPORT.md",
+      "destination": "/home/lewisliu/PartAware-SG/docs/RESEARCH_REPORT.md",
+      "before_sha256": "83b568a3e87d180979c862616b931a4dbc8f64b569e8eaab51be52f73977eae0",
+      "sha256": "2b724598df13c408ee2c071a8cb6712c8f287d50ffdabb7e903027c97cfba594"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/RESEARCH_LOG.html",
+      "destination": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.html",
+      "before_sha256": "e2bba2e58fc17c68a21e6e7e719dd55777440f49c4c8c11e6915e360e4f8fc3a",
+      "sha256": "fdeeb2bcb204f7a19276c6f20eedace1e30be6da3625160f53052e469ccfbb59"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/RESEARCH_LOG.tex",
+      "destination": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.tex",
+      "before_sha256": "4f0beb1e94ac22dd4198a003cfd01fcfd0a93f0663360dfacc77ee9e6bc2a809",
+      "sha256": "fd0b6d7551e86ab1de24740afe97d1f62b8eee9e6a28b281a5a7991d025cb1c7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/hypersim_cross_domain_preregistration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/hypersim_cross_domain_preregistration.json",
+      "before_sha256": "ee2bec935505a3d125456c7b10494c535c70831fa40ed10750f96f9efcb623b4",
+      "sha256": "ee2bec935505a3d125456c7b10494c535c70831fa40ed10750f96f9efcb623b4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/measured_entity_envelope_complete_mean_receipt.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/measured_entity_envelope_complete_mean_receipt.json",
+      "before_sha256": "787100d3aebada3fc55964933c9fe3d009cf659386cad9b583d1707656808fc9",
+      "sha256": "787100d3aebada3fc55964933c9fe3d009cf659386cad9b583d1707656808fc9"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_decision.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_decision.json",
+      "before_sha256": "5893ea943d61f4d550e34d6c3c6573bb0159006f875c4672d937b1be6901dec4",
+      "sha256": "5893ea943d61f4d550e34d6c3c6573bb0159006f875c4672d937b1be6901dec4"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_status.json",
+      "before_sha256": "b84ce090e836bfb4a0a4339902f3c387a3b4a05f2ed25c799ac2042aae10993a",
+      "sha256": "904ae9cedb38beb302af71a9c85ee683003a50076384c5488112f27947cf01dc"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_baseline_results.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baseline_results.json",
+      "before_sha256": "2a43901a322bd204d5645d1f8c260b4053412866313d3f8fdb813d31b650881d",
+      "sha256": "3bda95e311e23ddd9f174b8998c8b8675548f35670b696741c77f18658d9a6d3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/cross_domain_report_qa.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/cross_domain_report_qa.json",
+      "before_sha256": "308ede062daf94918d4d40ece891552985622381043c90e9a9faf3248ccaa4ba",
+      "sha256": "308ede062daf94918d4d40ece891552985622381043c90e9a9faf3248ccaa4ba"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/six_scene_report_qa_2727.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_report_qa_2727.json",
+      "before_sha256": "ff2c14d3878a16aae928e51cc0edae4450c8973ab757e4ae12a87d931aea16d7",
+      "sha256": "ff2c14d3878a16aae928e51cc0edae4450c8973ab757e4ae12a87d931aea16d7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/six_scene_latex_compile_2727.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_latex_compile_2727.json",
+      "before_sha256": "a209a84e86a4c989958609c5477fdf36b4adf252309487c8391976b7b65b695a",
+      "sha256": "a209a84e86a4c989958609c5477fdf36b4adf252309487c8391976b7b65b695a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/actual_baseline_measurements_v2.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/actual_baseline_measurements_v2.json",
+      "before_sha256": "5e7cdda916e36a842b7d8c356d4c5fb23850e1f51e0a5c5a0a9488d99989d471",
+      "sha256": "844b4fdf5695ddef91045cfe6cbdd3de1126fa77b2b336491673606e8a10757e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_native_cli_v3/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_native_cli_v3/service_status.json",
+      "before_sha256": "56fb532c2450bb4cc08b964a1292c6f78942b1415f418841cd0c72ffbbc89624",
+      "sha256": "56fb532c2450bb4cc08b964a1292c6f78942b1415f418841cd0c72ffbbc89624"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_native_cli_v3/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_native_cli_v3/frozen_spec.json",
+      "before_sha256": "399def40c613dc04d3a709f3501f2363ad48e6eda66cc683e4d848e0165e7cd0",
+      "sha256": "399def40c613dc04d3a709f3501f2363ad48e6eda66cc683e4d848e0165e7cd0"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_frontend_v1/frozen_spec.json",
+      "before_sha256": "309f7331caba2c61ab64144cd1052f9ee9ab014ed2521ec389471b5de2ce0c1d",
+      "sha256": "309f7331caba2c61ab64144cd1052f9ee9ab014ed2521ec389471b5de2ce0c1d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_frontend_v1/service_status.json",
+      "before_sha256": "aec863e44ebe05d7d554867c2da1346ff5b6beb5fc4c89e7afac70b96f8c47cb",
+      "sha256": "aec863e44ebe05d7d554867c2da1346ff5b6beb5fc4c89e7afac70b96f8c47cb"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/3d_contract_audit.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_frontend_v1/3d_contract_audit.json",
+      "before_sha256": "33861258320b0e020acae613a05cbc28a3817147c55704d20a5436fc8410a7a8",
+      "sha256": "33861258320b0e020acae613a05cbc28a3817147c55704d20a5436fc8410a7a8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/service_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_native_graph_v1/service_spec.json",
+      "before_sha256": "62b40a47cffa829e169c0ab89d53f5a18bf89a245b591f9364031a601acd33e0",
+      "sha256": "62b40a47cffa829e169c0ab89d53f5a18bf89a245b591f9364031a601acd33e0"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_native_graph_v1/service_status.json",
+      "before_sha256": "7c6fb4f16bdb44005b75452b8e609e3e20ccaf3a3af538168e557fe61661316e",
+      "sha256": "7c6fb4f16bdb44005b75452b8e609e3e20ccaf3a3af538168e557fe61661316e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_depth_recovery_v2/service_status.json",
+      "before_sha256": "33c9081bbbca84a53b5c34ccf6f9f587153b95fa5ff6f17679a6590ea17dc342",
+      "sha256": "33c9081bbbca84a53b5c34ccf6f9f587153b95fa5ff6f17679a6590ea17dc342"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_depth_recovery_v2/frozen_spec.json",
+      "before_sha256": "77915457d97f584d05c54592fe56148151dec3a6d62ddc0c702471c471ad538b",
+      "sha256": "77915457d97f584d05c54592fe56148151dec3a6d62ddc0c702471c471ad538b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/depth_audit.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_depth_recovery_v2/depth_audit.json",
+      "before_sha256": "0cf3c448d5352f035a17b79809150caca0f7e5d699ed17dbd3ed41b6d6590634",
+      "sha256": "0cf3c448d5352f035a17b79809150caca0f7e5d699ed17dbd3ed41b6d6590634"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_ballquery_ninja_recovery/build_receipt.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/maskclustering_ballquery_ninja_recovery/build_receipt.json",
+      "before_sha256": "2fdf711a70ba2d2954639843d68ed485b8c4c065290324b5876174a2c853c8a1",
+      "sha256": "2fdf711a70ba2d2954639843d68ed485b8c4c065290324b5876174a2c853c8a1"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/adapt_mv3dis_frame_keys.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/adapt_mv3dis_frame_keys.py",
+      "before_sha256": "5606b01634bbafb13a4893f8fc352053c79ee80938770216b77f395fb4848270",
+      "sha256": "5606b01634bbafb13a4893f8fc352053c79ee80938770216b77f395fb4848270"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/audit_maskclustering_depth.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/audit_maskclustering_depth.py",
+      "before_sha256": "8a0920893250070208942613b0502e2ffe3f637b8e2cde7a91d1220a5f1c555d",
+      "sha256": "8a0920893250070208942613b0502e2ffe3f637b8e2cde7a91d1220a5f1c555d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/build_official_ball_query_v2.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/build_official_ball_query_v2.py",
+      "before_sha256": "eb11dae090a76e597170711e4e3ef2ce2a1c0888fe88607b653dc3c4d964e694",
+      "sha256": "eb11dae090a76e597170711e4e3ef2ce2a1c0888fe88607b653dc3c4d964e694"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/mv3dis_native_cli_v3.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/mv3dis_native_cli_v3.py",
+      "before_sha256": "1cde2963357c997e181283719791a0c51edcd42916c1b840c3a615e8b10a5ec3",
+      "sha256": "1cde2963357c997e181283719791a0c51edcd42916c1b840c3a615e8b10a5ec3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_maskclustering_depth.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_maskclustering_depth.py",
+      "before_sha256": "714897fc678a0d36bd0d100fef7d99206094219b957da6929053ba7eedd1b751",
+      "sha256": "714897fc678a0d36bd0d100fef7d99206094219b957da6929053ba7eedd1b751"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/run_maskclustering_six.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/run_maskclustering_six.py",
+      "before_sha256": "122a424f90734001c32535a9e09f11602e35e466a8739f132caf846d888f3fef",
+      "sha256": "122a424f90734001c32535a9e09f11602e35e466a8739f132caf846d888f3fef"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/run_mv3dis_hypersim_frontend.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/run_mv3dis_hypersim_frontend.py",
+      "before_sha256": "57f0073ce67d6d764c877ed43ba4804a354a5ac57135b1256100b3349722f727",
+      "sha256": "57f0073ce67d6d764c877ed43ba4804a354a5ac57135b1256100b3349722f727"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/audit_mv3dis_hypersim_3d_contract.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/audit_mv3dis_hypersim_3d_contract.py",
+      "before_sha256": "1dedcff2cb24ccd8036efc61fd7ccae9914c4251ccbd2df308c123d61d182d3d",
+      "sha256": "1dedcff2cb24ccd8036efc61fd7ccae9914c4251ccbd2df308c123d61d182d3d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/update_mv3dis_frontend_completion_2726.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/update_mv3dis_frontend_completion_2726.py",
+      "before_sha256": "dc018de9c23d59518f75f6866fb858af724917ef048c8f4ad7602f377def493e",
+      "sha256": "dc018de9c23d59518f75f6866fb858af724917ef048c8f4ad7602f377def493e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/update_mv3dis_handoff_2727.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/update_mv3dis_handoff_2727.py",
+      "before_sha256": "e57b613e24cf076de94aa56d20f2582e8a90048a955508e7bd5e2d154c055525",
+      "sha256": "e57b613e24cf076de94aa56d20f2582e8a90048a955508e7bd5e2d154c055525"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_report_qa_2727.cjs",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/six_scene_report_qa_2727.cjs",
+      "before_sha256": "30b6c11e1cc92be29969fb5e317ce7cb9534f3ef8d43347f5a89a92fffb1050e",
+      "sha256": "30b6c11e1cc92be29969fb5e317ce7cb9534f3ef8d43347f5a89a92fffb1050e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/update_six_scene_measurements.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/update_six_scene_measurements.py",
+      "before_sha256": "0e231b4c63c08bd110061baa34c9cf0c81013a6f8e12e50c4cd294433c79ba08",
+      "sha256": "0e231b4c63c08bd110061baa34c9cf0c81013a6f8e12e50c4cd294433c79ba08"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/update_baseline_report_2726.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/update_baseline_report_2726.py",
+      "before_sha256": "c4e23b9e9a7f59e2d467250e20d1fab003cbf264b3c24020232000f4685c8d10",
+      "sha256": "c4e23b9e9a7f59e2d467250e20d1fab003cbf264b3c24020232000f4685c8d10"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/sync_six_scene_handoff_v3.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/sync_six_scene_handoff_v3.py",
+      "before_sha256": "09add1c9366a5dc9e906d0cee8ab9a08c367c68861cc77e26c94308e4b07e5f9",
+      "sha256": "09add1c9366a5dc9e906d0cee8ab9a08c367c68861cc77e26c94308e4b07e5f9"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/commit_six_scene_handoff_2727.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/commit_six_scene_handoff_2727.py",
+      "before_sha256": "f907fe3b915e0fc6901733c864ae8e227db87e522f81fa5fe75c189312ab0e44",
+      "sha256": "f907fe3b915e0fc6901733c864ae8e227db87e522f81fa5fe75c189312ab0e44"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0011_00/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0011_00/evaluation.json",
+      "before_sha256": "e4f621057e9a3184cddc9f71effe9bb29de68a3bf75e0399dd1e3c446d69a354",
+      "sha256": "e4f621057e9a3184cddc9f71effe9bb29de68a3bf75e0399dd1e3c446d69a354"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0011_00/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0011_00/construction_completion.json",
+      "before_sha256": "88dfacf487ba932a571f600683b5b77589c0fb82f19e747849dfc52c665c5913",
+      "sha256": "88dfacf487ba932a571f600683b5b77589c0fb82f19e747849dfc52c665c5913"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0015_00/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0015_00/evaluation.json",
+      "before_sha256": "09a045413e1e78bc28d950dc3aeb66109583caa47a395af866c2ec5d67f838a3",
+      "sha256": "09a045413e1e78bc28d950dc3aeb66109583caa47a395af866c2ec5d67f838a3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0015_00/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0015_00/construction_completion.json",
+      "before_sha256": "11e78d1be1e8f423167d4ff578b5a7bd9eb69ac0b276b7f546693bbc9f85ea5b",
+      "sha256": "11e78d1be1e8f423167d4ff578b5a7bd9eb69ac0b276b7f546693bbc9f85ea5b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0019_00/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0019_00/evaluation.json",
+      "before_sha256": "cf4fe5c94ae125f5cf6424a6f4b82a30836bf6261119c184ed29aaccf11accad",
+      "sha256": "cf4fe5c94ae125f5cf6424a6f4b82a30836bf6261119c184ed29aaccf11accad"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/scene0019_00/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/scene0019_00/construction_completion.json",
+      "before_sha256": "55cd02cbcc095fba4957a7c4e15fc123c3710ad9b881732e98b1ed39d773b119",
+      "sha256": "55cd02cbcc095fba4957a7c4e15fc123c3710ad9b881732e98b1ed39d773b119"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/ai_008_005/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_008_005/evaluation.json",
+      "before_sha256": "be134cc098bbd379135b75e9fb3fd9a10e91f716f95603efd3cb9c3347b5a606",
+      "sha256": "be134cc098bbd379135b75e9fb3fd9a10e91f716f95603efd3cb9c3347b5a606"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_native_graph_v1/ai_008_005/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_008_005/construction_completion.json",
+      "before_sha256": "1d1b82e4e5ff5a80276b07ab9eb2bfdde050481bdd6d0fa6b6ecba6a7889b7a1",
+      "sha256": "1d1b82e4e5ff5a80276b07ab9eb2bfdde050481bdd6d0fa6b6ecba6a7889b7a1"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_005_001/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_005_001/evaluation.json",
+      "before_sha256": "2aa0211d2e7201f5e061678a38e36800a7caeb9de40c8f5b56df9b9fe1f63d76",
+      "sha256": "2aa0211d2e7201f5e061678a38e36800a7caeb9de40c8f5b56df9b9fe1f63d76"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_005_001/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_005_001/construction_completion.json",
+      "before_sha256": "a7ffcfd5890204f2317d6222c7b62c2b3489dc119087bbb8ea4c2cd107b34179",
+      "sha256": "a7ffcfd5890204f2317d6222c7b62c2b3489dc119087bbb8ea4c2cd107b34179"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_010_003/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_010_003/evaluation.json",
+      "before_sha256": "84fd43aaf9bd0aed4795607f1d6f63d75f98b1f8e256342f658535458f373d49",
+      "sha256": "84fd43aaf9bd0aed4795607f1d6f63d75f98b1f8e256342f658535458f373d49"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/maskclustering_depth_recovery_v2/ai_010_003/construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MaskClustering/ai_010_003/construction_completion.json",
+      "before_sha256": "9491111489aad5905358545df8c339ab18c0f31404f04f11daf9cbbb9fb4963e",
+      "sha256": "9491111489aad5905358545df8c339ab18c0f31404f04f11daf9cbbb9fb4963e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0011_00_evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MV3DIS/scene0011_00_evaluation.json",
+      "before_sha256": "e81a7033563e015f8ec9593e5cf6bd20a1094996042fc05166f78f0e532983dd",
+      "sha256": "e81a7033563e015f8ec9593e5cf6bd20a1094996042fc05166f78f0e532983dd"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0015_00_evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MV3DIS/scene0015_00_evaluation.json",
+      "before_sha256": "2b26b0cc2baa09b9bfe99d8dadc000b843945ce785d73c025c8acbdebeae7846",
+      "sha256": "2b26b0cc2baa09b9bfe99d8dadc000b843945ce785d73c025c8acbdebeae7846"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_native_cli_v3/scene0019_00_evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/MV3DIS/scene0019_00_evaluation.json",
+      "before_sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372",
+      "sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/six_scene_report_qa_2728.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_report_qa_2728.json",
+      "before_sha256": null,
+      "sha256": "acdf0ba8e2127214ab4a6a5a3377259fca698efbdc5acf2c32f613b2babe27d0"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/outputs/six_scene_latex_compile_2728.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_latex_compile_2728.json",
+      "before_sha256": null,
+      "sha256": "f295d9b0d7804eb7f527b804d4dfd6acd19b79428102ec97dd10f0049c9a4a1a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/six_scene_unblocking_progress.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/six_scene_unblocking_progress.json",
+      "before_sha256": null,
+      "sha256": "5478a47708545fedab94e595915e10665b6010136342bf7e8b087205dd4a7bb5"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_measured_mesh_v1/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_measured_mesh_v1/frozen_spec.json",
+      "before_sha256": null,
+      "sha256": "1b9e8daeb7af600d408ad7ccacc0dccebd2eb1c5f4affd6fd9a81b68d875c796"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_measured_mesh_v1/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_measured_mesh_v1/service_status.json",
+      "before_sha256": null,
+      "sha256": "fc40c77da7ab4936fb06644b4b594b65a3d782c041535ad6af5bce00948343c1"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_mesh_scalar_recovery/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_mesh_scalar_recovery/frozen_spec.json",
+      "before_sha256": null,
+      "sha256": "2d6f249cbdb431bac01d6c73f6f42e87709501d0587b2993d1aebad072d6c4f8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_mesh_scalar_recovery/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_mesh_scalar_recovery/service_status.json",
+      "before_sha256": null,
+      "sha256": "a40f17dba3a7fee9a89e3f0cd2dc60103ca135a95958273e2849bc1a5dac1e4a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/frozen_spec.json",
+      "before_sha256": null,
+      "sha256": "8ba751eb293746296cddb9a9b6a766d3a87e8b78c8dfa9caaf6aececeadd07cc"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/service_status.json",
+      "before_sha256": null,
+      "sha256": "862882622f4e8bb5aa04e4035b1f18a8e6784e6de10c0e57297690a67a0d19de"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_official_release_inspection/receipt.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_official_release_inspection/receipt.json",
+      "before_sha256": null,
+      "sha256": "1da3e3fff6b260429b9a9e04a9b5571e894d9bbb786d5a2f82dc4875e10e4977"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_checkpoint_acquisition/declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_checkpoint_acquisition/declaration.json",
+      "before_sha256": null,
+      "sha256": "05f126266b8172483578a19cb59b8a0f9591a8cdabd7917bb8258cb9dd365a5a"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_checkpoint_acquisition/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_checkpoint_acquisition/service_status.json",
+      "before_sha256": null,
+      "sha256": "bb88b754b2f7cc5a8db62eb5c44c38394b730dfe45c7483fb3094e9dbd7ab142"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_checkpoint_extraction_recovery/receipt.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_checkpoint_extraction_recovery/receipt.json",
+      "before_sha256": null,
+      "sha256": "dc5c5799dd27f3f16132301f51514d755b8845a25d9649f696d1e98e6833c9dd"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_isolated_runtime_v1/frozen_spec.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_isolated_runtime_v1/frozen_spec.json",
+      "before_sha256": null,
+      "sha256": "869d07b20c811af19e3cfca2d02e4637b634fb4b4f78a8af4564e273b8f431d8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_isolated_runtime_v1/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_isolated_runtime_v1/service_status.json",
+      "before_sha256": null,
+      "sha256": "46b0ae24b277734d454bcdbc04d5b46234ed887f8b3f72f96784210e091f954f"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_cuda13_header_recovery/declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_cuda13_header_recovery/declaration.json",
+      "before_sha256": null,
+      "sha256": "499045abeeca8010f5eae375e86b4103dbf05f77a2e13a1e39b5ca048004ffef"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_thrust_policy_recovery/declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_thrust_policy_recovery/declaration.json",
+      "before_sha256": null,
+      "sha256": "821c8b1c47185f169785f0ebe0bbe10fcc6ef95145cd3468881b79622e01d51b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_explicit_thrust_recovery/declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_explicit_thrust_recovery/declaration.json",
+      "before_sha256": null,
+      "sha256": "c678d7eb3b64d24a062ec9d812c50b2b22f4a0e499155ef64a53fea02adb3b82"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/openyolo_cuda13_prefetch_recovery/declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/openyolo_cuda13_prefetch_recovery/declaration.json",
+      "before_sha256": null,
+      "sha256": "65b680a30bbefcc7e5c284ec3000c468ed4b10271c27d4f223f112b5ebcf2989"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_transport_causal_recovery/transport_audit.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_transport_causal_recovery/transport_audit.json",
+      "before_sha256": null,
+      "sha256": "7c682a66043f5f162764002e4f8f01639bf73a97ce99003b618bf2c3987d6573"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_transport_causal_recovery/recovery_declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_transport_causal_recovery/recovery_declaration.json",
+      "before_sha256": null,
+      "sha256": "b95edf226dd2dff0816b09246f4ec54699d34d0cfce4fa5c785dd5f76e3286b7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_transport_causal_recovery/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_transport_causal_recovery/service_status.json",
+      "before_sha256": null,
+      "sha256": "35699abb55d0080d7162598f2344ddd969e232d94775171ee66e0f56ae2c2b1c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_upstream_transient_recovery/recovery_declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_upstream_transient_recovery/recovery_declaration.json",
+      "before_sha256": null,
+      "sha256": "0fb9f4d7d82ef8e438779e3b4bd6c7c335aefa5483b5be2dce4dcf30738fe257"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_upstream_transient_recovery/ai_005_001/construction_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_upstream_transient_recovery/ai_005_001/construction_status.json",
+      "before_sha256": null,
+      "sha256": "5ba8f7927a33f341a68630b2b5b5db17d0b2ee3b1fbf9609af280e8af9a23b98"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_remaining_cache_recovery/recovery_declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_remaining_cache_recovery/recovery_declaration.json",
+      "before_sha256": null,
+      "sha256": "a0368057653dc37bb07603bd8360a2fa283e8370dc9091159a5ce7d0babf552d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_remaining_cache_recovery/service_status.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_remaining_cache_recovery/service_status.json",
+      "before_sha256": null,
+      "sha256": "5b1a0ee0ee9f64c6d22907b1b2803db524f1f55859c05ea2963bb3cf65e07252"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_verified_budget_recovery/recovery_declaration.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_verified_budget_recovery/recovery_declaration.json",
+      "before_sha256": null,
+      "sha256": "b005b8d1fe2cde9f00baa3f970a57860da0e68fa0559d20d0f7a9d7a4041e453"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/v19_verified_budget_recovery/constructor_binding.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_verified_budget_recovery/constructor_binding.json",
+      "before_sha256": null,
+      "sha256": "d211b3f441d6b75cd668cfa0a3cdcd15b7a302103cc9df4b7e5e77fc4e1be285"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/evaluation.json",
+      "before_sha256": null,
+      "sha256": "d7a41e3733de253ad8f03c6627a242ee0e579eb0b4585fdf0fb801b640020371"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/input_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/input_completion.json",
+      "before_sha256": null,
+      "sha256": "aec2f985be8c915f179ca3af527cab76e71dc6f0fd4e4ff82ab5663aa65a0f2b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/evaluation.json",
+      "before_sha256": null,
+      "sha256": "5b93f95f0677ca798c2a8ab5c192d86b64f9f77d8b2fdff0d90062a47317d8b8"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/input_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/input_completion.json",
+      "before_sha256": null,
+      "sha256": "65c70e72795003b769c6e2bdd2389bf0bb710b41b4af5de7d9681cbf6514ee2f"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/evaluation.json",
+      "before_sha256": null,
+      "sha256": "44be99136911096ed79fdb4cd358bb3abd4de807c226df4fe0e51d1c335e6dcc"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/input_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/input_completion.json",
+      "before_sha256": null,
+      "sha256": "497d397668af20c8436e45bdf056109cf860c84e69b7c8891a83610d1299d040"
+    },
+    {
+      "source": "/home/lewisliu/datasets/scannet-sg-processed/research_six_scene/v19/hypersim/ai_005_001/evaluation.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_completed/ai_005_001/evaluation.json",
+      "before_sha256": null,
+      "sha256": "22427f2a7883ab93932245033b82379de707816e7b0a3ee7d34a7d82e88dc816"
+    },
+    {
+      "source": "/home/lewisliu/datasets/scannet-sg-processed/research_six_scene/v19/hypersim/ai_005_001/six_scene_construction_completion.json",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/results/six_scene_baselines/v19_completed/ai_005_001/six_scene_construction_completion.json",
+      "before_sha256": null,
+      "sha256": "f36bbac58d6fbbae8a3cecf73f510dc89e85fd4d9b7e428e7d66fb85c8ee69b9"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/audit_relay_transport_current.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/audit_relay_transport_current.py",
+      "before_sha256": null,
+      "sha256": "948ce7d2fe4acc349b34242142751939ae6cc94d1a0746579398537eed90435b"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/resume_v19_verified_transport.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/resume_v19_verified_transport.py",
+      "before_sha256": null,
+      "sha256": "8c6f18c991e0d06708e3dd1a8ace44cf12fa9aa7f50cc73413098a795b11604c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/continue_v19_causal_upstream_recovery.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/continue_v19_causal_upstream_recovery.py",
+      "before_sha256": null,
+      "sha256": "62a8d556fab78ae33a6849fa9f05a82530663ac6ebc30e08771ec850deb72be9"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/continue_v19_remaining_cache_recovery.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/continue_v19_remaining_cache_recovery.py",
+      "before_sha256": null,
+      "sha256": "4be9db6e0f1748288d7c05d30270ce91fa48a62989afa3c6a1fd7534cf424205"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/launch_v19_remaining_recovery.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/launch_v19_remaining_recovery.py",
+      "before_sha256": null,
+      "sha256": "125338b511113ef901481055f50540efdab1dffdf0bf33ab39eb236152721d37"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_v19_verified_output_budget.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_v19_verified_output_budget.py",
+      "before_sha256": null,
+      "sha256": "68dd881bf1baee0fc11c3ffac14907f43c232689e2ed5928749da38098b8d4b2"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/bind_budget_constructor_worker.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/bind_budget_constructor_worker.py",
+      "before_sha256": null,
+      "sha256": "13fb3c35cab48eebc07995d2f4edceb094cb4a5c9d7be120f3e08396deb97050"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/run_mv3dis_hypersim_measured_mesh.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/run_mv3dis_hypersim_measured_mesh.py",
+      "before_sha256": null,
+      "sha256": "8c80efd57d29333ca2ea65ef2a2d77357b9086989f33e005d05af00a209d731c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_mv3dis_mesh_scalar_contract.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_mv3dis_mesh_scalar_contract.py",
+      "before_sha256": null,
+      "sha256": "dc99865164a7fc5bafcf208adfb3dc1fc8e6a115d1d6838b103c0ba9c394aaca"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/run_mv3dis_hypersim_mesh_budget.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/run_mv3dis_hypersim_mesh_budget.py",
+      "before_sha256": null,
+      "sha256": "b2fda18509c532d340440873f8875839ac242bb3d73ab67bc57b6d5c528ad326"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/inspect_openyolo_official_release.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/inspect_openyolo_official_release.py",
+      "before_sha256": null,
+      "sha256": "73efaaea69c2079e83d10b2b6ecc73a9ae2560d15080e973fa9609df5861b2f6"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/fetch_openyolo_official_checkpoints.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/fetch_openyolo_official_checkpoints.py",
+      "before_sha256": null,
+      "sha256": "0fec35b1e31a4b7aab86c19ac930664d11a2fba84f9dd0fc9ebd429560846734"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/extract_openyolo_downloaded_checkpoints.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/extract_openyolo_downloaded_checkpoints.py",
+      "before_sha256": null,
+      "sha256": "28cc7c14c863ce265170d9a3732679af45bfe001c1a94afc74fb77f8991f1f9e"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/setup_openyolo_isolated_runtime.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/setup_openyolo_isolated_runtime.py",
+      "before_sha256": null,
+      "sha256": "f3c18b1033ab882192c23918989a6f1d1bde68f085c12be73f2d9145cce571e7"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_openyolo_cuda13_headers.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_openyolo_cuda13_headers.py",
+      "before_sha256": null,
+      "sha256": "65365e4ababcd0310ad6d85d97b934172ff195a1d14767be789cc4d711bd5bac"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_openyolo_thrust_policy_header.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_openyolo_thrust_policy_header.py",
+      "before_sha256": null,
+      "sha256": "af534402f8740c54e2180e1b3c86323b6a4914f387355075eedc838674b3d869"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_openyolo_explicit_thrust_headers.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_openyolo_explicit_thrust_headers.py",
+      "before_sha256": null,
+      "sha256": "137a7b6eaf93129a7759ba534aac60512404a0f0c7ebd9b265b1298b1a6526c3"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/recover_openyolo_cuda13_prefetch.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/recover_openyolo_cuda13_prefetch.py",
+      "before_sha256": null,
+      "sha256": "40f93731c9deba76ad5c168439dddc32b0a45c9291e5f01f8da96e88d46f931c"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/refresh_six_scene_active_progress.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/refresh_six_scene_active_progress.py",
+      "before_sha256": null,
+      "sha256": "81b950fc89631908d75b6f7535c9fcdaef6618291a20c30b997fc974b29b1932"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/publish_six_scene_unblocking_2728.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/publish_six_scene_unblocking_2728.py",
+      "before_sha256": null,
+      "sha256": "6629300b953801a6e35cc18d64b5e8e2354488e770cc6bd5a6deaa41b29c970d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/six_scene_report_qa_2728.cjs",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/six_scene_report_qa_2728.cjs",
+      "before_sha256": null,
+      "sha256": "5cf86f78f43fb01750d9730ae376ee471b63b768e60a40df3e56036b0e35595d"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/sync_six_scene_handoff_2728.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/sync_six_scene_handoff_2728.py",
+      "before_sha256": null,
+      "sha256": "d1b023a7fc55f6563b91eebf8e5c245cbc8cce6c27fbf7f3bbdc688fbb102f30"
+    },
+    {
+      "source": "/mnt/c/Users/22174/Documents/codex/2026-10-03/nin/v20_work/commit_six_scene_handoff_2728.py",
+      "destination": "/home/lewisliu/PartAware-SG/tools/research/workspace_drivers/six_scene_baselines/commit_six_scene_handoff_2728.py",
+      "before_sha256": null,
+      "sha256": "5ae731e0a13b26f740ddaa96338c566dd459030bc71c49a65819a005321a0d30"
+    }
+  ]
+}

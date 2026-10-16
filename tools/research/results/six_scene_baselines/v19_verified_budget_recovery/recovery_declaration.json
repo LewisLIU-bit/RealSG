@@ -1,0 +1,210 @@
+{
+  "schema": "eviscene.verified_reasoning_output_budget_recovery.v1",
+  "created_at_utc": "2026-10-16T00:16:30.108602+00:00",
+  "user_authorization": "2026-10-16 direct request to solve pending work",
+  "cause": "Saved response.incomplete max_output_tokens;4096 output tokens include3911 reasoning tokens",
+  "previous_status_sha256": "5b1a0ee0ee9f64c6d22907b1b2803db524f1f55859c05ea2963bb3cf65e07252",
+  "source_sha256": "68dd881bf1baee0fc11c3ffac14907f43c232689e2ed5928749da38098b8d4b2",
+  "base_request_fingerprint": "42d7eae87469ebe0c431ddaa8b3980cb51230fd45ca2827bb221a2224fa985be",
+  "same_endpoint_account_model_protocol_prompt": true,
+  "original_max_output_tokens": 4096,
+  "explicit_new_and_failed_budget": 16384,
+  "original_producer_supported_budget_override": true,
+  "existing_successes": [
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0000",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0000.json",
+      "image_sha256": "e578ec5879b76485beacea1e606b3684a9330fa539c17ecc37d99e813f5bfacf",
+      "sha256": "a37e2089b8cebd8b0746a387303580cdae74b0a1a2f9bc4d5604d4aa86d7ace7"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0003",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0003.json",
+      "image_sha256": "1cdf53e2874f4a952c57d42af0a812b0e366ccb94debb20335430b8164e3a1be",
+      "sha256": "ec49f04bb8aa8c67f5158f1b1e7162f67a8eb65667ee811164df665ae26a40ce"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0006",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0006.json",
+      "image_sha256": "0c32ac99a62f5580917d9e953ea24ffe6a619f2884620d39f3a75595b68f2c65",
+      "sha256": "dd48e278383caed63424e6a617a885d29cf47d17ad5b2b6b38599e4a0f8c92b2"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0009",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0009.json",
+      "image_sha256": "9bc098c4d057ea30abf64856aab5cab27498d9744911ba95154c2a187c3cea60",
+      "sha256": "564c2c5a044ca85ecbf3dbf33d05075f1c4e6fdcdde5272555273c8aefbbb95a"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0012",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0012.json",
+      "image_sha256": "fb4244e93b9b5b57a67eb4aedd153c703484ebfc069eb2017652f03e4457db63",
+      "sha256": "448ff1e89167f0cdcdfb95d4707d09e57da7d3f45ede80e74b0332ded5d65c24"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0015",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0015.json",
+      "image_sha256": "2b523877a182ae750dbe16ddb18d6d9368f35e740955abf1d950823d901d2bfd",
+      "sha256": "e1756709d8b91c17aced5b1cd315d37c77a7300cb21696c003d0c4d32dc6b21e"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0018",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0018.json",
+      "image_sha256": "011debbd221d62edd753d81569eff69bf2dbd64daea027b4bf08ddd2d37771a1",
+      "sha256": "d9c1f9e4e1c4cd5cb05fd8e6b538683c0f432c7eaed8ce6fc980c0c3923717a0"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0021",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0021.json",
+      "image_sha256": "afe020b3096d760493754efeccd0e0647dcca85ee97630e3078ad322754ddd7b",
+      "sha256": "af3f29cece2216b616f8a34cf3b8eb61bd67f338a707b2d954beb2cfc7eda9c9"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0024",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0024.json",
+      "image_sha256": "c6b4b5cac5c735a7eb28fefc07a970284bdda8b04affdab1b32319e67c145016",
+      "sha256": "28523eda892055abe8fd7de62cd4e1a2e21ac3e8c071a9b5bedcdd5a8f4d86be"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0027",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0027.json",
+      "image_sha256": "e6cc61bb4bd3d7f5c68fd549df7be7900a6505364c213a3d2b533652af9f21b3",
+      "sha256": "f23b5f304e7bc941eb298fb5a295f4c96907c0921c2a2ab6011a51e46a08f2d2"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0030",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0030.json",
+      "image_sha256": "9b5a9ec4e68d7924947e2d16dd419bbc443ed6493f79542a56d8b4c1f68ec791",
+      "sha256": "3fd4d0f3eaa7c8438c2665432d09c1cde2491dd03c9bde9877c1c87ed526906e"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0033",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0033.json",
+      "image_sha256": "cb8ec000a2e6e57441c110b7ad12a8af1da8090c05b730803bd1cf6c9611bebd",
+      "sha256": "d4752dd0ee9a6aeeb2ebc4f3f498307bd70b1bd5f9550012c7692d42e0158136"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0036",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0036.json",
+      "image_sha256": "909ee61b2e72045cb7144dc8ad2e0a8ae167554fd4569440da552c099cc5a63e",
+      "sha256": "2877ee79efa9d04c41069e99782da2b281fcc0d4f902d850aa4e21704aa747f7"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0039",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0039.json",
+      "image_sha256": "50b677ec5d525093d5ae04cb7404c3688d4a664256610908eda09863675d8022",
+      "sha256": "cd1d4cf513346c3844161951f002d095f1ef37cd3f5d548104844d64d4517042"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0042",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0042.json",
+      "image_sha256": "7a3741ddbeb7eb2f72ec4471c8b9e37a831dac91a2941d68ec389242456373c3",
+      "sha256": "b755e65ac9aeff1cbcca5fa48ee0cb8829eee6baf4ac2681f9d5bd2db1456ce4"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0045",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0045.json",
+      "image_sha256": "908a4f282716216f03cd14b78ed87564fec2cfe8559ac4205b5d50468db460de",
+      "sha256": "d2b642f2a0fbd720c63aae4b8dc5763d225b0672ff7152c9ff8e8aa7dd6cc042"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0048",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0048.json",
+      "image_sha256": "99c6356f843133f4e3aa0e989ac8e5c8df6677c46de45a2afd86b33cfd6f0ae2",
+      "sha256": "a2a5579f1fa8bae4fc55f7ca1ab14ed6fa1d27a060f42429bf45bfc5b353c36a"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0051",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0051.json",
+      "image_sha256": "4db7a308cca998692694f15a10e70787ca0df651ef5c4573cb634f4a9ae876b2",
+      "sha256": "58f1cb0546b77ad81887399c8951976c5b5a3771bc83126d621843f83fba2d85"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0054",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0054.json",
+      "image_sha256": "be06085807a09cb35cf1973e5488dde7cf048ca822fa3c4edec13b9daf02554e",
+      "sha256": "8ccfaaa0a0e0996d15e2ca6f5e03226017e95dc423c48aa241691060198c3f3a"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0057",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0057.json",
+      "image_sha256": "1ad5e1151fd0efbe791978a2e4b1b70b2c51a6f019b4e0a5a6802037e44823fe",
+      "sha256": "85f6c5ada524047275b9525ebcb79849747b7649b67fb890f863702fc5125d56"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0060",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0060.json",
+      "image_sha256": "3454ce4b0e437df71ca6bc11f1733f87f480fd40f6e2ec9b8a243c1327aefb5a",
+      "sha256": "6cb700469f919cf17bcc4b8ab4193c478a1e0e4268a5d11736d71dd891de1e30"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0063",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0063.json",
+      "image_sha256": "fe1cf6d0af6b779723ad866786678c75e0abeaf1ad5e517899bb78a25fe8faee",
+      "sha256": "5c2914d5a7e76174052a77f4e83a745fe6399e2037bb9e8ebf1afda6cda5faf4"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0066",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0066.json",
+      "image_sha256": "2cb1e153a29d56fdad04b8f8a67889f13994ab134660c9bc89e21fa191b3a7ee",
+      "sha256": "334641023eab0b19f97e651f6334d4b5492902fe138e80f9a83b0d830a25d5c0"
+    },
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0069",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0069.json",
+      "image_sha256": "47c0efcb7b877f57033f11f96e9c11671b025b44e282ca494973875f986c28f6",
+      "sha256": "03ac705043aa567e10ab7bf436c2b3c5687529a58aca4b9439231cedb8db74c7"
+    }
+  ],
+  "failed_budget_response": [
+    {
+      "scene": "ai_008_005",
+      "frame_id": "cam_00_0072",
+      "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0072.json",
+      "image_sha256": "6ac5e7c622274bb6ff74ead41926f3a340c9301069c0f258602ccc9ebef1fc3f",
+      "sha256": "cd5637bc419cd102e2c5215cb9013467f461978af00b5803f1857a503c899dde",
+      "usage": {
+        "input_tokens": 1644,
+        "input_tokens_details": {
+          "cached_tokens": 0
+        },
+        "output_tokens": 4096,
+        "output_tokens_details": {
+          "reasoning_tokens": 3911
+        },
+        "total_tokens": 5740
+      }
+    }
+  ],
+  "maximum_total_new_generation_requests": 110,
+  "SDK_max_retries": 0,
+  "no_successful_frame_resend": true,
+  "one_attempt_per_missing_or_verified_budget_failed_frame": true,
+  "GT_in_construction": false,
+  "training": false,
+  "algorithm_attempts": 0
+}

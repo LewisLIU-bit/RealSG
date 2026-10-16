@@ -1,0 +1,29 @@
+{
+  "complete": true,
+  "scene": "ai_008_005",
+  "vertices": 255246,
+  "triangles": 499999,
+  "superpoints": 717,
+  "frames": 67,
+  "original_measured_mesh_sha256": "ab38fa6e04e5e8195d4d9de9fcba91207d67e317dc788aa759dc4556381facf6",
+  "original_vertices": 262068,
+  "original_triangles": 513314,
+  "resource_budget_triangles": 500000,
+  "uniform_algorithm": "Open3D quadric decimation with boundary_weight1; native superpoint defaults .01/20",
+  "measured_surface_approximation_m": {
+    "max": 9.837625111686066e-05,
+    "mean": 3.5735374659395802e-09,
+    "p95": 0.0
+  },
+  "mesh_path": "/home/lewisliu/baselines/mv3dis_hypersim_uniform_mesh_budget/dataset/scans/ai_008_005/ai_008_005_vh_clean_2.ply",
+  "mesh_sha256": "c3603bf94370245f392a87001092005106c27234c352ac4dd68f23be61315f30",
+  "points_path": "/home/lewisliu/baselines/mv3dis_hypersim_uniform_mesh_budget/points/ai_008_005/points.pts",
+  "points_sha256": "380da06426cfd6eab5067a251cfbefbbdac9a8b358a47a5263703eca405d4496",
+  "superpoints_path": "/home/lewisliu/baselines/mv3dis_hypersim_uniform_mesh_budget/dataset/scans/ai_008_005/ai_008_005_vh_clean_2.0.010000.segs.json",
+  "superpoints_sha256": "1b3fa8b95151dd3a4a3f171208d5a443ce9b1859c43899efc18984dae9fb0bd7",
+  "estimated_native_RAM_bytes": 2988918344,
+  "GT_used": false,
+  "frontend_rerun": false,
+  "TSDF_rerun": false,
+  "full_official_paper_reproduction": false
+}

@@ -1,6 +1,6 @@
 {
   "schema": "eviscene.actual_six_scene_baseline_measurements.v2",
-  "updated_at_utc": "2026-10-15T20:40:39.418743+00:00",
+  "updated_at_utc": "2026-10-16T00:31:10.931634+00:00",
   "fixed_cohort": [
     "scene0011_00",
     "scene0015_00",
@@ -150,6 +150,54 @@
         "source_sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372",
         "prediction_sha256": "017157752d452ae57a929ea21bd44a1b85bcedf420b3c316d6c73a7c50b66944",
         "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "ai_005_001": {
+        "complete": true,
+        "metrics": {
+          "AP25": 9.46073793755913e-05,
+          "AP50": 0.0,
+          "AP": 0.0
+        },
+        "predictions": 71,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/evaluation.json",
+        "source_sha256": "d7a41e3733de253ad8f03c6627a242ee0e579eb0b4585fdf0fb801b640020371",
+        "prediction_sha256": "b425dd030e6a480c1c43bd158d3824964830c81baf2145f83afc131c93f1e383",
+        "input_completion_sha256": "aec2f985be8c915f179ca3af527cab76e71dc6f0fd4e4ff82ab5663aa65a0f2b",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
+      },
+      "ai_008_005": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.1741107642585475,
+          "AP50": 0.13839176696319552,
+          "AP": 0.06310166388984122
+        },
+        "predictions": 43,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/evaluation.json",
+        "source_sha256": "5b93f95f0677ca798c2a8ab5c192d86b64f9f77d8b2fdff0d90062a47317d8b8",
+        "prediction_sha256": "b881ce45425318d021e535193bcdd196b2a5d9f88b6e757d8aade26ad6beeeaf",
+        "input_completion_sha256": "65c70e72795003b769c6e2bdd2389bf0bb710b41b4af5de7d9681cbf6514ee2f",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
+      },
+      "ai_010_003": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.07051282051282051,
+          "AP50": 0.011111111111111112,
+          "AP": 0.0019051780152808586
+        },
+        "predictions": 70,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/evaluation.json",
+        "source_sha256": "44be99136911096ed79fdb4cd358bb3abd4de807c226df4fe0e51d1c335e6dcc",
+        "prediction_sha256": "ad91e9af0874368f826786f3f49f25b1f6f9f40c6b067fa20f157c337fd0e9f7",
+        "input_completion_sha256": "497d397668af20c8436e45bdf056109cf860c84e69b7c8891a83610d1299d040",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
       }
     },
     "scannet_mean": {
@@ -157,12 +205,20 @@
       "AP50": 0.5774542366804272,
       "AP": 0.4047424360049583
     },
-    "hypersim_mean": null,
-    "six_scene_composite": null,
+    "hypersim_mean": {
+      "AP25": 0.08157273071691452,
+      "AP50": 0.04983429269143554,
+      "AP": 0.021668947301707358
+    },
+    "six_scene_composite": {
+      "AP25": 0.4323179481660817,
+      "AP50": 0.3136442646859314,
+      "AP": 0.2132056916533328
+    },
     "actual_frontend": "Official GroundingDINO + SAM2.1-Hiera-L, fixed 125 frames; not CropFormer",
     "unchanged_official_core": true,
     "native_confidence": "constant1.0",
-    "hypersim_status": "Frontend exit0; native 3D/AP pending because official mesh/superpoint input contract is unavailable",
+    "hypersim_status": "All three actual native-core predictions and independent strict box evaluations complete on uniform measured-mesh adapter",
     "new_hypersim_frontend": {
       "service": "v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1",
       "state": "frontend_complete_3D_pending",
@@ -187,7 +243,11 @@
       "API_calls": 0,
       "training": false,
       "boundary": "Official MV3DIS 3D loader requires ScanNet-style mesh and .segs.json superpoints; fixed Hypersim workspaces contain only RGB-D/pose and GT-free observed domains. No synthetic voxel/mesh substitute was run."
-    }
+    },
+    "full_official_paper_reproduction": false,
+    "hypersim_input_adapter": "Fixed source RGB-D/pose;TSDF voxel4cm/trunc16cm;uniform500k triangles;official segmentator k.01/min20; parameters frozen before variant predictions",
+    "previous_missing_mesh_boundary_resolved": true,
+    "source_provenance": "Original ScanNet results use official mesh; Hypersim uses reconstructed measured mesh and explicit resource adaptation, not paper protocol"
   },
   "MaskClustering": {
     "per_scene": {
@@ -291,5 +351,62 @@
     "box_source": "Axis-aligned bounds of predicted measured masks; no learned or amodal box head",
     "recovery": "Uniformly apply existing native depth>0 and depth<20 criterion before float-depth projection. Four byte-identical input-domain results reused, two failed scenes recovered.",
     "recovery_status_sha256": "33c9081bbbca84a53b5c34ccf6f9f587153b95fa5ff6f17679a6590ea17dc342"
+  },
+  "v19": {
+    "per_scene": {
+      "scene0011_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.7289794526996728,
+          "AP50": 0.719283535552333,
+          "AP": 0.41611150127189805
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json"
+      },
+      "scene0015_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.9348034579499254,
+          "AP50": 0.6113344299569529,
+          "AP": 0.40771209386343793
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json"
+      },
+      "scene0019_00": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.5195719095719096,
+          "AP50": 0.35798941798941797,
+          "AP": 0.27729276895943555
+        },
+        "source_summary": "v20_work/measured_entity_envelope_complete_mean_receipt.json"
+      },
+      "ai_005_001": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.03532008830022075,
+          "AP50": 0.02704194260485651,
+          "AP": 0.024316689903566863
+        },
+        "evaluation_path": "/home/lewisliu/datasets/scannet-sg-processed/research_six_scene/v19/hypersim/ai_005_001/evaluation.json",
+        "evaluation_sha256": "22427f2a7883ab93932245033b82379de707816e7b0a3ee7d34a7d82e88dc816",
+        "construction_completion_sha256": "f36bbac58d6fbbae8a3cecf73f510dc89e85fd4d9b7e428e7d66fb85c8ee69b9"
+      },
+      "ai_008_005": {
+        "complete": false,
+        "state": "cache_not_complete_or_not_dispatched"
+      },
+      "ai_010_003": {
+        "complete": false,
+        "state": "cache_not_complete_or_not_dispatched"
+      }
+    },
+    "scannet_mean": {
+      "AP25": 0.727784940073836,
+      "AP50": 0.5628691278329013,
+      "AP": 0.36703878803159046
+    },
+    "hypersim_mean": null,
+    "six_scene_composite": null
   }
 }

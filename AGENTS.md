@@ -17,7 +17,7 @@
    若无明显优势，最多再试三次实质一般算法改进，之后仍无优势则给出可执行训练方案，不自动训练。
    新三次上限从此指令起算，当前0/3，历史失败不追算；元数据/数值校验修复不凑改进次数。
    三场新Hypersim34/67/67固定帧已通过实际统一数值校验，原始输入字节不变。
-   当前三场没有完整共享GPT缓存/地图/AP。原预注册字节已封存，场景/采样/v19冻结源不变；见
+   005共享GPT缓存34/34及冻结v19地图/AP已真实完成；008/010正在补缺和排队构建。原预注册字节已封存，场景/采样/v19冻结源不变；见
    `v20_work/six_scene_decision.json`及`v20_work/six_scene_status.json`。
    开放名称、未见类检出/拒识、关系语义另测，未在Hypersim特训不能单独证明这些能力。
    ai_001_010/ai_003_007均为开发场景；109/104只属于旧010，不套到三场新场景。
@@ -1183,3 +1183,15 @@ MV3DIS新Hypersim官方GroundingDINO+SAM2.1-Hiera-L前端已真实完成168帧�
 之后的官方MV3DIS 3D主程序需要每场ScanNet路径格式的`*_vh_clean_2.ply`和`*.segs.json`超点，且标签长度与同一网格点序严格一致。固定新Hypersim工作空间无兼容网格/超点，只有RGB-D位姿及独立的GT-free观测域；原观察域4,356,441/3,700,561/5,274,892点，ScanNet原生锚点网格136,769–237,360点、作者超点871–1,611。拒绝伪造官方mesh/segs或将新手工体素图冒充原生3D AP，3场Hypersim MV3DIS AP保留为missing。审计`v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1/3d_contract_audit.json`；源码/输入/前端缓存哈希留存。此为输入表示闭包缺失，不是算法或成绩退步，不重复前端/不改冻结源。
 
 更新状态账本时保持MV3DIS六场均值null，标注3个Hypersim前端已完成但无3D/AP；不能把ScanNet AP40.47%标为六场成绩。报告27.27，正式v19、ESAM/MV3DIS ScanNet既有AP及MaskClustering六场成绩不变；v19 GPT仍有原连接失败边界，0050永久停止、0063缺缓存不阻断离线工作，算法尝试0/3、训练0。
+
+### 15.36 2026-10-16 直接执行解除pending
+
+用户直接要求“pending你倒是解决啊”后，不再把27.27网格缺失当永久终点。运行/收据总入口`v20_work/six_scene_runtime/six_scene_unblocking_progress.json`，刷新入口`refresh_six_scene_active_progress.py`。正式v19和构建指纹不变，零训练、新算法0/3。
+
+v19: 原端点无图像model-list及实际缺帧响应恢复，005已34/34并真实完成冻结SAM3→融合→云图→独立GT评价。原302GT严格框AP25/AP50/AP=3.53/2.70/2.43%，26预测，构建/评价exit0；路径`research_six_scene/v19/hypersim/ai_005_001`，收据`v19_upstream_transient_recovery/ai_005_001/construction_status.json`，原31成功字节不变。008先发生有明确response.failed错误码的upstream_http2_stream_error，有限退避后恢复；后在cam_00_0072发生4096输出token截断，其中3911推理token，原字节封存。使用原生产器显式budget recovery到16384，只重试已证实预算失败帧及未来缺帧，模型/端点/账号/协议/提示不变，缓存记实际/基准指纹，成功帧不重发。最新有效响应34/34、48/67、0/67。唯一活跃主缓存/新建图监督器`v19_verified_budget_recovery`；008/010缓存齐即子建图，不重复005。相关`v19_transport_causal_recovery`、`v19_remaining_cache_recovery`是已停失败历史；`v19_upstream_transient_recovery`005worker完成，不盲重启。读实际PID/退出收据，别因旧failure重跑。
+
+MV3DIS三场Hypersim统一观测网格适配已全部exit0：005 0.00946/0/0%，008 17.41108/13.83918/6.31017%，010 7.05128/1.11111/0.19052%，域均值8.157273/4.983429/2.166895%。复用原ScanNet后六场复合43.231795/31.364426/21.320569%。输入适配明确：固定RGB-D TSDF4cm/截断16cm，官方ScanNet segmentator.01/min20，统一50万三角面预算，未改原MV3DIS核心或其阈值；不称官方完整复现。真实源码`run_mv3dis_hypersim_measured_mesh.py`、`recover_mv3dis_mesh_scalar_contract.py`、`run_mv3dis_hypersim_mesh_budget.py`，终态`mv3dis_hypersim_uniform_mesh_budget`，已完成不得重跑。旧float64/float32 PLY失败与005原41,386超点/75.87GB资源守卫保留；只重编码/简化已成网格，不重跑前端/TSDF，三场同预算不逐场挑策略；先前原分辨率008/010单列敏感性，不能混入统一均值。GT不进建图，数据来自观测表面，不生成隐藏GT几何。
+
+OpenYOLO3D官方发布ZIP已完成(1.85GB，SHA8c129b4d)，已提取原scannet200_val.ckpt和YOLO-World，SHA5009ad10/14996a36，完整收据`openyolo_checkpoint_extraction_recovery/receipt.json`；不再写缺权重。新隔离环境`/home/lewisliu/baselines/openyolo3d_runtime_v1/env`构建CUDA13稀疏依赖，当前源级兼容恢复`openyolo_thrust_policy_recovery`，先读真实status/log/exit，不重复。失败`openyolo_isolated_runtime_v1`和`openyolo_cuda13_header_recovery`均原字节保留；兼容只改Thrust traits/NVTX profiling/header，不改算子数学；严格加载/前向/AP还没通过，禁止凭下载宣称成绩，不动生产/原ESAM环境。
+
+报告27.28。当前v19六场AP未齐，不用四场mean替代、不提前写条件论文；继续真实运行与剩余基线，不停在报告上。用户已明确授权本轮因果恢复；仅对明确暂态错误和预算不足有界处理，账户拒绝/额度、其他错误或预算耗尽则停止，不换账号/接口/模型。0050永久停止任何发送或重试，0063缺失不阻断。

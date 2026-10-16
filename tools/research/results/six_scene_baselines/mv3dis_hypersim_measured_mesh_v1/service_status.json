@@ -1,0 +1,28 @@
+{
+  "state": "completed_with_failures",
+  "pid": 28,
+  "scenes": [
+    {
+      "scene": "ai_005_001",
+      "state": "preparation_failed_preserved",
+      "exit_code": 1
+    },
+    {
+      "scene": "ai_008_005",
+      "state": "preparation_failed_preserved",
+      "exit_code": 1
+    },
+    {
+      "scene": "ai_010_003",
+      "state": "preparation_failed_preserved",
+      "exit_code": 1
+    }
+  ],
+  "started_at_utc": "2026-10-15T23:57:46.262464+00:00",
+  "updated_at_utc": "2026-10-15T23:58:50.513281+00:00",
+  "native_source_unchanged": true,
+  "GT_in_construction": false,
+  "API_calls": 0,
+  "training": false,
+  "full_official_paper_reproduction": false
+}

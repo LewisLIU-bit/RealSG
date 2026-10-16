@@ -1,0 +1,24 @@
+{
+  "created_at_utc": "2026-10-16T00:09:54.108491+00:00",
+  "source": "Pinned official OpenYOLO3D scripts/get_checkpoints.sh links this Google Drive release",
+  "url": "https://drive.google.com/uc?export=download&id=1FneLaYaClWDO51L9lIvlTQbheh5SfOFD",
+  "read_limit_bytes": 262144,
+  "model_or_dataset_execution": false,
+  "new_training": false,
+  "status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "content_length": "2462",
+  "content_disposition": null,
+  "accept_ranges": null,
+  "bytes_read": 2462,
+  "sample_sha256": "651a9cb9a5fa7898f5df82c9b78ca594576521977b60964a5c2d6cc6c3e42d8b",
+  "zip_header": false,
+  "html_observations": {
+    "virus": true,
+    "confirm": true,
+    "sign in": false,
+    "quota": false,
+    "too many": false,
+    "download": true
+  }
+}

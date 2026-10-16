@@ -1,0 +1,1117 @@
+{
+  "schema": "eviscene.six_scene_unblocking_progress.v1",
+  "updated_at_utc": "2026-10-16T00:31:10.931634+00:00",
+  "GT_in_construction": false,
+  "new_algorithm_attempts": 0,
+  "training": false,
+  "latest_user_authorization": "2026-10-16 explicit instruction to solve pending",
+  "cache": [
+    {
+      "scene": "ai_005_001",
+      "valid_raw_responses": 34,
+      "expected_frames": 34,
+      "provenance_complete": true,
+      "provenance_sha256": "879bb25e43eab7853b86d17cb4569d5322321aac9708e75ff726c0f68c669c91",
+      "failed_raws": [],
+      "successful_raws_hashes": [
+        {
+          "frame": "cam_00_0000",
+          "sha256": "03ed446f6ff3c4f75a9168e5aaa1d9ff10367f12e793eda0f19c17f7e3ab7388"
+        },
+        {
+          "frame": "cam_00_0003",
+          "sha256": "21f6327cf16116c658f690419689e2caf8cc5efe2cc13e48926341866e43521e"
+        },
+        {
+          "frame": "cam_00_0006",
+          "sha256": "13f811a57d572e46180862680e427719b62d838fdf37c798282d08baf05e2ec3"
+        },
+        {
+          "frame": "cam_00_0009",
+          "sha256": "afcae486501d0432511230d21f26fdf21ab31d0ecfffd30f858fed40bd7ac0b2"
+        },
+        {
+          "frame": "cam_00_0012",
+          "sha256": "e871226016ca3abcc1212d3973bb3d55fe694ec7f02d3a377344112ed733a2ca"
+        },
+        {
+          "frame": "cam_00_0015",
+          "sha256": "969ca91db76f7413d23b4a800a832d1ecf0aad352437b97561509d3db43feda2"
+        },
+        {
+          "frame": "cam_00_0018",
+          "sha256": "c1a2301ddad83233079ffffb51f924a24da95f40580b011ecb7169993f6b1455"
+        },
+        {
+          "frame": "cam_00_0021",
+          "sha256": "7c1a44de617b4b982b4b12b516218119f531a809c10d7e4559ef0e57e76030a5"
+        },
+        {
+          "frame": "cam_00_0024",
+          "sha256": "05401c6b528803182ca5fb5bb4c50d9211f4039ea15befcac5a638f24a34be8a"
+        },
+        {
+          "frame": "cam_00_0027",
+          "sha256": "1a8ba42441582f2ea1d2c0bf972e7215ffbc07f2ef26c67467452e42f1c1fc91"
+        },
+        {
+          "frame": "cam_00_0030",
+          "sha256": "4bd1f32c92519bd16331c0314dce3242e757718fe75fc0126101b94f2e59115d"
+        },
+        {
+          "frame": "cam_00_0033",
+          "sha256": "144e87c56c5f8bda33861f639cf66cef96904fcadd85bcaebc063a597e84e498"
+        },
+        {
+          "frame": "cam_00_0036",
+          "sha256": "3270fe15c6c759a715b782c7826c957ac2a123919e2550659700131256318955"
+        },
+        {
+          "frame": "cam_00_0039",
+          "sha256": "b2048bd9812357959ceda5b3fc8689a1ee103368775eb3f143cb13284ca93b53"
+        },
+        {
+          "frame": "cam_00_0042",
+          "sha256": "06f8d3c3b8db870f80b81d4b6fefb1121f6aadca6d47de4cc67090965abd1abd"
+        },
+        {
+          "frame": "cam_00_0045",
+          "sha256": "3ad4e0b911f209b14d71b6d5e0cb9d8e89d9e7b3214b1195f87a7d6ae598542e"
+        },
+        {
+          "frame": "cam_00_0048",
+          "sha256": "46eff6e21ca9dc11954517e7a1816395ee0e119c91536437ca71463b89ae00d4"
+        },
+        {
+          "frame": "cam_00_0051",
+          "sha256": "dd8c12de9722344da175d671184d7f7bb4fb21c2dfc83a5d2bb7828cdeecaefe"
+        },
+        {
+          "frame": "cam_00_0054",
+          "sha256": "4007eea93203ca009767bbcf4ae98bff817708f81a6372fdecb246d281b1fccf"
+        },
+        {
+          "frame": "cam_00_0057",
+          "sha256": "5c88ec651ab0eb3a4988729eccb4dda3142b0f1064fb1364bd8c501b67c37991"
+        },
+        {
+          "frame": "cam_00_0060",
+          "sha256": "4f793d035c20a187d5b87628cdd5fe444e03b12409234f014dfced1f85f5ab60"
+        },
+        {
+          "frame": "cam_00_0063",
+          "sha256": "07cb55ca3e8c15b23e7f23b9973724dffcc44f65c5e3cea3bec61e52cee8d39b"
+        },
+        {
+          "frame": "cam_00_0066",
+          "sha256": "6176f8b1467296a7e340c37f0799a3f085fdb5f3b4db68ba83a8c5cfb087e069"
+        },
+        {
+          "frame": "cam_00_0069",
+          "sha256": "2fbc9f7b7bde2ea4813253782e30b52c64e1fb18867377c78563973f86e2cf82"
+        },
+        {
+          "frame": "cam_00_0072",
+          "sha256": "7b0ece2fa01572a130596f2ec7514274ee797e34314aa774500a768f1f4756d1"
+        },
+        {
+          "frame": "cam_00_0075",
+          "sha256": "47830a8f85d1700fb80e0df20d24db25bafde8590fba6c72719eb1166d3bdac2"
+        },
+        {
+          "frame": "cam_00_0078",
+          "sha256": "f3677b14f879b6fcacdc7706cc1a424c294ef791afd49dc6c1e95d4060cdbe4f"
+        },
+        {
+          "frame": "cam_00_0081",
+          "sha256": "7f051bba9e1508606f196099cd85f8faa4ad8018fffa2c229f0c7909378e40de"
+        },
+        {
+          "frame": "cam_00_0084",
+          "sha256": "56f25fabd175044e180c6e7ec5069e7d2bd12f97f04ff55f7ef7a9a0b9dea8d6"
+        },
+        {
+          "frame": "cam_00_0087",
+          "sha256": "6605203bab7936e9f4cffb16a4146503c2996ec040e918322ef2b1cee3b2434a"
+        },
+        {
+          "frame": "cam_00_0090",
+          "sha256": "759a1964708d5f69df505e7c5358ecc0eb610b2df517de6aa142b120801e3656"
+        },
+        {
+          "frame": "cam_00_0093",
+          "sha256": "af8483eb0310b47dd7b25de7fb95fd59ea099da3540dda05760388da80bb075b"
+        },
+        {
+          "frame": "cam_00_0096",
+          "sha256": "bb484ac0a5e07bff9b5de8b6df0d651e4030b12a2a959360b0e7a4cf6c10bf39"
+        },
+        {
+          "frame": "cam_00_0099",
+          "sha256": "9a31ddd549422c1d9ed1941ce8855c00523c4a111f8c0b5e89277e6f90a575f7"
+        }
+      ]
+    },
+    {
+      "scene": "ai_008_005",
+      "valid_raw_responses": 48,
+      "expected_frames": 67,
+      "provenance_complete": false,
+      "provenance_sha256": null,
+      "failed_raws": [],
+      "successful_raws_hashes": [
+        {
+          "frame": "cam_00_0000",
+          "sha256": "a37e2089b8cebd8b0746a387303580cdae74b0a1a2f9bc4d5604d4aa86d7ace7"
+        },
+        {
+          "frame": "cam_00_0003",
+          "sha256": "ec49f04bb8aa8c67f5158f1b1e7162f67a8eb65667ee811164df665ae26a40ce"
+        },
+        {
+          "frame": "cam_00_0006",
+          "sha256": "dd48e278383caed63424e6a617a885d29cf47d17ad5b2b6b38599e4a0f8c92b2"
+        },
+        {
+          "frame": "cam_00_0009",
+          "sha256": "564c2c5a044ca85ecbf3dbf33d05075f1c4e6fdcdde5272555273c8aefbbb95a"
+        },
+        {
+          "frame": "cam_00_0012",
+          "sha256": "448ff1e89167f0cdcdfb95d4707d09e57da7d3f45ede80e74b0332ded5d65c24"
+        },
+        {
+          "frame": "cam_00_0015",
+          "sha256": "e1756709d8b91c17aced5b1cd315d37c77a7300cb21696c003d0c4d32dc6b21e"
+        },
+        {
+          "frame": "cam_00_0018",
+          "sha256": "d9c1f9e4e1c4cd5cb05fd8e6b538683c0f432c7eaed8ce6fc980c0c3923717a0"
+        },
+        {
+          "frame": "cam_00_0021",
+          "sha256": "af3f29cece2216b616f8a34cf3b8eb61bd67f338a707b2d954beb2cfc7eda9c9"
+        },
+        {
+          "frame": "cam_00_0024",
+          "sha256": "28523eda892055abe8fd7de62cd4e1a2e21ac3e8c071a9b5bedcdd5a8f4d86be"
+        },
+        {
+          "frame": "cam_00_0027",
+          "sha256": "f23b5f304e7bc941eb298fb5a295f4c96907c0921c2a2ab6011a51e46a08f2d2"
+        },
+        {
+          "frame": "cam_00_0030",
+          "sha256": "3fd4d0f3eaa7c8438c2665432d09c1cde2491dd03c9bde9877c1c87ed526906e"
+        },
+        {
+          "frame": "cam_00_0033",
+          "sha256": "d4752dd0ee9a6aeeb2ebc4f3f498307bd70b1bd5f9550012c7692d42e0158136"
+        },
+        {
+          "frame": "cam_00_0036",
+          "sha256": "2877ee79efa9d04c41069e99782da2b281fcc0d4f902d850aa4e21704aa747f7"
+        },
+        {
+          "frame": "cam_00_0039",
+          "sha256": "cd1d4cf513346c3844161951f002d095f1ef37cd3f5d548104844d64d4517042"
+        },
+        {
+          "frame": "cam_00_0042",
+          "sha256": "b755e65ac9aeff1cbcca5fa48ee0cb8829eee6baf4ac2681f9d5bd2db1456ce4"
+        },
+        {
+          "frame": "cam_00_0045",
+          "sha256": "d2b642f2a0fbd720c63aae4b8dc5763d225b0672ff7152c9ff8e8aa7dd6cc042"
+        },
+        {
+          "frame": "cam_00_0048",
+          "sha256": "a2a5579f1fa8bae4fc55f7ca1ab14ed6fa1d27a060f42429bf45bfc5b353c36a"
+        },
+        {
+          "frame": "cam_00_0051",
+          "sha256": "58f1cb0546b77ad81887399c8951976c5b5a3771bc83126d621843f83fba2d85"
+        },
+        {
+          "frame": "cam_00_0054",
+          "sha256": "8ccfaaa0a0e0996d15e2ca6f5e03226017e95dc423c48aa241691060198c3f3a"
+        },
+        {
+          "frame": "cam_00_0057",
+          "sha256": "85f6c5ada524047275b9525ebcb79849747b7649b67fb890f863702fc5125d56"
+        },
+        {
+          "frame": "cam_00_0060",
+          "sha256": "6cb700469f919cf17bcc4b8ab4193c478a1e0e4268a5d11736d71dd891de1e30"
+        },
+        {
+          "frame": "cam_00_0063",
+          "sha256": "5c2914d5a7e76174052a77f4e83a745fe6399e2037bb9e8ebf1afda6cda5faf4"
+        },
+        {
+          "frame": "cam_00_0066",
+          "sha256": "334641023eab0b19f97e651f6334d4b5492902fe138e80f9a83b0d830a25d5c0"
+        },
+        {
+          "frame": "cam_00_0069",
+          "sha256": "03ac705043aa567e10ab7bf436c2b3c5687529a58aca4b9439231cedb8db74c7"
+        },
+        {
+          "frame": "cam_00_0072",
+          "sha256": "86183d97856219f24249181d477fffedbbb0d79d87f203d07d7f57216e3eeb88"
+        },
+        {
+          "frame": "cam_00_0075",
+          "sha256": "bae0415a3a093447c20929f279cc83170dc961dbd60eb292c3738a0ef1295713"
+        },
+        {
+          "frame": "cam_00_0078",
+          "sha256": "80d2b12593a3c4047f929f2d2c133a7c942722c83c1e7aa89db419dbdad1bfe2"
+        },
+        {
+          "frame": "cam_00_0081",
+          "sha256": "e7481d9c4903f0ff707cadb3b79e519b83c7f47311b969037a8106129a33e894"
+        },
+        {
+          "frame": "cam_00_0084",
+          "sha256": "8ee6df74176dd9e9409729ee6c3bba5873676ecfb159bce8f36d1db3e8c0669e"
+        },
+        {
+          "frame": "cam_00_0087",
+          "sha256": "c631b5b70d319a6a7e04ee571d0bae58477d1dd78278349ffb598a8d047a8b19"
+        },
+        {
+          "frame": "cam_00_0090",
+          "sha256": "23c99f5aa6dcc9c1a629ac67e9426181950132d4833e91fabb901fc4691fe9c6"
+        },
+        {
+          "frame": "cam_00_0093",
+          "sha256": "c52f7da85a17843297f9f9bc722f14536816a4cadc8a125cb3a4ddf20fbb2976"
+        },
+        {
+          "frame": "cam_00_0096",
+          "sha256": "14bd6ce84e98a097d75eed6def2e262a0d54d30b2b6e4364e5016b7ee11a56c3"
+        },
+        {
+          "frame": "cam_00_0099",
+          "sha256": "311ffc35fb48a708f8af20c078b9944f39fce72cdfa5797efdb34d2e85bf516e"
+        },
+        {
+          "frame": "cam_01_0002",
+          "sha256": "ebb4c9cbfa1176de97ef4675805147740a060fccf8d918e9b00cdbb1ce01e595"
+        },
+        {
+          "frame": "cam_01_0005",
+          "sha256": "285ec6b906250a7aded58ee783e0170bbf52e88077b4908721c671e7ae52d62b"
+        },
+        {
+          "frame": "cam_01_0008",
+          "sha256": "6e2b5635fcafd68442a78e39bb8df046020cb6f2680d163f5356a1b4bbee98f3"
+        },
+        {
+          "frame": "cam_01_0011",
+          "sha256": "7e00362f2248409ebc8781a777868537f65f3d3cb781884819016b3be6f15431"
+        },
+        {
+          "frame": "cam_01_0014",
+          "sha256": "a11f6e29d2c38e6d97ab5a97d576b86398d80484cc090c4b52eae0e2e9ef666a"
+        },
+        {
+          "frame": "cam_01_0017",
+          "sha256": "b5c119a2fac363a66c30ca3bfe09f8c94ac822bd06102bd153f6665ce75a4fe8"
+        },
+        {
+          "frame": "cam_01_0020",
+          "sha256": "ca9ac90d8d98085a0ee1dcc28106df52c6346763375dfc923112ee40abe090e1"
+        },
+        {
+          "frame": "cam_01_0023",
+          "sha256": "42fdcb2ca4b829983b0cfeb515b999559ba3d0ec058799b4a43e1c564bf92c94"
+        },
+        {
+          "frame": "cam_01_0026",
+          "sha256": "27abf5d9996d2045d28b3ef9606e1f0c5131de225c308c648da36b111c8619d0"
+        },
+        {
+          "frame": "cam_01_0029",
+          "sha256": "37b4f3ede4a74da8c2f71d24c5205a87f24e55a2dfbdc1c5e83d90091dbc156e"
+        },
+        {
+          "frame": "cam_01_0032",
+          "sha256": "825c53adc380bfce4c60c7ae39b55d70211ac1e11d2f6846a8fd47defebfd4a7"
+        },
+        {
+          "frame": "cam_01_0035",
+          "sha256": "a3afcd075cb307a3e69f32709db48664e1726b35ac1e901e7108c63f2632834b"
+        },
+        {
+          "frame": "cam_01_0038",
+          "sha256": "0f7511621cf7046c2dc51cf010925d6463f76b4da58a7bf01326f0d53b3a03ed"
+        },
+        {
+          "frame": "cam_01_0041",
+          "sha256": "e5db2116a887d8b7c371006b83830f127022822e5e1d818756daf2719c76b052"
+        }
+      ]
+    },
+    {
+      "scene": "ai_010_003",
+      "valid_raw_responses": 0,
+      "expected_frames": 67,
+      "provenance_complete": false,
+      "provenance_sha256": null,
+      "failed_raws": [],
+      "successful_raws_hashes": []
+    }
+  ],
+  "constructors": {
+    "ai_005_001": {
+      "status": {
+        "scene": "ai_005_001",
+        "state": "complete",
+        "pid": 12,
+        "started_at_utc": "2026-10-16T00:04:29.120123+00:00",
+        "input_manifest_sha256": "6de9683e8ee440548a32621a1aaf6cea856d02767cbdb863fa5e7cabc257d220",
+        "recognition_provenance_sha256": "879bb25e43eab7853b86d17cb4569d5322321aac9708e75ff726c0f68c669c91",
+        "construction_fingerprint": "250368fb6d5d99eb5a9129ef3d51ed44be10176789d8d7ea4c8d9bd882b2f894",
+        "files": {
+          "topology_map.json": "210ee5ca0ea1c1df383df9968c03b044b71ba35d15b7d6d012991b620d32c942",
+          "topology_map_observed.json": "11def3a012b6ae42c2f041ceaf3d2834c0ece38e0fbad8835b9159c286d9732a",
+          "instance_cloud_cleaned.ply": "616942116689ba61e17ef5b31ef35f45af0ea9497257ae5b14c05f46b675183f",
+          "object_tracks.json": "53ff507e17b5f658cc160ecebcee96cb3242d14e8c61ccf22e602ccd50a79efb",
+          "validated_object_tracks.json": "6ef58e7ec92bb8073c0bddefe8eacbedabf41bb410935b7ac1b3f419b52c51e9"
+        },
+        "evaluation_sha256": "22427f2a7883ab93932245033b82379de707816e7b0a3ee7d34a7d82e88dc816",
+        "metrics": {
+          "geometry_only_box_AP25": 0.03532008830022075,
+          "geometry_only_box_AP50": 0.02704194260485651,
+          "geometry_only_box_AP": 0.024316689903566863
+        },
+        "updated_at_utc": "2026-10-16T00:23:09.914555+00:00"
+      },
+      "status_source": "v20_work/six_scene_runtime/v19_upstream_transient_recovery/ai_005_001/construction_status.json",
+      "status_sha256": "5ba8f7927a33f341a68630b2b5b5db17d0b2ee3b1fbf9609af280e8af9a23b98"
+    },
+    "ai_008_005": {
+      "status": {
+        "state": "cache_not_complete_or_not_dispatched"
+      },
+      "status_source": null,
+      "status_sha256": null
+    },
+    "ai_010_003": {
+      "status": {
+        "state": "cache_not_complete_or_not_dispatched"
+      },
+      "status_source": null,
+      "status_sha256": null
+    }
+  },
+  "services": {
+    "v19_transport_causal_recovery": {
+      "state": "failed_preserved_global_stop",
+      "pid": 11,
+      "started_at_utc": "2026-10-15T23:54:34.116306+00:00",
+      "requests": [
+        {
+          "scene": "ai_005_001",
+          "frame_id": "cam_00_0093",
+          "image_sha256": "9b86d1dc636f8d418abd6849daeec15d9b746fccde7fdee04995d06f40d62016",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:54:34.826965+00:00"
+        },
+        {
+          "scene": "ai_005_001",
+          "frame_id": "cam_00_0096",
+          "image_sha256": "159ed92ca01e6d658b7f9a84dead9f78596475bb6824312d2f11f8a581902ebc",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:54:58.115372+00:00"
+        },
+        {
+          "scene": "ai_005_001",
+          "frame_id": "cam_00_0099",
+          "image_sha256": "ecad96d05a5e970f63573b9169b646de6609d3b3ef2e6eb4160723633ca04bdc",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:55:10.872582+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0000",
+          "image_sha256": "e578ec5879b76485beacea1e606b3684a9330fa539c17ecc37d99e813f5bfacf",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:55:29.261809+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0003",
+          "image_sha256": "1cdf53e2874f4a952c57d42af0a812b0e366ccb94debb20335430b8164e3a1be",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:56:00.122927+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0006",
+          "image_sha256": "0c32ac99a62f5580917d9e953ea24ffe6a619f2884620d39f3a75595b68f2c65",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:56:20.871118+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0009",
+          "image_sha256": "9bc098c4d057ea30abf64856aab5cab27498d9744911ba95154c2a187c3cea60",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:56:39.343510+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0012",
+          "image_sha256": "fb4244e93b9b5b57a67eb4aedd153c703484ebfc069eb2017652f03e4457db63",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:56:59.635907+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0015",
+          "image_sha256": "2b523877a182ae750dbe16ddb18d6d9368f35e740955abf1d950823d901d2bfd",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:57:10.469405+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0018",
+          "image_sha256": "011debbd221d62edd753d81569eff69bf2dbd64daea027b4bf08ddd2d37771a1",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:57:55.057340+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0021",
+          "image_sha256": "afe020b3096d760493754efeccd0e0647dcca85ee97630e3078ad322754ddd7b",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:58:20.840337+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0024",
+          "image_sha256": "c6b4b5cac5c735a7eb28fefc07a970284bdda8b04affdab1b32319e67c145016",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:58:47.712208+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0027",
+          "image_sha256": "e6cc61bb4bd3d7f5c68fd549df7be7900a6505364c213a3d2b533652af9f21b3",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:59:08.839668+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0030",
+          "image_sha256": "9b5a9ec4e68d7924947e2d16dd419bbc443ed6493f79542a56d8b4c1f68ec791",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:59:23.037940+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0033",
+          "image_sha256": "cb8ec000a2e6e57441c110b7ad12a8af1da8090c05b730803bd1cf6c9611bebd",
+          "state": "response_received",
+          "time_utc": "2026-10-15T23:59:57.146136+00:00"
+        }
+      ],
+      "scenes": [
+        {
+          "scene": "ai_005_001",
+          "state": "shared_cache_complete",
+          "provenance_sha256": "2cef8d1e029be357c2dd80b65fbe25a1dc96ca518b1de26052546bbd94a55ac7",
+          "frames": 34
+        },
+        {
+          "scene": "ai_008_005",
+          "state": "shared_cache"
+        }
+      ],
+      "updated_at_utc": "2026-10-16T00:01:53.883037+00:00",
+      "failure": {
+        "type": "ValueError",
+        "message": "GPT Responses request is incomplete"
+      },
+      "existing_successes_unchanged": true,
+      "requests_attempted": 15,
+      "new_algorithm_attempts": 0,
+      "training": false
+    },
+    "v19_upstream_transient_recovery": {
+      "state": "completed_with_preserved_failures",
+      "pid": 11,
+      "started_at_utc": "2026-10-16T00:04:28.823812+00:00",
+      "scenes": [
+        {
+          "scene": "ai_005_001",
+          "state": "construction_dispatched",
+          "provenance_sha256": "879bb25e43eab7853b86d17cb4569d5322321aac9708e75ff726c0f68c669c91",
+          "construction_pid": 12,
+          "worker_exit": 0,
+          "construction_result": {
+            "scene": "ai_005_001",
+            "state": "complete",
+            "pid": 12,
+            "started_at_utc": "2026-10-16T00:04:29.120123+00:00",
+            "input_manifest_sha256": "6de9683e8ee440548a32621a1aaf6cea856d02767cbdb863fa5e7cabc257d220",
+            "recognition_provenance_sha256": "879bb25e43eab7853b86d17cb4569d5322321aac9708e75ff726c0f68c669c91",
+            "construction_fingerprint": "250368fb6d5d99eb5a9129ef3d51ed44be10176789d8d7ea4c8d9bd882b2f894",
+            "files": {
+              "topology_map.json": "210ee5ca0ea1c1df383df9968c03b044b71ba35d15b7d6d012991b620d32c942",
+              "topology_map_observed.json": "11def3a012b6ae42c2f041ceaf3d2834c0ece38e0fbad8835b9159c286d9732a",
+              "instance_cloud_cleaned.ply": "616942116689ba61e17ef5b31ef35f45af0ea9497257ae5b14c05f46b675183f",
+              "object_tracks.json": "53ff507e17b5f658cc160ecebcee96cb3242d14e8c61ccf22e602ccd50a79efb",
+              "validated_object_tracks.json": "6ef58e7ec92bb8073c0bddefe8eacbedabf41bb410935b7ac1b3f419b52c51e9"
+            },
+            "evaluation_sha256": "22427f2a7883ab93932245033b82379de707816e7b0a3ee7d34a7d82e88dc816",
+            "metrics": {
+              "geometry_only_box_AP25": 0.03532008830022075,
+              "geometry_only_box_AP50": 0.02704194260485651,
+              "geometry_only_box_AP": 0.024316689903566863
+            },
+            "updated_at_utc": "2026-10-16T00:23:09.914555+00:00"
+          }
+        },
+        {
+          "scene": "ai_008_005",
+          "state": "cache_recovery"
+        }
+      ],
+      "requests": [],
+      "archived_failures": [],
+      "updated_at_utc": "2026-10-16T00:23:10.122296+00:00",
+      "failure": {
+        "type": "ValueError",
+        "message": "GPT Responses request is incomplete"
+      },
+      "successful_raws_unchanged": true,
+      "training": false,
+      "new_algorithm_attempts": 0
+    },
+    "v19_remaining_cache_recovery": {
+      "state": "completed_with_preserved_failures",
+      "pid": 53,
+      "started_at_utc": "2026-10-16T00:06:23.491814+00:00",
+      "scenes": [
+        {
+          "scene": "ai_008_005",
+          "state": "cache_recovery"
+        }
+      ],
+      "requests": [
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0033",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0033.json",
+          "image_sha256": "cb8ec000a2e6e57441c110b7ad12a8af1da8090c05b730803bd1cf6c9611bebd",
+          "sha256": "707b5bab1e9363a6b9de110732c304598e4ce65ed5b0be890844eb5adac4d985",
+          "cause_code": "upstream_http2_stream_error",
+          "attempt": 2,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:06:54.483618+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0036",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0036.json",
+          "image_sha256": "909ee61b2e72045cb7144dc8ad2e0a8ae167554fd4569440da552c099cc5a63e",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:07:58.933655+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0039",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0039.json",
+          "image_sha256": "50b677ec5d525093d5ae04cb7404c3688d4a664256610908eda09863675d8022",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:08:18.380003+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0042",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0042.json",
+          "image_sha256": "7a3741ddbeb7eb2f72ec4471c8b9e37a831dac91a2941d68ec389242456373c3",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:09:08.018886+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0045",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0045.json",
+          "image_sha256": "908a4f282716216f03cd14b78ed87564fec2cfe8559ac4205b5d50468db460de",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:10:00.609631+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0048",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0048.json",
+          "image_sha256": "99c6356f843133f4e3aa0e989ac8e5c8df6677c46de45a2afd86b33cfd6f0ae2",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:10:23.067870+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0051",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0051.json",
+          "image_sha256": "4db7a308cca998692694f15a10e70787ca0df651ef5c4573cb634f4a9ae876b2",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:10:48.880378+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0054",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0054.json",
+          "image_sha256": "be06085807a09cb35cf1973e5488dde7cf048ca822fa3c4edec13b9daf02554e",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:11:09.929498+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0057",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0057.json",
+          "image_sha256": "1ad5e1151fd0efbe791978a2e4b1b70b2c51a6f019b4e0a5a6802037e44823fe",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:11:30.881698+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0060",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0060.json",
+          "image_sha256": "3454ce4b0e437df71ca6bc11f1733f87f480fd40f6e2ec9b8a243c1327aefb5a",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:11:44.186019+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0063",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0063.json",
+          "image_sha256": "fe1cf6d0af6b779723ad866786678c75e0abeaf1ad5e517899bb78a25fe8faee",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:12:06.489545+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0066",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0066.json",
+          "image_sha256": "2cb1e153a29d56fdad04b8f8a67889f13994ab134660c9bc89e21fa191b3a7ee",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:12:28.126356+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0069",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0069.json",
+          "image_sha256": "47c0efcb7b877f57033f11f96e9c11671b025b44e282ca494973875f986c28f6",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:13:11.528040+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0072",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0072.json",
+          "image_sha256": "6ac5e7c622274bb6ff74ead41926f3a340c9301069c0f258602ccc9ebef1fc3f",
+          "attempt": 1,
+          "state": "response_received",
+          "time_utc": "2026-10-16T00:13:24.723260+00:00"
+        }
+      ],
+      "archived_failures": [
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0033",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_failed_responses/cam_00_0033_upstream_707b5bab1e9363a6.json",
+          "sha256": "707b5bab1e9363a6b9de110732c304598e4ce65ed5b0be890844eb5adac4d985",
+          "cause_code": "upstream_http2_stream_error"
+        }
+      ],
+      "updated_at_utc": "2026-10-16T00:14:15.002044+00:00",
+      "failure": {
+        "type": "ValueError",
+        "message": "GPT Responses request is incomplete"
+      },
+      "successful_raws_unchanged": true,
+      "training": false,
+      "new_algorithm_attempts": 0
+    },
+    "v19_verified_budget_recovery": {
+      "state": "verified_budget_cache_then_frozen_construction",
+      "pid": 443,
+      "scenes": [
+        {
+          "scene": "ai_008_005",
+          "state": "cache"
+        }
+      ],
+      "requests": [
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0072",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0072.json",
+          "image_sha256": "6ac5e7c622274bb6ff74ead41926f3a340c9301069c0f258602ccc9ebef1fc3f",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:16:30.753832+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0075",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0075.json",
+          "image_sha256": "2a3d6d69bfb99fef525d0bef6a6a99f4e3dd82c29949f75ef0262311e19434f3",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:16:57.511816+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0078",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0078.json",
+          "image_sha256": "26a35758f85dd3849228306077f301977fabac3bd3a70d874c3b135219d47dae",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:17:37.120259+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0081",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0081.json",
+          "image_sha256": "cfe6bbf57fa1be111b5c2c9cc9967391c277a0e6ecac30354e7856757d8765e7",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:17:52.772757+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0084",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0084.json",
+          "image_sha256": "e2f5a76f6ec6af564b9e1bbe1fb7fb16b23fbf72f23be90b06b27a86fda7ff28",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:18:41.910806+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0087",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0087.json",
+          "image_sha256": "7094fbe64f40fd272a549442ed970353eb8e37498f1102441cf6c3d639996ce5",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:19:03.043750+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0090",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0090.json",
+          "image_sha256": "2d5712520f16e1c47f6199c4296406d1b74e610b5edfb54d09e9cf61cff96997",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:19:53.021976+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0093",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0093.json",
+          "image_sha256": "b5a93e5699a19705a8a6982bca383a453b4972c381d369368db86e75b8ed695c",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:20:14.172774+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0096",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0096.json",
+          "image_sha256": "8d8f66784759fb36f5b338ea8af79a4d1137bff30a0343cf2e8e07ec3249a879",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:20:59.529459+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_00_0099",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_00_0099.json",
+          "image_sha256": "b0ead373ffacd79871f0181f750fa92e3c85a9c3405b316c744411c8f5acc932",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:21:18.673361+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0002",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0002.json",
+          "image_sha256": "b331a25f5692c14bb550237c2cac408f1fe5d1ce2d7cec2914f4258eb1e90a9e",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:21:37.657162+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0005",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0005.json",
+          "image_sha256": "07834da292e53b55ed931426fee71bce278f06d89f6d02fcd69bffa53c05ebc2",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:22:34.969952+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0008",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0008.json",
+          "image_sha256": "de75680021aee857f32d0b98bceff324be583a2c8bfe82bfa14d6367f6fead01",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:22:53.555736+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0011",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0011.json",
+          "image_sha256": "a8348cd594967abbe32349656349107330852280e2aa598a226ad485cb57098d",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:24:25.270518+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0014",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0014.json",
+          "image_sha256": "e3e8dc440a15bd807b035573a3c432b4dcd2d6c970dd9252e15cee6359b94d7c",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:24:49.625899+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0017",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0017.json",
+          "image_sha256": "33fdc0e50c77a4bb969023337f0a324f78d8debce67bd6a8e8713d23ba794520",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:25:21.094434+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0020",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0020.json",
+          "image_sha256": "9c151296f3df2c35b9a04be123adfb762882acf319bf3114e14803cfb7632eba",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:25:46.854615+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0023",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0023.json",
+          "image_sha256": "86b0c7aee937070320604f049c2b29772262e2c6df4c4b56a4feb97bae864e94",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:26:05.369673+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0026",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0026.json",
+          "image_sha256": "40c05d55e336941bf9b76aec57974171d40a46d973808c655ad68a34de50c9e4",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:26:41.082928+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0029",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0029.json",
+          "image_sha256": "c24dfff72b7093e559725d29de98879b80357080859485ce24778fc4215a0f86",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:27:03.421400+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0032",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0032.json",
+          "image_sha256": "73aa7e0356afb88f0025661a1db7bd81efd5392828b09d53482711e35f18b6ae",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:27:59.167650+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0035",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0035.json",
+          "image_sha256": "2c9422ee8f77b6d51c10bddb2aac13f04e045c149e48bac9753138b2cba3eef3",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:29:18.983207+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0038",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0038.json",
+          "image_sha256": "a98428a30435c7ab93cabb6061ccb4e1b1007ea5626acc98282536bf54028970",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:30:12.694092+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0041",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0041.json",
+          "image_sha256": "1d2022d5bf326439f6268ada6edecbae72dd06e356d3776daad6290cce1ae2bd",
+          "state": "response_received",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:30:41.303188+00:00"
+        },
+        {
+          "scene": "ai_008_005",
+          "frame_id": "cam_01_0044",
+          "path": "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache/hypersim/ai_008_005/vlm_responses/cam_01_0044.json",
+          "image_sha256": "ea119e6752f3d1d68e16c428ebf0afa093299912994f6c80f388291c132bb485",
+          "state": "inflight",
+          "actual_max_output_tokens": 16384,
+          "time_utc": "2026-10-16T00:31:07.512072+00:00"
+        }
+      ],
+      "started_at_utc": "2026-10-16T00:16:30.117606+00:00",
+      "updated_at_utc": "2026-10-16T00:31:07.512082+00:00"
+    },
+    "mv3dis_hypersim_uniform_mesh_budget": {
+      "state": "complete",
+      "pid": 57,
+      "started_at_utc": "2026-10-16T00:08:19.907936+00:00",
+      "scenes": [
+        {
+          "scene": "ai_005_001",
+          "state": "complete",
+          "preparation_exit": 0,
+          "metrics": {
+            "AP25": 9.46073793755913e-05,
+            "AP50": 0.0,
+            "AP": 0.0
+          },
+          "predictions": 71,
+          "evaluation_sha256": "d7a41e3733de253ad8f03c6627a242ee0e579eb0b4585fdf0fb801b640020371"
+        },
+        {
+          "scene": "ai_008_005",
+          "state": "complete",
+          "preparation_exit": 0,
+          "metrics": {
+            "AP25": 0.1741107642585475,
+            "AP50": 0.13839176696319552,
+            "AP": 0.06310166388984122
+          },
+          "predictions": 43,
+          "evaluation_sha256": "5b93f95f0677ca798c2a8ab5c192d86b64f9f77d8b2fdff0d90062a47317d8b8"
+        },
+        {
+          "scene": "ai_010_003",
+          "state": "complete",
+          "preparation_exit": 0,
+          "metrics": {
+            "AP25": 0.07051282051282051,
+            "AP50": 0.011111111111111112,
+            "AP": 0.0019051780152808586
+          },
+          "predictions": 70,
+          "evaluation_sha256": "44be99136911096ed79fdb4cd358bb3abd4de807c226df4fe0e51d1c335e6dcc"
+        }
+      ],
+      "updated_at_utc": "2026-10-16T00:17:53.446105+00:00",
+      "hypersim_mean": {
+        "AP25": 0.08157273071691452,
+        "AP50": 0.04983429269143554,
+        "AP": 0.021668947301707358
+      }
+    },
+    "openyolo_isolated_runtime_v1": {
+      "state": "build_failed_preserved",
+      "pid": 721,
+      "stages": [
+        {
+          "name": "small_dependencies",
+          "state": "complete",
+          "exit_code": 0
+        },
+        {
+          "name": "official_Minkowski_CUDA",
+          "state": "failed_preserved",
+          "exit_code": 1
+        }
+      ],
+      "training": false,
+      "updated_at_utc": "2026-10-16T00:20:42.000657+00:00",
+      "source_bytes_unchanged": true
+    },
+    "openyolo_cuda13_header_recovery": {
+      "state": "failed_preserved",
+      "pid": 1558,
+      "training": false,
+      "exit_code": 1,
+      "updated_at_utc": "2026-10-16T00:24:41.352458+00:00"
+    },
+    "openyolo_thrust_policy_recovery": {
+      "state": "failed_preserved",
+      "pid": 1633,
+      "training": false,
+      "exit_code": 1,
+      "updated_at_utc": "2026-10-16T00:27:58.112403+00:00"
+    },
+    "openyolo_explicit_thrust_recovery": {
+      "state": "building_with_all_explicit_Thrust_headers",
+      "pid": 1792,
+      "training": false
+    }
+  },
+  "MV3DIS_completed_variant": {
+    "hypersim": {
+      "AP25": 0.08157273071691452,
+      "AP50": 0.04983429269143554,
+      "AP": 0.021668947301707358
+    },
+    "six_scene": {
+      "AP25": 0.4323179481660817,
+      "AP50": 0.3136442646859314,
+      "AP": 0.2132056916533328
+    },
+    "full_official_paper_reproduction": false
+  },
+  "OpenYOLO3D_checkpoints": {
+    "complete": true,
+    "created_at_utc": "2026-10-16T00:13:07.732072+00:00",
+    "archive_sha256": "8c129b4d94f36ef5a256594d0cf4135c263adec83f07db3b6fb3cc5c55c1036a",
+    "prior_failure_receipt_sha256": "bb88b754b2f7cc5a8db62eb5c44c38394b730dfe45c7483fb3094e9dbd7ab142",
+    "repair": "Create missing checkpoint destination directory; reuse completed official ZIP",
+    "weights": [
+      {
+        "archive_entry": "OpenYOLO3D/checkpoints/scannet200_val.ckpt",
+        "path": "/home/lewisliu/baselines/openyolo3d_official_release/checkpoints/scannet200_val.ckpt",
+        "bytes": 952326680,
+        "sha256": "5009ad1085f30a383ffbabb18370b6371ba87b97b83b33c4e3a00881a0de0404"
+      },
+      {
+        "archive_entry": "OpenYOLO3D/checkpoints/yolo_world_v2_x_obj365v1_goldg_cc3mlite_pretrain_1280ft-14996a36.pth",
+        "path": "/home/lewisliu/baselines/openyolo3d_official_release/checkpoints/yolo_world_v2_x_obj365v1_goldg_cc3mlite_pretrain_1280ft-14996a36.pth",
+        "bytes": 545783892,
+        "sha256": "14996a36e4e0c2ee6d1cf40bdff6081d1a7012d96d527e58d8f07bc46f5d1921"
+      }
+    ],
+    "download_repeated": false,
+    "code_executed": false,
+    "training": false
+  }
+}

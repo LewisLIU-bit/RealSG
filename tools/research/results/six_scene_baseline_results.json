@@ -21,7 +21,8 @@
       "AP50": 0.5628691278329013,
       "AP": 0.36703878803159046
     },
-    "hypersim_complete": false
+    "hypersim_complete": false,
+    "current_six_scene_mean_AP": null
   },
   "ESAM": {
     "scannet_arithmetic_mean": {
@@ -157,9 +158,9 @@
     "hypersim": "not run"
   },
   "other_baselines": {
-    "MV3DIS": "ScanNet native frontend + 3D/evaluation complete; Hypersim pending",
+    "MV3DIS": "Six-scene variant complete; explicit Hypersim measured-mesh input adapter, not full official paper reproduction",
     "MaskClustering": "Native graph with existing CropFormer-v2 adapter; see actual per-scene results and explicit scope",
-    "OpenYOLO3D": "source available; official runtime incomplete",
+    "OpenYOLO3D": "Official checkpoints verified; actual isolated dependency build in progress",
     "Open3DIS": "Pinned text source fetched; complete weights/runtime not available",
     "ESAMplusplus": "core only; full checkpoint unavailable",
     "Stream3D": "no Python inference source"
@@ -179,7 +180,7 @@
     "backend_failure_preserved": "MV3DIS infers int(color_name[-9:-4]), truncating the 6-digit source/cache key; no mask rows were consumed and no AP was calculated.",
     "offline_signed_key_adapter_ready": "v20_work/adapt_mv3dis_frame_keys.py",
     "backend_rerun": "Actual official native core + independent evaluation complete on all three ScanNet anchors",
-    "six_scene_mean_AP": null,
+    "six_scene_mean_AP": 0.2132056916533328,
     "per_scene": {
       "scene0011_00": {
         "complete": true,
@@ -219,6 +220,54 @@
         "source_sha256": "8972adbc5f5efad6ad0259c26753d69102709ac53b4c2bfd77f1564aa030f372",
         "prediction_sha256": "017157752d452ae57a929ea21bd44a1b85bcedf420b3c316d6c73a7c50b66944",
         "protocol": "class_agnostic_point_mask_0.50_0.90"
+      },
+      "ai_005_001": {
+        "complete": true,
+        "metrics": {
+          "AP25": 9.46073793755913e-05,
+          "AP50": 0.0,
+          "AP": 0.0
+        },
+        "predictions": 71,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_005_001/evaluation.json",
+        "source_sha256": "d7a41e3733de253ad8f03c6627a242ee0e579eb0b4585fdf0fb801b640020371",
+        "prediction_sha256": "b425dd030e6a480c1c43bd158d3824964830c81baf2145f83afc131c93f1e383",
+        "input_completion_sha256": "aec2f985be8c915f179ca3af527cab76e71dc6f0fd4e4ff82ab5663aa65a0f2b",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
+      },
+      "ai_008_005": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.1741107642585475,
+          "AP50": 0.13839176696319552,
+          "AP": 0.06310166388984122
+        },
+        "predictions": 43,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_008_005/evaluation.json",
+        "source_sha256": "5b93f95f0677ca798c2a8ab5c192d86b64f9f77d8b2fdff0d90062a47317d8b8",
+        "prediction_sha256": "b881ce45425318d021e535193bcdd196b2a5d9f88b6e757d8aade26ad6beeeaf",
+        "input_completion_sha256": "65c70e72795003b769c6e2bdd2389bf0bb710b41b4af5de7d9681cbf6514ee2f",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
+      },
+      "ai_010_003": {
+        "complete": true,
+        "metrics": {
+          "AP25": 0.07051282051282051,
+          "AP50": 0.011111111111111112,
+          "AP": 0.0019051780152808586
+        },
+        "predictions": 70,
+        "source": "v20_work/six_scene_runtime/mv3dis_hypersim_uniform_mesh_budget/ai_010_003/evaluation.json",
+        "source_sha256": "44be99136911096ed79fdb4cd358bb3abd4de807c226df4fe0e51d1c335e6dcc",
+        "prediction_sha256": "ad91e9af0874368f826786f3f49f25b1f6f9f40c6b067fa20f157c337fd0e9f7",
+        "input_completion_sha256": "497d397668af20c8436e45bdf056109cf860c84e69b7c8891a83610d1299d040",
+        "protocol": "strict_geometry_box_0.50_0.95; >=; native strict=False",
+        "variant": "Uniform measured RGB-D TSDF reconstruction, official ScanNet superpoints,500k-triangle budget; unchanged native MV3DIS",
+        "full_official_paper_reproduction": false
       }
     },
     "scannet_arithmetic_mean": {
@@ -226,12 +275,20 @@
       "AP50": 0.5774542366804272,
       "AP": 0.4047424360049583
     },
-    "hypersim_arithmetic_mean": null,
-    "six_scene_composite": null,
+    "hypersim_arithmetic_mean": {
+      "AP25": 0.08157273071691452,
+      "AP50": 0.04983429269143554,
+      "AP": 0.021668947301707358
+    },
+    "six_scene_composite": {
+      "AP25": 0.4323179481660817,
+      "AP50": 0.3136442646859314,
+      "AP": 0.2132056916533328
+    },
     "actual_measurement_receipt": "v20_work/six_scene_runtime/actual_baseline_measurements_v2.json",
-    "receipt_sha256": "ad3949d2334c0c6090c688c93ef8d73e68407031c9ba5b70a7dc634865e076c2",
+    "receipt_sha256": "844b4fdf5695ddef91045cfe6cbdd3de1126fa77b2b336491673606e8a10757e",
     "frontend": "Official GroundingDINO + SAM2.1-Hiera-L; signed key adapter preserves all mask/conf/score values",
-    "full_six_scene_complete": false,
+    "full_six_scene_complete": true,
     "new_hypersim_frontend": {
       "service": "v20_work/six_scene_runtime/mv3dis_hypersim_frontend_v1",
       "state": "frontend_complete_3D_pending",
@@ -257,9 +314,11 @@
       "training": false,
       "boundary": "Official MV3DIS 3D loader requires ScanNet-style mesh and .segs.json superpoints; fixed Hypersim workspaces contain only RGB-D/pose and GT-free observed domains. No synthetic voxel/mesh substitute was run."
     },
-    "hypersim_status": "Frontend exit0; native 3D/AP pending because official mesh/superpoint input contract is unavailable"
+    "hypersim_status": "All three actual native-core predictions and independent strict box evaluations complete on uniform measured-mesh adapter",
+    "full_official_paper_reproduction": false,
+    "hypersim_input_adapter": "Fixed source RGB-D/pose;TSDF voxel4cm/trunc16cm;uniform500k triangles;official segmentator k.01/min20; parameters frozen before variant predictions"
   },
-  "updated_at_utc": "2026-10-15T20:40:39.418743+00:00",
+  "updated_at_utc": "2026-10-16T00:31:10.931634+00:00",
   "MaskClustering": {
     "per_scene": {
       "scene0011_00": {
@@ -362,5 +421,11 @@
     "state": "complete",
     "variant": "Unmodified official graph/postprocessing and native CUDA BallQuery, existing fullshape-v2 CropFormer cache; all selected frames step1",
     "full_official_paper_reproduction": false
+  },
+  "OpenYOLO3D": {
+    "checkpoints_available": true,
+    "checkpoint_receipt": "v20_work/six_scene_runtime/openyolo_checkpoint_extraction_recovery/receipt.json",
+    "runtime_service": "v20_work/six_scene_runtime/openyolo_isolated_runtime_v1",
+    "AP_complete": false
   }
 }

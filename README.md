@@ -703,3 +703,29 @@ Domain protocols remain distinct, and these adaptations and failure boundaries
 are reported. Frozen v19 still lacks new Hypersim maps/AP because its GPT relay
 failed; six-scene v19 advantage and paper condition remain pending.
 See `v20_work/six_scene_runtime/actual_baseline_measurements_v2.json`, the MV3DIS native 3D contract audit, and report27.27.
+
+## Active resolution of six-scene blockers
+
+The relay resumed real missing-frame responses after the user's explicit request
+to resolve pending work. Frozen v19 finished the34-frame ai_005_001 map and
+independent strict-box evaluation: AP25/AP50/AP3.53%/2.70%/2.43% (302eligibleGT).
+The original31 successful responses remain unchanged. Remaining scene caches
+use bounded, cause-specific recovery: explicit upstream-overload errors and
+verified4096-token exhaustion; the existing producer records16384-token overrides.
+Successful frames are never resent. Remaining maps/evaluations dispatch from
+complete caches; the six-scene v19 composite is withheld until all scenes finish.
+
+The missing MV3DIS geometry contract has been resolved by a disclosed input
+adapter: measured RGB-D TSDF surfaces, official geometric ScanNet superpoints,
+and one500k-triangle resource budget for all three Hypersim scenes. Unmodified
+native core predictions and fixed independent evaluations all completed.
+The Hypersim mean AP is2.166895%; combined with the original ScanNet results,
+the user-defined six-scene mean AP is21.320569%. This is an adapted-domain
+comparison with measured-mask boxes, not the official paper benchmark protocol.
+The old full-resolution sensitivity scores are retained separately.
+
+Both author-released OpenYOLO3D checkpoints are now acquired and hashed.
+Sparse CUDA13 dependency compatibility is being built in an isolated environment;
+checkpoint download is not recorded as inference or AP. No training was started.
+Current progress/receipts are in v20_work/six_scene_runtime/six_scene_unblocking_progress.json
+and report27.28. Formal v19 and the0/3 algorithm-attempt counter remain.

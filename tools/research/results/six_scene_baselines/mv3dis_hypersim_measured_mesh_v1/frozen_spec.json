@@ -1,0 +1,68 @@
+{
+  "schema": "eviscene.MV3DIS_measured_mesh_adapter.v1",
+  "created_at_utc": "2026-10-15T23:57:42.640522+00:00",
+  "supervisor_sha256": "8c80efd57d29333ca2ea65ef2a2d77357b9086989f33e005d05af00a209d731c",
+  "source_files": {
+    "evaluation/eval_class_agnostic_scannet200.py": "c67335c765f49e1fd415378c0815ff64a7740e163240986f7a0a2da6ff4848de",
+    "evaluation/evaluate_class_agnostic_instancepy3.py": "38c6a1e20bcbb1031705e1fd6b939b90e2595dd300d22a8b8a145d6154fa59c0",
+    "evaluation/scannet200_constants_and_splits.py": "e61344c4446ff42e13f52234e8b724e7a3c4173275b67cb95709492a7af667a3",
+    "evaluation/util.py": "857a1095250a7821742c682d52ea9bee936fb1f50726d36ecfb424633fe8a66a",
+    "evaluation/util_3d.py": "5c38b411428547f6d1bfd3491687a58b7f1d657ceab627e358deb780f032fea5",
+    "generate_2d_mask_conf.py": "b4e9a6fce4d3a7a3b376ae9da925a0fc6c7818c98d6f29ffc3de9be6c16ac51b",
+    "helpers/mv3dis_utils.py": "909a18ef1b8c43903d2642b17abac4b659f41f435819911d6487aac2c86ff1a8",
+    "linetimer.py": "8fa47679b2c849e36baf12269e56d3447d8432b3e84e6537d561f5d59cf070d1",
+    "mask_generator/__init__.py": "2e3c7cb9a5bb4497755b5238ca5d4c9a4ef3ba33be1afae85c2192bf2b601728",
+    "mask_generator/mask_generator.py": "aac3228a7364bfef99ed61b86af6a3db1d0f9b447233a36fbce42ca4083bf071",
+    "mask_generator/run.py": "961dedb21dfb3f9ba3d8b5d5c0ec26f8d478a6d8e7859935f8102f8b241ff72c",
+    "mv3dis_base.py": "3c8f7d4c52a4b6dad056b554ec3bef9ed665d2830d538903b05c70d036314d34",
+    "mv3dis_main.py": "59552e31d000c963857e18a1c6f52f0b8449c92526fdd6b50d7bc40f54a24517"
+  },
+  "segmentator_sources": {
+    "segmentator.cpp": "3dd6b78ec363c640979a82b348dfe8eff4c52f8cc4ab699d35d209d83a232853",
+    "tinyply.cpp": "4f91d59b0cbb5d19c607f365469214214d76d21d37d969eaeb8276bc003fee72",
+    "tinyply.h": "4a58cebaab768419ea815909448bbbfa05d8bf2e37e8f745fd041554661d7b68",
+    "tiny_obj_loader.h": "88ad5cea7a63ed9a7ee3a40284f6f54df2f27c09f4ee40fa72cf543bdcbbfca8"
+  },
+  "parameters": {
+    "voxel_length_m": 0.04,
+    "sdf_trunc_m": 0.16,
+    "depth_trunc_m": 65.536,
+    "volume_unit_resolution": 16,
+    "depth_sampling_stride": 4,
+    "segmentator_k": 0.01,
+    "segmentator_min_vertices": 20
+  },
+  "inputs": [
+    {
+      "scene": "ai_005_001",
+      "frames": 34,
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/hypersim/ai_005_001_v3/inference_manifest.json",
+      "manifest_sha256": "6de9683e8ee440548a32621a1aaf6cea856d02767cbdb863fa5e7cabc257d220",
+      "frontend_cache": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_005_001.pth",
+      "frontend_sha256": "9e9b5154effcf7c4c066c41db3f166734592bb6efaf7096eae619fb30e618286"
+    },
+    {
+      "scene": "ai_008_005",
+      "frames": 67,
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/hypersim/ai_008_005_v3/inference_manifest.json",
+      "manifest_sha256": "49fcc7b1046928e5ead1d3201556981df7f4ed0dcfd7c2c46d28a7b612694181",
+      "frontend_cache": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_008_005.pth",
+      "frontend_sha256": "73680c7e32bbd140e7043de5b437dd6c22476c51d75b7df712cd9deb5d412e86"
+    },
+    {
+      "scene": "ai_010_003",
+      "frames": 67,
+      "manifest": "/home/lewisliu/datasets/scannet-sg-input/hypersim/ai_010_003_v3/inference_manifest.json",
+      "manifest_sha256": "660ced463a2a6e47733c9e7acd7dc2d3f70e96b95370a78026140748275e8669",
+      "frontend_cache": "/home/lewisliu/baselines/mv3dis_hypersim_inputs/masks/2d_pth_score/ai_010_003.pth",
+      "frontend_sha256": "64135ae51131b52233d0e221c2dba73b497a64eafca7fd4deae0eb18ea617946"
+    }
+  ],
+  "scope": "All three preregistered Hypersim scenes with one uniform measured reconstruction adapter, frozen before new 3D predictions/AP",
+  "native_model_and_geometry_thresholds_unchanged": true,
+  "GT_in_construction": false,
+  "training": false,
+  "API_calls": 0,
+  "source_qualification": "Author native MV3DIS core; domain mesh preparation is an explicit adaptation, not official paper reproduction",
+  "max_native_RAM_estimate_bytes": 12884901888
+}

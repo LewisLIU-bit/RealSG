@@ -1,0 +1,11 @@
+{
+  "created_at_utc": "2026-10-16T00:26:12.815917+00:00",
+  "cause": "CUDA13 no longer transitively exposes thrust::device; add its official declaration header",
+  "path": "/home/lewisliu/baselines/openyolo3d_runtime_v1/MinkowskiEngine/src/3rdparty/concurrent_unordered_map.cuh",
+  "before_sha256": "1e4f6adeca27cc6ac0c869a1c2b741369eedf59088dcea4a932911b93e53df35",
+  "after_sha256": "130d20542e5a8ee0730f1f369edce0c18a8bef314b9e06204bbb2c888fc4bab0",
+  "prior_log_sha256": "6f054eafede0e2a6ace89f71fbc1d082ab19a5e033504b565127a4ca04e90564",
+  "sparse_math_unchanged": true,
+  "production_unchanged": true,
+  "training": false
+}
