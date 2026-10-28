@@ -1,0 +1,49 @@
+{
+  "survey": {
+    "url": "https://arxiv.org/abs/2606.19383",
+    "sections_read": "4.3 representation consistency and 5.1 intrinsic evaluation/data overview; local PDF full text extracted",
+    "source_checked_date": "2026-10-28"
+  },
+  "arkitscenes": {
+    "url": "https://arxiv.org/abs/2111.08897",
+    "sections_read": "3 acquisition/GT generation and 4.2 depth upsampling/artifacts, full 12-page PDF extracted",
+    "pdf_sha256": "1737c780e14868b9c6e4c403a06a7695e569ee704aae6ce9da8f7685766df0d4",
+    "source_checked_date": "2026-10-28",
+    "local_pdf": "/home/lewisliu/datasets/reference_papers/rgbd_repair/arkitscenes.pdf",
+    "local_extracted_text": "/home/lewisliu/datasets/reference_papers/rgbd_repair/arkitscenes.txt"
+  },
+  "hydra": {
+    "url": "https://arxiv.org/abs/2201.13360",
+    "sections_read": "III layers and IV-B embedded deformation, interpolation, object box updates and reversible merges; full 13-page PDF extracted",
+    "pdf_sha256": "f8a6c42e10987fa59a1928a8cc528536585c24288655a4e6547ac63aed169853",
+    "source_checked_date": "2026-10-28",
+    "local_pdf": "/home/lewisliu/datasets/reference_papers/rgbd_repair/hydra.pdf",
+    "local_extracted_text": "/home/lewisliu/datasets/reference_papers/rgbd_repair/hydra.txt"
+  },
+  "sgraphs": {
+    "url": "https://arxiv.org/abs/2502.18044",
+    "sections_read": "III-B architecture, IV front-end and hierarchical floor/room optimization; full PDF extracted",
+    "pdf_sha256": "267dafc68efedc82bba849d4add7bdeb6239f8c9c0f7b805715acc373d097363",
+    "source_checked_date": "2026-10-28",
+    "local_pdf": "/home/lewisliu/datasets/reference_papers/rgbd_repair/sgraphs.pdf",
+    "local_extracted_text": "/home/lewisliu/datasets/reference_papers/rgbd_repair/sgraphs.txt"
+  },
+  "bundlefusion": {
+    "url": "https://arxiv.org/abs/1604.01093",
+    "sections_read": "3 sparse-then-dense global pose optimization and 5 de-/re-integration; full PDF extracted",
+    "pdf_sha256": "16a8b5e3b0f8dab1210b092ef60b31a4c075d62bf6af15bf2c8f4455c02aefe8",
+    "source_checked_date": "2026-10-28",
+    "local_pdf": "/home/lewisliu/datasets/reference_papers/rgbd_repair/bundlefusion.pdf",
+    "local_extracted_text": "/home/lewisliu/datasets/reference_papers/rgbd_repair/bundlefusion.txt"
+  },
+  "scenefun3d_docs": {
+    "url": "https://scenefun3d.github.io/documentation/dataset/file-structure/",
+    "sections_read": "ARKit versus COLMAP poses; original lowres and FARO-derived highres distinction",
+    "source_checked_date": "2026-10-28"
+  },
+  "official_raw": {
+    "url": "https://github.com/apple-aiml-research/ARKitScenes/blob/main/raw/README.md",
+    "local_excerpt": "official_raw_readme.md",
+    "source_checked_date": "2026-10-28"
+  }
+}

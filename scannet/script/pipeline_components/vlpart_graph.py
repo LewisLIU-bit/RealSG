@@ -19,6 +19,7 @@ def construct(context):
                    '--output', str(fresh), '--image-size', '480', '--dbscan-eps', '.05',
                    '--subtract-contained', '--sam-checkpoint',
                    str(context.repo / 'scannet/script/thirdparty/Grounded-Segment-Anything/sam_vit_h_4b8939.pth')]
+        command += ['--sam-device', getattr(context, 'part_sam_device', 'cuda')]
         command += ['--manifest', str(context.manifest)] if context.manifest else ['--image-dir', str(context.image_dir)]
         context.execute(command, 'VLPart 部件识别与 OP3DSG 部件融合')
         graph = json.loads((fresh/'partaware_graph.json').read_text())

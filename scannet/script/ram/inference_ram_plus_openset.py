@@ -3,6 +3,7 @@
  * Written by Xinyu Huang
 '''
 import argparse
+import hashlib
 import numpy as np
 import random
 import os
@@ -44,6 +45,8 @@ unwanted_embeddings = None
 
 class RAMPlusOpensetInference:
     def __init__(self, pretrained, image_size, llm_tag_des):
+        self.pretrained = Path(pretrained).resolve()
+        self.native_vocabulary = llm_tag_des is None
         self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
         self.transform = get_transform(image_size=image_size)
@@ -74,7 +77,8 @@ class RAMPlusOpensetInference:
 
         # Load sentence transformer model once
         print("Loading sentence transformer model...")
-        self.sentence_model = SentenceTransformer('all-MiniLM-L6-v2')
+        local_sbert = Path.home()/'.cache/torch/sentence_transformers/sentence-transformers_all-MiniLM-L6-v2'
+        self.sentence_model = SentenceTransformer(str(local_sbert) if local_sbert.is_dir() else 'all-MiniLM-L6-v2')
         print("Sentence transformer model loaded!")
 
         
@@ -229,6 +233,16 @@ class RAMPlusOpensetInference:
 
             print(f"Frame {frame_id}: {tags}")
 
+        provenance = {'provider': 'local_ram_plus', 'complete': True, 'native_vocabulary': self.native_vocabulary,
+            'requested_model': 'RAM++ Swin-L', 'checkpoint': str(self.pretrained),
+            'checkpoint_sha256': hashlib.sha256(self.pretrained.read_bytes()).hexdigest(),
+            'source_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            'manifest_sha256': hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+            'gpt_api_calls': 0, 'paid_api_calls': 0, 'ground_truth_used': False,
+            'description_policy': 'predicted tag name only; no generated attributes',
+            'frames': {fid: {'rgb_sha256': hashlib.sha256(image.read_bytes()).hexdigest(),
+                'tags_sha256': hashlib.sha256(tags.read_bytes()).hexdigest()} for fid, image, tags in jobs}}
+        (output_dir.parent/'recognition_provenance.json').write_text(json.dumps(provenance, indent=2)+'\n')
         print(f"Saved {len(jobs)} tag files to {output_dir}")
 
 

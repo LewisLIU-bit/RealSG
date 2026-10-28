@@ -1,0 +1,594 @@
+{
+  "object_ids": [
+    "1",
+    "2",
+    "3",
+    "5",
+    "6",
+    "7",
+    "10",
+    "14"
+  ],
+  "objects": {
+    "1": {
+      "name": "tile",
+      "position": [
+        -0.07868336263768809,
+        0.29511813858108693,
+        -0.5775342614142004
+      ],
+      "shape": {
+        "length": 0.34590878489493027,
+        "width": 0.25285899143267443,
+        "height": 0.00973043489066978,
+        "orientation": {
+          "x": 0.9965148735249304,
+          "y": -0.08098079855067869,
+          "z": -0.0019810740879743043,
+          "w": 0.019907095597909874
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 1,
+            "confidence": 0.9453125,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 2,
+            "confidence": 0.9609375,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 3,
+            "confidence": 0.9609375,
+            "name": "tile",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "23"
+        ],
+        "name_votes": {
+          "tile": 3
+        },
+        "point_count": 777,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.8755592910578375,
+        "multi_view_point_fraction": 0.8040865384615384,
+        "confidence": 0.8942884471292796,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 55
+      }
+    },
+    "2": {
+      "name": "tile",
+      "position": [
+        -0.14795295948350115,
+        0.06518427681683087,
+        -0.5752520124599594
+      ],
+      "shape": {
+        "length": 0.4968552621709655,
+        "width": 0.23345457284805987,
+        "height": 0.017317054056000633,
+        "orientation": {
+          "x": 0.0003094292378612458,
+          "y": -0.00658062068016273,
+          "z": 0.6616843235090458,
+          "w": 0.7497535966618546
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 2,
+            "confidence": 0.94140625,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 1,
+            "confidence": 0.9609375,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 2,
+            "confidence": 0.96484375,
+            "name": "tile",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "23"
+        ],
+        "name_votes": {
+          "tile": 3
+        },
+        "point_count": 852,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.8018445861155586,
+        "multi_view_point_fraction": 0.6737089201877934,
+        "confidence": 0.8558150913702813,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 0
+      }
+    },
+    "3": {
+      "name": "tile",
+      "position": [
+        0.23327494373219693,
+        0.13782554460833066,
+        -0.5760142621673502
+      ],
+      "shape": {
+        "length": 0.5268660470907819,
+        "width": 0.3586738747061232,
+        "height": 0.02323330444187817,
+        "orientation": {
+          "x": 0.889011054262773,
+          "y": -0.45773611211797577,
+          "z": -0.0012624394455851928,
+          "w": 0.011636292724017628
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 3,
+            "confidence": 0.94140625,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 3,
+            "confidence": 0.95703125,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 1,
+            "confidence": 0.96875,
+            "name": "tile",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "23"
+        ],
+        "name_votes": {
+          "tile": 3
+        },
+        "point_count": 2114,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.6851731769125754,
+        "multi_view_point_fraction": 0.863657090743274,
+        "confidence": 0.7911066156736325,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 79
+      }
+    },
+    "5": {
+      "name": "tile",
+      "position": [
+        -0.1970557070959893,
+        -0.35139710846505184,
+        -0.571463678484955
+      ],
+      "shape": {
+        "length": 0.20698848131884565,
+        "width": 0.1811549179085331,
+        "height": 0.030131130387252257,
+        "orientation": {
+          "x": 0.0025853074692864693,
+          "y": -0.03739219206436389,
+          "z": 0.8550698141555363,
+          "w": 0.5171564106514852
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 5,
+            "confidence": 0.8828125,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 5,
+            "confidence": 0.93359375,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 6,
+            "confidence": 0.9453125,
+            "name": "tile",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "23"
+        ],
+        "name_votes": {
+          "tile": 3
+        },
+        "point_count": 365,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.952498012901354,
+        "multi_view_point_fraction": 0.5068493150684932,
+        "confidence": 0.8984423868099367,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 0
+      }
+    },
+    "6": {
+      "name": "tile",
+      "position": [
+        0.0438916719680315,
+        -0.16558014464966211,
+        -0.574099921254743
+      ],
+      "shape": {
+        "length": 0.6011371613533325,
+        "width": 0.42526979149946187,
+        "height": 0.02013014346236915,
+        "orientation": {
+          "x": -0.002132931006868816,
+          "y": 0.0018368855022254788,
+          "z": 0.06345688250183341,
+          "w": 0.9979806112946885
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 6,
+            "confidence": 0.85546875,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 6,
+            "confidence": 0.86328125,
+            "name": "tile",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 8,
+            "confidence": 0.8828125,
+            "name": "tile",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "23"
+        ],
+        "name_votes": {
+          "tile": 3
+        },
+        "point_count": 2472,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.7548389699113753,
+        "multi_view_point_fraction": 0.8211664735419081,
+        "confidence": 0.7534252411560896,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 117
+      }
+    },
+    "7": {
+      "name": "book",
+      "position": [
+        0.012530248614766886,
+        -0.029450653831656202,
+        -0.5728325973512146
+      ],
+      "shape": {
+        "length": 0.30076285487732135,
+        "width": 0.2665480367037679,
+        "height": 0.01425845884296099,
+        "orientation": {
+          "x": 0.0032994674906834135,
+          "y": 0.006013932656470741,
+          "z": 0.08368832606023796,
+          "w": 0.9964683688956297
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "0",
+            "local_id": 7,
+            "confidence": 0.79296875,
+            "name": "poster",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "1",
+            "local_id": 8,
+            "confidence": 0.75,
+            "name": "book",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "2",
+            "local_id": 4,
+            "confidence": 0.89453125,
+            "name": "framed picture",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 4,
+            "confidence": 0.94921875,
+            "name": "book",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "0",
+          "1",
+          "2",
+          "23"
+        ],
+        "name_votes": {
+          "poster": 1,
+          "book": 2,
+          "framed picture": 1
+        },
+        "point_count": 1087,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.7460898201247176,
+        "multi_view_point_fraction": 0.7770992366412214,
+        "confidence": 0.7313322042572378,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 223
+      }
+    },
+    "10": {
+      "name": "rug",
+      "position": [
+        0.01557766016324005,
+        -0.4760580824718329,
+        -0.568978359314372
+      ],
+      "shape": {
+        "length": 0.5746586877053115,
+        "width": 0.29989625714292456,
+        "height": 0.03206533155041829,
+        "orientation": {
+          "x": 0.021834043208106124,
+          "y": -0.010799853252117747,
+          "z": 0.09152323498535579,
+          "w": 0.995504964922192
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "1",
+            "local_id": 9,
+            "confidence": 0.65625,
+            "name": "rug",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "2",
+            "local_id": 3,
+            "confidence": 0.953125,
+            "name": "rug",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "23",
+            "local_id": 7,
+            "confidence": 0.9296875,
+            "name": "rug",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "1",
+          "2",
+          "23"
+        ],
+        "name_votes": {
+          "rug": 3
+        },
+        "point_count": 1697,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.9228069905341643,
+        "multi_view_point_fraction": 0.6244849911712772,
+        "confidence": 0.8130318787585301,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 2
+      }
+    },
+    "14": {
+      "name": "framed picture",
+      "position": [
+        2.0026293980845526,
+        -0.9470775244759885,
+        1.1940445838068572
+      ],
+      "shape": {
+        "length": 0.29284071741175133,
+        "width": 0.2535234167766297,
+        "height": 0.027140356308236944,
+        "orientation": {
+          "x": 0.4674746040336014,
+          "y": -0.5552723957322575,
+          "z": 0.5691273814480643,
+          "w": 0.38630827690777786
+        }
+      },
+      "track": {
+        "observations": [
+          {
+            "frame_id": "3",
+            "local_id": 1,
+            "confidence": 0.97265625,
+            "name": "framed picture",
+            "mask_quality": null
+          },
+          {
+            "frame_id": "5",
+            "local_id": 1,
+            "confidence": 0.9609375,
+            "name": "framed picture",
+            "mask_quality": null
+          }
+        ],
+        "observed_frames": [
+          "3",
+          "5"
+        ],
+        "name_votes": {
+          "framed picture": 2
+        },
+        "point_count": 572,
+        "fine_scale_instance": false,
+        "mask_quality": null,
+        "reprojection_support": 0.9890829047331124,
+        "multi_view_point_fraction": 0.7552447552447552,
+        "confidence": 0.9615050858294791,
+        "confidence_type": "uncalibrated_observation_quality_score",
+        "removed_points": 0
+      }
+    }
+  },
+  "largest_overlap_pairs": [
+    {
+      "a": "65",
+      "name_a": "computer desk",
+      "b": "73",
+      "name_b": "desk",
+      "directional_surface_coverage_3cm": [
+        0.362778730703259,
+        0.34182590233545646
+      ],
+      "mutual_minimum": 0.34182590233545646
+    },
+    {
+      "a": "59",
+      "name_a": "chair",
+      "b": "72",
+      "name_b": "blue",
+      "directional_surface_coverage_3cm": [
+        0.26565656565656565,
+        0.6267942583732058
+      ],
+      "mutual_minimum": 0.26565656565656565
+    },
+    {
+      "a": "65",
+      "name_a": "computer desk",
+      "b": "70",
+      "name_b": "office supply",
+      "directional_surface_coverage_3cm": [
+        0.3670668953687822,
+        0.2609442060085837
+      ],
+      "mutual_minimum": 0.2609442060085837
+    }
+  ],
+  "sampled_edges": [
+    {
+      "source_id": "1",
+      "target_id": "5",
+      "distance": 0.6572905206777179,
+      "direction": [
+        -0.1800913610259434,
+        -0.9836065281749858,
+        0.009235768261173298
+      ],
+      "description": "next to"
+    },
+    {
+      "source_id": "2",
+      "target_id": "1",
+      "distance": 0.2401521736176765,
+      "direction": [
+        0.28844043259042335,
+        0.9574506792943376,
+        -0.009503344982728985
+      ],
+      "description": "next to"
+    },
+    {
+      "source_id": "2",
+      "target_id": "5",
+      "distance": 0.4194823975577215,
+      "direction": [
+        -0.11705556156437177,
+        -0.9930843051037926,
+        0.0090309724485711
+      ],
+      "description": "next to"
+    },
+    {
+      "source_id": "3",
+      "target_id": "1",
+      "distance": 0.34937265981979165,
+      "direction": [
+        -0.8929098989336912,
+        0.4502143758297763,
+        -0.004350653103864009
+      ],
+      "description": "next to"
+    },
+    {
+      "source_id": "3",
+      "target_id": "2",
+      "distance": 0.38808768210445754,
+      "direction": [
+        -0.9823241519762715,
+        -0.18717746308667352,
+        0.0019641172408704235
+      ],
+      "description": "next to"
+    }
+  ],
+  "claim_boundary": "Surface overlap flags are not duplicate labels; touching parts may legitimately overlap. Manual inspection required.",
+  "object_count": 47,
+  "confirmed_parts": 27,
+  "part_of_edges": 19,
+  "spatial_edges": 467,
+  "canonical_point_count": 93748
+}

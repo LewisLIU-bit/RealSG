@@ -106,3 +106,11 @@ Current object frontend is SAM3 in the separate `sg-sam3` environment. See the
 active registry and main report. Historical Florence/YOLOE comparison routes
 are not the RealSG default. Required original frontend libraries remain for
 real DINO features and compatible native input handling.
+
+## First local mobile capture and 8 GB placement
+
+The ARKitScenes RAW adapter is `scannet/script/prepare_arkitscenes.py`. It uses official trajectory inversion, measured millimeter depth and explicit per-frame intrinsic rectification with saved source-pixel mappings. It does not repair poses or synthesize high-resolution depth.
+
+For a new capture without paid recognition, explicitly pass `--local-ram-checkpoint /home/lewisliu/models/ram/ram_plus_swin_large_14m.pth`. This invokes the existing real RAM++ model and records RGB/tag/checkpoint hashes; it is not the cached GPT semantic path. The current native vocabulary also proposes non-entity terms, so this offline graph requires semantic review and is not approved for bulk production.
+
+On the 8 GB RTX 5070, the mobile trial ran out of VRAM with simultaneous VLPart and SAM-H. Resume with `--start-stage parts --part-sam-device cpu`, preserving both weights. A fresh run can select the same placement from the outset. Exact commands and successful original-viewer screenshot are in the single research report. No model training or new API call was performed.

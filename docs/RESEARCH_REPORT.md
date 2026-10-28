@@ -1,8 +1,8 @@
 # RealSG：低质量 RGB-D 采集修复与静态多粒度 Scene Graph 自动构建
 
-更新：2026-10-28。维护源为 `docs/RESEARCH_REPORT.md`，唯一正式入口为仓库根 `RESEARCH_LOG.html`，同源导出 `RESEARCH_LOG.tex`。源码根为 `/home/lewisliu/RealSG`，以核验过的 PartAware-v19 为开发基础。
+更新：2026-10-29。维护源为 `docs/RESEARCH_REPORT.md`，唯一正式入口为仓库根 `RESEARCH_LOG.html`，同源导出 `RESEARCH_LOG.tex`。源码根为 `/home/lewisliu/RealSG`，以核验过的 PartAware-v19 为开发基础。
 
-**研究包含两项相互连接但必须分别验证的贡献：研发新的低质量 RGB-D 采集修复算法；利用修复后的真实观测，自动构建可复用的静态对象—部件场景图数据资源。** 修复不再被降格为“调用 COLMAP 的辅助步骤”。分割模型是构图工具，不以无类别分割 AP 为研究主线。本次实际完成清理、更名、研究文档与接口整理，没有完成新修复算法，没有运行新的修复、训练或批量构图。
+**研究包含两项相互连接但必须分别验证的贡献：研发新的低质量 RGB-D 采集修复算法；利用修复后的真实观测，自动构建可复用的静态对象—部件场景图数据资源。** 修复不再被降格为“调用 COLMAP 的辅助步骤”。分割模型是构图工具，不以无类别分割 AP 为研究主线。此前完成清理、更名与数学设计；本轮新增一次真实ARKitScenes原始手机RGB-D的完整构图，已生成图/点云/部件及截图，但发现语义与层级错误，未通过高质量数据生产验收。没有实现新采集修复算法，没有训练或批量生产。
 
 本文先保留支撑现有流程的有效数学，再定义目标、拟研究的修复算法、构图主干与可检查的生产过程。公式是方法依据，不能替代真实采集上的效果证据。
 
@@ -357,7 +357,21 @@ $$
 
 此处只定接口，没有编写空壳“已实现修复器”，也未批量生成新图。
 
-## 5. 现有三场结果：可检查的起点及限制
+### 4.4 新手机序列的实际接入：标定统一化、免费语义与资源恢复
+
+本轮在既有主干上新增 `scannet/script/prepare_arkitscenes.py`，没有替换SAM3、DINO、VLPart或SAM-H权重，没有训练。官方 `TrajStringToMatrix` 将文件中的世界到相机外参求逆，本适配器用Rodrigues求旋转再求逆得到相机到世界位姿；深度uint16毫米转米。三者都来自官方源码，不从常见ARKit约定猜测。扫描使用ARKitScenes官方处理坐标，不能直接套用ARKit SDK的Y-up命名。
+
+该序列逐帧焦距变化，现有多个Python组件及原生输入约定共用一个相机模型，所以先做**纯内参统一化**。目标内参取第一个合格原始帧，不拟合结果；对目标像素按下式反向查原始像素：
+
+`u_src=(u_target-cx_target)*fx_src/fx_target+cx_src`，`v_src=(v_target-cy_target)*fy_src/fy_target+cy_src`。
+
+它使相机射线满足 `K_src^-1 q_src = K_target^-1 q_target`，对应式(1)。RGB双线性采样，实测深度/置信度最近邻，越界深度置未知。最近邻带来每轴至多半个原始像素的位置量化，边界不连续处不能忽略；不生成新深度值、不填洞、不优化位姿。每帧保留浮点RGB源像素、整数深度源像素、有效域、原/目标内参和源文件哈希。首次运行manifest中的`depth_values_modified=false`表示没有更改采样到的深度数值，并不表示没有重采样；交付适配器已明确拆为`depth_samples_resampled=true`与`new_depth_values_synthesized=false`，原运行manifest不改以保持语义收据哈希。接入兼容性处理不能充当新修复算法成果。
+
+新增显式参数 `--local-ram-checkpoint`，调用已有RAM++原生4585词表和模型阈值，从实际RGB生成标签；SAM3仍结合原有室内词表查询。`recognition_provenance.json` 记录checkpoint、源码、manifest、每帧RGB/标签SHA，进入SAM3前核验RGB及标签未变。不伪造`relay_gpt`收据，不调用付费API。这里的描述就是预测类别名称，没有凭空产生属性，也不能将它等价为已核验v19的GPT分类质量。DINO256、SBERT384与部件CLIP RN50 1024均来自原有真实模型，互不混用。
+
+首次运行在VLPart与SAM-H同时占用CUDA时显存溢出，完整失败日志保留。最小兼容修复增加 `--part-sam-device cpu`：仅把同一个SAM-H放到CPU，VLPart仍在CUDA；没有部件检测时不编码SAM图像。从`parts`阶段恢复成功，临时部件目录仅在构建完成后发布。默认设备保持原设置，既有3RScan产物不改。代价是部件阶段约5分钟CPU/GPU混合推理，不能宣称全GPU实时构图。
+
+## 5. 真实结果：三场既有图与新手机输入
 
 ### 5.1 真实来源与检查范围
 
@@ -475,13 +489,110 @@ RGB960×540、depth224×172、深度shift1000、光轴z米制、相机到世界�
 当前输入接口已接入这三场，没有替换v19主干或增设可训练模块。前端缓存是已取得的付费识图响应，本次无新增请求；“从原始RGB-D可复现”以保留相应签名缓存和本地模型为前提，不等于可免费重新调用远端模型。
 
 
+### 5.7 ARKitScenes原始手机扫描：已跑通完整图，质量仍未验收
+
+**选择与阅读先于生成。** 选择官方文档下载示例 `47333462`，`visit_id=467138`，Training；在看到生成图之前固定选择，不挑好结果。联网核查综述的表征一致性与数据评价部分，并阅读ARKitScenes原文的采集/GT生成与深度修复章节、Hydra的多层图修正、S-Graphs2.0的分层优化，以及BundleFusion的重新积分机制。[阅读来源与PDF哈希](restoration/arkitscenes_47333462/reading_sources.json)保留核查范围。
+
+- [ARKitScenes原文](https://arxiv.org/abs/2111.08897)与[官方RAW说明](https://github.com/apple-aiml-research/ARKitScenes/blob/main/raw/README.md)：普通iPad LiDAR的256×192实测深度包含传感器固有伪影，不能用FARO渲染高分辨率深度代替。低分辨率不是严重位姿漂移的证据。本轮只取原始lowres RGB、depth、confidence、intrinsics和轨迹，不取家具标注、FARO或改进位姿。
+- [SceneFun3D官方说明](https://scenefun3d.github.io/documentation/dataset/file-structure/)：其高分辨率图像与ARKit位姿不同步，插值及原有误差在部分情况下造成约1–2厘米错位；它使用SuperGlue/COLMAP重新定位，高分辨率深度由FARO渲染。该结论不能外推为所有原始低分辨率序列严重漂移，也说明“再跑COLMAP”不是尚无人做过的创新。
+- [Hydra](https://arxiv.org/abs/2201.13360)第四节：闭环修正嵌入形变图，随后插值网格、重算对象框和撤销错误合并。可借鉴**修正必须传播到全部图层且能回滚**，不等于它已解决原始深度偏差或物体/部件歧义。
+- [S-Graphs2.0](https://arxiv.org/abs/2502.18044)：按楼层、房间和局部窗口优化并限制不合理闭环；原系统输入是3D LiDAR与里程计，不能未经验证当成现成RGB-D细物体修复器。[BundleFusion](https://arxiv.org/abs/1604.01093)将稀疏对应与密集几何/光度优化结合，位姿改变后撤销旧积分并重新积分；本项目未来重新构图应遵守同样的测量一致性原则，本轮未复现这两个系统。
+
+**输入与固定采样。** 官方资产下载约361.19MB，原始压缩文件与解压共约748MiB，均在Ubuntu。RAW有3610帧深度，596帧同时具备所需模态和5毫秒内轨迹；其余不插值补造位姿。按时间排序后等间隔取24帧，跨度59.492秒，最大位姿时间差0.499毫秒。此降采样用于小样本可行性，不能推断全序列处理耗时或细物体覆盖上限。
+
+|已实际计算的输入量|结果|能说明什么|
+|---|---:|---|
+|原始RGB和深度尺寸|256×192|细部信息先天受像素限制，上采样不创造观测|
+|24帧原始有效深度比例均值|100%|本片段不存在“大片零深度”证据；稠密深度不代表测量真实完整|
+|有效像素低/高置信度比例均值|2.704% / 93.864%|来自设备置信图，不是精度真值或概率校准|
+|逐帧fx、fy范围|211.786–214.558像素|必须处理变化内参；不可直接平均|
+|统一化后最小有效像素域|97.284%|越界设未知，保留源像素映射|
+|固定32对相邻合格帧的表面残差|每对绝对深度残差中位数的中位数3.169毫米|相邻对≤0.2秒、步长3、3×3邻域深度跨度<0.1米；不是轨迹ATE，也不能检测所有累计漂移|
+
+上述残差混合深度、轨迹、量化、遮挡与近似对应误差；相邻ARKit深度还可能时序相关。因此**尚无证据将此序列认定为严重位姿偏差数据**。它适合先核查消费级低分辨率输入，但若研究修复漂移，需要同序列远距离回访对应或独立参考，不能从图不好就倒推出轨迹坏。[输入诊断收据](restoration/arkitscenes_47333462/input_quality_receipt.json)包含逐对数值与规则。
+
+![按固定时间采样的全部原始RGB，未按输出挑选](figures/arkitscenes_47333462/source_rgb.jpg)
+
+**实际端到端结果。** RAM++本地标签→SAM3→原DINO/SBERT→实测跨帧关联→原ScanNet-SG图→VLPart/SAM-H部件→统一几何和关系发布全部运行完成。新图含47个对象、27个已确认部件、36个暂定部件、19条确认part-of边、467条空间边；47个对象对应93,748个原生实例色编码点。暂定部件不冒充确认对象，27个确认部件也并非全部已有父关系。原始RGB-D彩色场景点云237,173点，包含对象以外观测，不能和实例云混同。
+
+原生Python读取与点云ID/包围盒/向量维度/关系检查通过；直接编译调用现有 `include/topology_map.h::TopologyMap::load` 也读取47对象和467边成功。C++只读取原生对象/空间图，部件扩展由Python另外核验，不能把C++忽略扩展字段说成验证了部件。全部178项现有和新增输入检查通过；这些是工程一致性证据，不能替代语义质量。[运行与产物哈希](restoration/arkitscenes_47333462/run_receipt.json)、[Python检查](restoration/arkitscenes_47333462/native_integrity.json)、[C++检查](restoration/arkitscenes_47333462/native_cpp.log)可复查。
+
+首次语义阶段到最终发布共703.8秒，包含显存失败、诊断和恢复等待，不是纯算法计时。SAM3实际帧推理合计218.1秒，峰值已分配显存约4.97GiB；部件恢复约308.6秒。原生viewer实际启动截图，显示47节点、47框和467边，未新建图渲染器，未开启picking。原始彩色点云预览只作输入对照，不充当场景图成果；两幅视图分别按各自点集自动取景，不能直接以屏幕位置比较对象。
+
+![原始手机RGB-D按原位姿投影的彩色场景，仅作输入对照](figures/arkitscenes_47333462/raw_color_cloud.png)
+
+![原版ScanNet-SG viewer显示真实TopologyMap、实例点云、对象节点、框及实际关系](figures/arkitscenes_47333462/scene_graph.png)
+
+**固定规则的具体错误，而非漂亮截图筛选。** 在检查最终图前，固定每4帧取0/4/8/12/16/20，检查最小8个对象ID，另以三厘米双向表面覆盖筛查前三对潜在重复。原始框/ID与实际RGB对应如下；这只是诊断，不估计总体准确率。
+
+![固定六帧与真实对象ID/类别对应，含无检测画面](figures/arkitscenes_47333462/fixed_observations.jpg)
+
+|场景对象/帧|实际可见证据及问题|归因边界|
+|---|---|---|
+|ID7，帧0/1/23|贴在地砖上的海报最终为book；前端确有poster和framed picture观测，跨帧别名/投票后为book|语义/身份聚合错误，不能归因为位姿；约30×27厘米薄片尺寸本身并不荒谬|
+|ID1/2/3/5/6，帧0/1/23|五块地砖被独立对象化；ID10为相邻rug|不是全部重复；属于材料表面与对象粒度混杂，地砖关系不是家具关系|
+|ID14，帧3/5|实际墙上画框，framed picture，约29×25厘米薄片|本固定样本中的合理对象；没有因此推断全部类别正确|
+|帧8，床区域|bedding、mattress、pillow与bed frame多个对象层级并列|有真实物理内容，但“整床—部件”层级尚未统一，不自动宣布错误合并或正确多粒度|
+|帧16|墙上复杂装饰清晰存在，却无对象输出|实际漏检，不得因只抽已生成节点而忽略|
+|ID71/72、ID30|blue、room进入对象层|RAM标签包含属性/场景词，`names_for_frame`只排wall/floor/ceiling；后续未建立实体词类型检查。属于免费语义路径的确定接口缺陷|
+|ID65/73|computer desk与desk，三厘米双向覆盖36.3%/34.2%|潜在桌面碎片或重复，需要共同可见原始mask核查；覆盖不足以直接判定整物重复|
+|ID59/72|chair与blue，三厘米覆盖26.6%/62.7%|同椅子与属性区域竞争的强疑点；几何和身份均需保留来源核验|
+|固定前五条空间边|都为next to，端点为地砖节点，距离约0.24–0.66米|距离计算及端点一致，但没有证明支撑、包含或功能；关系网过密并非丰富关系语义|
+
+[抽样协议](restoration/arkitscenes_47333462/inspection_protocol.json)与[对象/边/重复疑点原始数值](restoration/arkitscenes_47333462/fixed_inspection_data.json)保留完整对应。上述错误未经手工修饰后重新报成好结果。本轮不为追求更好图片调参、不创建新编号或训练对照。**完成的是新数据端到端可运行性；尚未通过可作为高质量自动数据集的验收，也没有实现或证明新修复收益。** 下一步应先解决通用实体词约束和身份/层级一致性，再用独立证据确定是否需要轨迹或深度修复，避免用位姿算法解释所有语义失败。
+
+真实路径：
+
+- 原始输入：`/home/lewisliu/datasets/arkitscenes/raw/Training/47333462`。
+- 标定统一化与显式映射：`/home/lewisliu/datasets/scannet-sg-input/arkitscenes/47333462`。
+- 本轮原生图、原始场景彩云、实例云、部件与所有日志：`/home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462`。
+- 报告图片：`/home/lewisliu/RealSG/docs/figures/arkitscenes_47333462`，原始文件不迁到Windows，不改现成v19三场结果。
+
+从原始数据复现适配命令（输出目录必须尚不存在，防止覆盖）：
+
+```bash
+/home/lewisliu/miniconda3/envs/scannet-sg/bin/python \
+/home/lewisliu/RealSG/scannet/script/prepare_arkitscenes.py \
+--raw /home/lewisliu/datasets/arkitscenes/raw/Training/47333462 \
+--output /home/lewisliu/datasets/scannet-sg-input/arkitscenes/47333462 \
+--frames 24
+```
+
+已实际执行的主流程命令与恢复命令；全新运行直接在首次命令加 `--part-sam-device cpu` 可避免本次相同的模型驻留峰值，但此合并命令未再完整重复计时：
+
+```bash
+cd /home/lewisliu/RealSG
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 ./run_realsg.sh \
+--manifest /home/lewisliu/datasets/scannet-sg-input/arkitscenes/47333462/manifest.json \
+--processed-scene /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462 \
+--local-ram-checkpoint /home/lewisliu/models/ram/ram_plus_swin_large_14m.pth
+
+OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=2 ./run_realsg.sh \
+--manifest /home/lewisliu/datasets/scannet-sg-input/arkitscenes/47333462/manifest.json \
+--processed-scene /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462 \
+--start-stage parts --part-sam-device cpu
+```
+
+已实际成功的完整图截图命令，删除最后的 `--screenshot ...` 两项即可交互旋转原图，默认不开picking：
+
+```bash
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
+XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+/home/lewisliu/miniconda3/envs/scannet-sg/bin/python \
+/home/lewisliu/RealSG/script/visualize_map.py \
+--map_ply_path /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462/instance_cloud_cleaned.ply \
+--topology_map_path /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462/topology_map.json \
+--show_bboxes --show_edges --node_radius 0.02 \
+--screenshot /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462/scene_graph.png
+```
+
 ## 6. 数据生产、零样本边界与独立人工验收
 
 ### 6.1 两类输入与目前缺口
 
 高位姿精度公开数据用于扩展对象—部件层级、核对流程和受控退化诊断；真实低质量设备输入用于新修复算法。3RScan三场是可检查的构图起点，不应为了证明修复有效而先宣称它们原有位姿很差。当前没有测得三场内部漂移。用户报告的20个ZED场景、每场3–4次扫描、已跑COLMAP，是潜在真实采集子集；尚未定位原文件、标定、时间戳和修复轨迹，不能计入已处理资源或声称有修复收益。
 
-下一项算法实现前必须核验ZED的深度含义、单位、RGB-D注册方式、左右相机/深度外参、同步、坐标方向、COLMAP尺度与原里程计关系，并保留未修复版本。仅有导出点云而无原始RGB-D/时间对应，会限制可研究的变量，不能事后凭空补齐。此项缺失不妨碍本次成果整理，但阻止真实修复效果结论。
+下一项算法实现前必须核验ZED的深度含义、单位、RGB-D注册方式、左右相机/深度外参、同步、坐标方向、COLMAP尺度与原里程计关系，并保留未修复版本。仅有导出点云而无原始RGB-D/时间对应，会限制可研究的变量，不能事后凭空补齐。本轮已补一个ARKitScenes消费级原始输入，其低分辨率已证但严重轨迹漂移未证；ZED缺项仍阻止对该采集的修复结论。
 
 ### 6.2 小批量、冻结、批量与抽样
 
@@ -523,8 +634,8 @@ $$
 
 - 直接删除已核验的旧RealSG工程、旧分割评价/对照入口、废弃模型及其派生产物；原始数据、v19图、签名语义缓存和必要依赖保留。
 - 活动工程迁入 `/home/lewisliu/RealSG`，自有包和部件入口改名，默认运行无需旧对照profile；原生输出契约与来源标记保留。
-- 175项保留的几何/部件/原生契约检查通过。注册表与清理前的有效v19阶段核对，仅删除自动AP后处理。命令为主环境下 `python -m unittest discover -s scannet/script/tests_realsg -v`，需设置 `PYTHONPATH=/home/lewisliu/RealSG/scannet/script`。
-- 三场已有图读取和一致性检查再次通过，三份图SHA不变；没有以单元检查冒充重新构图或新算法修复。
+- 原175项加3项手机适配/语义来源检查共178项通过。注册表与清理前的有效v19阶段核对，仅删除自动AP后处理。命令为主环境下 `python -m unittest discover -s scannet/script/tests_realsg -v`，需设置 `PYTHONPATH=/home/lewisliu/RealSG/scannet/script`。
+- 三场已有图读取和一致性检查再次通过，三份图SHA不变；本轮ARKitScenes完整重建、原生Python/C++读取和原版viewer截图也已通过。没有以接口通过冒充新修复算法或语义质量验收。
 - 新修复设计的合成数值检查：点到平面右扰动雅可比最大有限差分误差约 $7.99\times10^{-11}$；式(26)条件消元与完整线性求解一致；单残差反例秩退化；开关解析解有限差分驻点为0。见[数学计算收据](restoration/reset_repair_math_check.json)。这不是任何真实采集的统计结果。
 
 ### 7.2 研究判断
@@ -533,7 +644,7 @@ $$
 
 新机制是否在真实低质输入上优于现有修复、是否保留细结构、是否改善对象身份和图，以及是否具有足够原创性，均未验证。当前三场证明既有主干能产生完整原生图，也暴露语义粒度、局部几何和过密关系问题；不能支撑新算法性能结论、完整多粒度覆盖或大规模标签正确率。
 
-下一项限于：定位并核验真实采集 → 固定少量开发片段和留出视角 → 实施轨迹/低维深度误差分离与回滚 → 同输入重构图和对象核对。先解决变量可辨识与实际接口，不启动训练、动态模块或全量生成。
+本轮已得到消费级输入的实际图与失败案例。后续先修复免费语义路径中实体词与属性/场景词混入问题，定位别名和部件层级，再对同一原始数据核查长间隔重访残差；仅在采集误差有证据且可辨识时实施第3节轨迹/深度修复。不会因需要新算法贡献就假定所有输入都必须修复；不启动训练、动态或全量生成。
 
 ## 8. 清理、版本与唯一维护入口
 
@@ -557,7 +668,7 @@ PartAware旧路径兼容软链接、已有图内 `partaware_*` 字段、公共�
 
 已删除历史AP表、逐版榜单和废弃训练/分割研究队列，合并重复几何叙述；有效投影、误差传播、可见性、身份、表面、部件、形状验收和原生图数学留在正文。新增并置于主线的是**需要创造的新采集修复算法**、可辨识性、具体求导/数值反例、生产目标和主干连接，而非再给旧结果增加实验代号。
 
-HTML采用左侧分级导航、离线内嵌MathJax SVG、可横向滚动表格与真实图片，静态检查公式/目录/本地资源链接。当前会话浏览器对本地文件访问曾明确拒绝，未绕过该限制；因此不声称本轮完成浏览器目视验收。三场三维截图来自此前实际运行的原版viewer。此限制与原图运行成功是两件事。
+HTML采用左侧分级导航、离线内嵌MathJax SVG、可横向滚动表格与真实图片，静态检查公式/目录/本地资源链接。当前会话浏览器对本地文件访问曾明确拒绝，未绕过该限制；因此不声称本轮完成浏览器目视验收。三场三维截图来自此前实际运行的原版viewer，本轮ARKitScenes图截图也实际通过同一入口生成。此限制与原图运行成功是两件事。
 
 ## 9. 数学来源与实现依据
 
@@ -573,3 +684,5 @@ HTML采用左侧分级导航、离线内嵌MathJax SVG、可横向滚动表格�
 - [AdaPoinTr](https://github.com/yuxumin/PoinTr)：既有选择性形状候选，不是新采集修复的真值来源。
 - [COLMAP](https://colmap.github.io/)：图像SfM/BA和可用初始化；运行现成程序本身不构成本文待研究的方法贡献。
 - Lie群局部线性化、鲁棒最小二乘、Schur补与SVD可观测性均为通用优化工具；本项目不能将这些标准工具本身宣称为原创。
+
+- [ARKitScenes](https://arxiv.org/abs/2111.08897)、[官方数据说明](https://github.com/apple-aiml-research/ARKitScenes/blob/main/DATA.md)、[SceneFun3D数据接口](https://scenefun3d.github.io/documentation/dataset/file-structure/)、[Hydra](https://arxiv.org/abs/2201.13360)、[S-Graphs2.0](https://arxiv.org/abs/2502.18044)、[BundleFusion](https://arxiv.org/abs/1604.01093)：本轮实际阅读范围与哈希见第5.7节，方法启发与实际复现分开。

@@ -1,6 +1,6 @@
 """Removable SAM3 observation backend preserving the ScanNet-SG public schema.
 
-Noun queries come from existing GPT JSON and the existing indoor vocabulary.
+Noun queries come from verified GPT cache or explicit local RAM++ inference and the existing indoor vocabulary.
 This adapter acquires no VLM response and never opens ground-truth annotations.
 """
 import argparse
@@ -20,7 +20,7 @@ SOURCE_REVISION = '0570b3a5be9c4e694f23d85232fb55f4a6f1f7fc'
 def segment(context):
     command = [sys.executable, str(Path(__file__)), '--processed-scene', str(context.scene)]
     command += ['--manifest', str(context.manifest)] if context.manifest else ['--image-dir', str(context.image_dir)]
-    context.execute(command+['--prepare'], 'SAM3：读取共享 GPT 缓存并准备通用物体查询')
+    context.execute(command+['--prepare'], 'SAM3：核验语义来源并准备通用物体查询')
     python = Path.home()/'miniconda3/envs/sg-sam3/bin/python'
     context.execute([str(python), str(Path(__file__).with_name('sam3_worker.py')),
         '--jobs', str(context.scene/'sam3_jobs.json'), '--cache-dir', str(context.scene/'sam3_cache')],
@@ -108,10 +108,24 @@ def partition(proposals, shape):
     return result, labels
 
 
+def validate_recognition(scene, jobs, provenance):
+    provider = provenance.get('provider')
+    if not provenance.get('complete') or provider not in {'relay_gpt', 'local_ram_plus'}:
+        raise ValueError('A complete supported semantic provenance receipt is required')
+    if provider == 'local_ram_plus':
+        if not provenance.get('native_vocabulary') or provenance.get('paid_api_calls') != 0 or provenance.get('ground_truth_used') is not False:
+            raise ValueError('Local tags must use the checkpoint vocabulary without paid API or GT')
+        for job in jobs:
+            receipt = provenance.get('frames', {}).get(job['frame_id'], {})
+            files = {'rgb_sha256': Path(job['rgb']), 'tags_sha256': scene/'refined_instance'/f"{job['frame_id']}.json"}
+            for key, path in files.items():
+                if hashlib.sha256(path.read_bytes()).hexdigest() != receipt.get(key):
+                    raise ValueError(f'Changed or unverified local semantic input: {job["frame_id"]} {key}')
+
+
 def prepare(repo, scene, jobs):
     provenance = json.loads((scene/'recognition_provenance.json').read_text(encoding='utf-8-sig'))
-    if provenance.get('provider') != 'relay_gpt' or not provenance.get('complete'):
-        raise ValueError('This v12 SAM3 experiment requires a complete existing GPT cache')
+    validate_recognition(scene, jobs, provenance)
     folder = scene/'refined_instance'
     vocabulary = json.loads((repo/'scannet/script/ram/hypersim_indoor_57.json').read_text())
     prepared = []
@@ -201,7 +215,8 @@ def attach(repo, scene, jobs, kd, kc, scale):
         'checkpoint_sha256': audit['checkpoint_sha256'], 'source_revision': SOURCE_REVISION,
         'object_visual_dimensions': 256, 'object_semantic_dimensions': 384,
         'gpt_api_calls': 0, 'qwen_api_calls': 0, 'ground_truth_used': False,
-        'uses_cached_gpt_nouns': True, 'fine_instances_have_metric_scale_and_sibling_checks': True,
+        'uses_cached_gpt_nouns': json.loads((scene/'recognition_provenance.json').read_text())['provider'] == 'relay_gpt',
+        'semantic_provider': json.loads((scene/'recognition_provenance.json').read_text())['provider'], 'fine_instances_have_metric_scale_and_sibling_checks': True,
         'creates_unobserved_3d_points': False, 'frames': frame_audit}, indent=2)+'\n')
 
 

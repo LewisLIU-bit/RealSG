@@ -21,6 +21,7 @@ class Context:
         self.image_dir = Path(args.image_dir).expanduser().resolve() if args.image_dir else None
         self.scene = Path(args.processed_scene).expanduser().resolve()
         self.scene.mkdir(parents=True, exist_ok=True)
+        self.part_sam_device = getattr(args, 'part_sam_device', 'cuda')
         self.recognition_config = getattr(args, 'recognition_config', None)
         self.recognition_cache = getattr(args, 'recognition_cache', None)
         self.max_depth, self.stride, self.edge_threshold = args.max_depth, args.stride, args.edge_threshold
@@ -87,8 +88,10 @@ def main():
     parser.add_argument('--processed-scene', required=True)
     parser.add_argument('--reuse-scene', help='Existing observations and cached tags from the same scene')
     parser.add_argument('--qwen-model', default='qwen3-vl-plus', help='Cached tag provenance only; no API call')
+    parser.add_argument('--local-ram-checkpoint', help='Explicit local RAM++ native tag inference; no API')
     parser.add_argument('--recognition-config', help='Local GPT relay settings; explicitly acquire or reuse image categories')
     parser.add_argument('--recognition-cache', help='Shared GPT cache root, separate from version outputs')
+    parser.add_argument('--part-sam-device', choices=['cpu', 'cuda'], default='cuda', help='SAM-H part refinement placement; same model and weights')
     parser.add_argument('--max-depth', type=float, default=0)
     parser.add_argument('--stride', type=int, default=2)
     parser.add_argument('--edge-threshold', type=float, default=2)
@@ -139,6 +142,13 @@ def main():
             data, jobs, _, _, _ = load_capture(context.manifest)
             if context.scene.name != data['scene_id'] or context.scene.parent.name != data['dataset']:
                 raise ValueError('Processed scene must have the existing output_root/dataset/scene_id layout')
+            if args.local_ram_checkpoint and context.recognition_config:
+                raise ValueError('Choose local RAM++ or explicitly configured API, not both')
+            if args.local_ram_checkpoint:
+                context.execute([sys.executable, str(REPO/'scannet/script/ram/inference_ram_given_folders.py'),
+                    '--manifest', str(context.manifest), '--output_root', str(context.scene.parent.parent),
+                    '--pretrained', str(Path(args.local_ram_checkpoint).expanduser().resolve()), '--native-vocabulary'],
+                    '本地 RAM++ 真实图像标签与来源收据；不调用 API')
             if context.recognition_config:
                 recognizer = getattr(components, 'RECOGNITION', None)
                 if recognizer is None:

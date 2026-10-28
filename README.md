@@ -34,6 +34,12 @@ XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true \
 
 该原版viewer入口此前实际运行成功；本次迁移再次通过原生Python读取与点/框/关系核查，三份图SHA不变。C++读取器本次未重测。现有三场不足以证明完整多粒度数据集或新采集修复能力。
 
+## 原始手机RGB-D新增小样本
+
+ARKitScenes RAW `47333462`（visit `467138`，Training）已用24帧真实消费级RGB-D完成整个流程，生成47对象/27确认部件/467空间边。原生Python/C++读取及原版viewer截图通过，数据在 `/home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462`。
+
+首次识图使用已有本地RAM++并保留来源哈希，不调用付费API，不冒充GPT分类；部件SAM-H因8GB显存不足转CPU，模型和权重不变。结果仍有海报误类、blue/room非实体节点、潜在重复和过密next-to边，**仅工程可行性通过，语义质量未验收；新修复算法未运行，严重位姿漂移未证实**。数据接入、可复制命令及图像见[正式报告](RESEARCH_LOG.html)。
+
 ## 只读核查
 
 ```bash
@@ -43,6 +49,6 @@ export PYTHONPATH=/home/lewisliu/RealSG/scannet/script
 /home/lewisliu/miniconda3/envs/scannet-sg/bin/python tools/check_repair_math.py
 ```
 
-175项现有组件检查通过；数学脚本仅检查合成可手算问题，不构成真实算法或性能成果。图检查用 `scannet/script/validate_pipeline.py --processed-scene <绝对路径> --output <独立核查JSON>`；只读已有图，不启动模型或对照构图。
+178项组件与手机输入检查通过；数学脚本仅检查合成可手算问题，不构成真实算法或性能成果。图检查用 `scannet/script/validate_pipeline.py --processed-scene <绝对路径> --output <独立核查JSON>`；只读已有图，不启动模型或对照构图。
 
 先小批量核验修复和构图，再冻结流程、自动批量、独立人工抽样。动态与室外暂缓；3%/5%只是预算，需要预先定义容差与统计区间。上游ScanNet-SG、VLPart、OP3DSG及基础模型署名和许可保留。

@@ -96,7 +96,7 @@ def run(args):
             sam_root = ROOT / 'scannet/script/thirdparty/Grounded-Segment-Anything/segment_anything'
             sys.path.insert(0, str(sam_root))
             from segment_anything import SamPredictor, sam_model_registry
-            sam = SamPredictor(sam_model_registry[args.sam_model](checkpoint=args.sam_checkpoint).to(args.device))
+            sam = SamPredictor(sam_model_registry[args.sam_model](checkpoint=args.sam_checkpoint).to(getattr(args, 'sam_device', None) or args.device))
         for job in jobs:
             fid = job['frame_id']
             parents = json.loads((scene / 'refined_instance' / f'{fid}_updated_instance.json').read_text())
@@ -126,7 +126,7 @@ def run(args):
                 backend = VLPartBackend(args.vlpart_root, args.config, args.checkpoint,
                                         args.device, args.score_threshold, args.image_size)
             detections = backend.predict(rgb, labels) if labels else []
-            if sam:
+            if sam and detections:
                 sam.set_image(cv2.cvtColor(rgb, cv2.COLOR_BGR2RGB))
                 for detection in detections:
                     candidates, scores, _ = sam.predict(box=detection['box'], multimask_output=True)
@@ -223,6 +223,7 @@ def main():
     parser.add_argument('--dbscan-eps', type=float, default=0, help='Optional largest-cluster denoising radius in meters; 0 disables it')
     parser.add_argument('--subtract-contained', action='store_true', help='Optional containment-based sibling mask cleanup')
     parser.add_argument('--sam-checkpoint', help='Optional SAM refinement checkpoint')
+    parser.add_argument('--sam-device', choices=['cpu', 'cuda'], help='Independent SAM placement to avoid simultaneous VRAM peak')
     parser.add_argument('--sam-model', default='vit_h')
     parser.add_argument('--limit', type=int, default=0)
     parser.add_argument('--visualize', action='store_true')

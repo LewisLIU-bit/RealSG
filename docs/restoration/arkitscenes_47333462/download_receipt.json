@@ -1,0 +1,44 @@
+{
+  "video_id": "47333462",
+  "visit_id": "467138",
+  "fold": "Training",
+  "chosen_rule": "official documented download example; selected before viewing generated graphs, no outcome selection",
+  "assets": [
+    {
+      "asset": "lowres_wide.zip",
+      "source_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Training/47333462/lowres_wide.zip",
+      "bytes": 268393149,
+      "sha256": "c9c51569821a88b3b57f992040dae1993d5fe30d9dbf898faeda693c4f597654",
+      "seconds": 22.373
+    },
+    {
+      "asset": "lowres_depth.zip",
+      "source_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Training/47333462/lowres_depth.zip",
+      "bytes": 88437780,
+      "sha256": "594ca34250a4d7b3d0fd75d97b9af32a2772e60f76578735936a69f899806525",
+      "seconds": 9.238
+    },
+    {
+      "asset": "confidence.zip",
+      "source_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Training/47333462/confidence.zip",
+      "bytes": 3560346,
+      "sha256": "77db6ba3805e09b7f00c19d3875b4b77e4fd8cae267371ac740f4f3f36e8613c",
+      "seconds": 1.715
+    },
+    {
+      "asset": "lowres_wide_intrinsics.zip",
+      "source_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Training/47333462/lowres_wide_intrinsics.zip",
+      "bytes": 738552,
+      "sha256": "aec877f5e0cb7ff489eef533f302dc9e4000c676200ee2fc31aceb9a00f0e9e0",
+      "seconds": 1.249
+    },
+    {
+      "asset": "lowres_wide.traj",
+      "source_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Training/47333462/lowres_wide.traj",
+      "bytes": 59655,
+      "sha256": "353a743efa50c613117b43941aa63d100fe8c2b6d2f18ac59dd8ba4afe5a0ecd",
+      "seconds": 1.166
+    }
+  ],
+  "excluded": "FARO geometry, highres rendered depth, object annotations, improved poses not downloaded or used"
+}

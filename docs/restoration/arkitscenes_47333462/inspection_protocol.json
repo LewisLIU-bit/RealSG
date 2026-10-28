@@ -1,0 +1,21 @@
+{
+  "fixed_before_final_graph_inspection": true,
+  "rgb_frames": [
+    "0",
+    "4",
+    "8",
+    "12",
+    "16",
+    "20"
+  ],
+  "rgb_rule": "every fourth frame of the predeclared 24, including frames with no detections",
+  "object_rule": "smallest eight numeric final object IDs; additionally flag at most three largest mutual 3cm surface-overlap pairs without declaring all are duplicates",
+  "relation_rule": "first five sorted actual spatial edges connecting sampled objects, or first five sorted actual edges if none",
+  "checks": [
+    "semantic agreement with RGB",
+    "same-object duplicates and fragments",
+    "world dimensions/shape",
+    "actual relationship meaning and endpoint existence"
+  ],
+  "limit": "diagnostic sample, not dataset acceptance or a quality proportion; no AP"
+}

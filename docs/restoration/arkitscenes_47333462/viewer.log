@@ -1,0 +1,604 @@
+
+Visualizing map with object node positions...
+Loading topology map from: /home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462/topology_map.json
+  Created bbox for 30 with dimensions: L:2.893 x W:1.356 x H:0.431
+  Created bbox for 19 with dimensions: L:1.640 x W:0.808 x H:0.140
+  Created bbox for 45 with dimensions: L:1.987 x W:1.215 x H:0.046
+  Created bbox for 21 with dimensions: L:1.590 x W:0.476 x H:0.198
+  Created bbox for 44 with dimensions: L:1.034 x W:0.668 x H:0.140
+  Created bbox for 92 with dimensions: L:0.924 x W:0.443 x H:0.061
+  Created bbox for 84 with dimensions: L:1.572 x W:0.436 x H:0.040
+  Created bbox for 57 with dimensions: L:1.324 x W:0.394 x H:0.248
+  Created bbox for 20 with dimensions: L:1.839 x W:0.731 x H:0.043
+  Created bbox for 59 with dimensions: L:0.930 x W:0.586 x H:0.398
+  Created bbox for 23 with dimensions: L:1.041 x W:0.947 x H:0.759
+  Created bbox for 6 with dimensions: L:0.601 x W:0.425 x H:0.020
+  Created bbox for 3 with dimensions: L:0.527 x W:0.359 x H:0.023
+  Created bbox for 89 with dimensions: L:0.488 x W:0.255 x H:0.042
+  Created bbox for 85 with dimensions: L:0.955 x W:0.434 x H:0.023
+  Created bbox for 81 with dimensions: L:0.488 x W:0.227 x H:0.049
+  Created bbox for 46 with dimensions: L:0.772 x W:0.619 x H:0.741
+  Created bbox for 10 with dimensions: L:0.575 x W:0.300 x H:0.032
+  Created bbox for 56 with dimensions: L:1.478 x W:0.352 x H:0.161
+  Created bbox for 24 with dimensions: L:0.566 x W:0.440 x H:0.117
+  Created bbox for 36 with dimensions: L:1.863 x W:0.266 x H:0.114
+  Created bbox for 88 with dimensions: L:0.494 x W:0.189 x H:0.050
+  Created bbox for 86 with dimensions: L:0.493 x W:0.217 x H:0.042
+  Created bbox for 63 with dimensions: L:0.457 x W:0.311 x H:0.062
+  Created bbox for 65 with dimensions: L:1.028 x W:0.783 x H:0.099
+  Created bbox for 70 with dimensions: L:0.795 x W:0.482 x H:0.054
+  Created bbox for 82 with dimensions: L:0.510 x W:0.264 x H:0.046
+  Created bbox for 7 with dimensions: L:0.301 x W:0.267 x H:0.014
+  Created bbox for 72 with dimensions: L:0.515 x W:0.267 x H:0.081
+  Created bbox for 28 with dimensions: L:0.919 x W:0.576 x H:0.208
+  Created bbox for 96 with dimensions: L:0.480 x W:0.181 x H:0.022
+  Created bbox for 73 with dimensions: L:0.762 x W:0.473 x H:0.154
+  Created bbox for 71 with dimensions: L:0.359 x W:0.344 x H:0.017
+  Created bbox for 2 with dimensions: L:0.497 x W:0.233 x H:0.017
+  Created bbox for 64 with dimensions: L:0.492 x W:0.211 x H:0.031
+  Created bbox for 1 with dimensions: L:0.346 x W:0.253 x H:0.010
+  Created bbox for 54 with dimensions: L:0.324 x W:0.321 x H:0.195
+  Created bbox for 83 with dimensions: L:0.502 x W:0.217 x H:0.043
+  Created bbox for 14 with dimensions: L:0.293 x W:0.254 x H:0.027
+  Created bbox for 33 with dimensions: L:0.383 x W:0.376 x H:0.114
+  Created bbox for 5 with dimensions: L:0.207 x W:0.181 x H:0.030
+  Created bbox for 15 with dimensions: L:0.188 x W:0.150 x H:0.030
+  Created bbox for 61 with dimensions: L:0.149 x W:0.141 x H:0.118
+  Created bbox for 66 with dimensions: L:0.260 x W:0.200 x H:0.036
+  Created bbox for 98 with dimensions: L:0.435 x W:0.111 x H:0.036
+  Created bbox for 95 with dimensions: L:0.196 x W:0.084 x H:0.016
+  Created bbox for 93 with dimensions: L:0.403 x W:0.302 x H:0.017
+Found 47 object nodes in topology map
+Created 47 bounding boxes
+Creating edge visualizations...
+Visualizing edges for hypothesis: default_hypothesis
+  Created edge: 30 -> 19
+  Created edge: 30 -> 21
+  Created edge: 30 -> 44
+  Created edge: 30 -> 20
+  Created edge: 30 -> 23
+  Created edge: 30 -> 24
+  Created edge: 30 -> 36
+  Created edge: 30 -> 28
+  Created edge: 30 -> 14
+  Created edge: 30 -> 33
+  Created edge: 30 -> 15
+  Created edge: 19 -> 45
+  Created edge: 19 -> 21
+  Created edge: 19 -> 44
+  Created edge: 19 -> 20
+  Created edge: 19 -> 59
+  Created edge: 19 -> 23
+  Created edge: 19 -> 85
+  Created edge: 19 -> 46
+  Created edge: 19 -> 24
+  Created edge: 19 -> 36
+  Created edge: 19 -> 28
+  Created edge: 19 -> 71
+  Created edge: 19 -> 14
+  Created edge: 19 -> 33
+  Created edge: 19 -> 15
+  Created edge: 45 -> 21
+  Created edge: 45 -> 44
+  Created edge: 45 -> 84
+  Created edge: 45 -> 57
+  Created edge: 45 -> 20
+  Created edge: 45 -> 59
+  Created edge: 45 -> 89
+  Created edge: 45 -> 85
+  Created edge: 45 -> 81
+  Created edge: 45 -> 46
+  Created edge: 45 -> 56
+  Created edge: 45 -> 24
+  Created edge: 45 -> 88
+  Created edge: 45 -> 86
+  Created edge: 45 -> 63
+  Created edge: 45 -> 65
+  Created edge: 45 -> 70
+  Created edge: 45 -> 82
+  Created edge: 45 -> 72
+  Created edge: 45 -> 28
+  Created edge: 45 -> 73
+  Created edge: 45 -> 71
+  Created edge: 45 -> 64
+  Created edge: 45 -> 54
+  Created edge: 45 -> 83
+  Created edge: 45 -> 33
+  Created edge: 45 -> 61
+  Created edge: 45 -> 66
+  Created edge: 45 -> 93
+  Created edge: 21 -> 44
+  Created edge: 21 -> 84
+  Created edge: 21 -> 20
+  Created edge: 21 -> 59
+  Created edge: 21 -> 23
+  Created edge: 21 -> 89
+  Created edge: 21 -> 85
+  Created edge: 21 -> 46
+  Created edge: 21 -> 24
+  Created edge: 21 -> 36
+  Created edge: 21 -> 72
+  Created edge: 21 -> 28
+  Created edge: 21 -> 73
+  Created edge: 21 -> 71
+  Created edge: 21 -> 64
+  Created edge: 21 -> 14
+  Created edge: 21 -> 33
+  Created edge: 21 -> 15
+  Created edge: 44 -> 57
+  Created edge: 44 -> 59
+  Created edge: 44 -> 89
+  Created edge: 44 -> 85
+  Created edge: 44 -> 46
+  Created edge: 44 -> 56
+  Created edge: 44 -> 24
+  Created edge: 44 -> 36
+  Created edge: 44 -> 88
+  Created edge: 44 -> 63
+  Created edge: 44 -> 65
+  Created edge: 44 -> 70
+  Created edge: 44 -> 72
+  Created edge: 44 -> 28
+  Created edge: 44 -> 73
+  Created edge: 44 -> 71
+  Created edge: 44 -> 64
+  Created edge: 44 -> 54
+  Created edge: 44 -> 33
+  Created edge: 44 -> 61
+  Created edge: 44 -> 66
+  Created edge: 92 -> 84
+  Created edge: 92 -> 59
+  Created edge: 92 -> 89
+  Created edge: 92 -> 85
+  Created edge: 92 -> 81
+  Created edge: 92 -> 46
+  Created edge: 92 -> 88
+  Created edge: 92 -> 86
+  Created edge: 92 -> 63
+  Created edge: 92 -> 65
+  Created edge: 92 -> 70
+  Created edge: 92 -> 82
+  Created edge: 92 -> 72
+  Created edge: 92 -> 96
+  Created edge: 92 -> 73
+  Created edge: 92 -> 71
+  Created edge: 92 -> 64
+  Created edge: 92 -> 83
+  Created edge: 92 -> 66
+  Created edge: 92 -> 98
+  Created edge: 92 -> 95
+  Created edge: 92 -> 93
+  Created edge: 84 -> 20
+  Created edge: 84 -> 59
+  Created edge: 84 -> 89
+  Created edge: 84 -> 85
+  Created edge: 84 -> 81
+  Created edge: 84 -> 46
+  Created edge: 84 -> 88
+  Created edge: 84 -> 86
+  Created edge: 84 -> 63
+  Created edge: 84 -> 65
+  Created edge: 84 -> 70
+  Created edge: 84 -> 82
+  Created edge: 84 -> 72
+  Created edge: 84 -> 96
+  Created edge: 84 -> 73
+  Created edge: 84 -> 71
+  Created edge: 84 -> 64
+  Created edge: 84 -> 83
+  Created edge: 84 -> 66
+  Created edge: 84 -> 98
+  Created edge: 84 -> 95
+  Created edge: 84 -> 93
+  Created edge: 57 -> 59
+  Created edge: 57 -> 89
+  Created edge: 57 -> 46
+  Created edge: 57 -> 56
+  Created edge: 57 -> 36
+  Created edge: 57 -> 88
+  Created edge: 57 -> 63
+  Created edge: 57 -> 65
+  Created edge: 57 -> 70
+  Created edge: 57 -> 72
+  Created edge: 57 -> 73
+  Created edge: 57 -> 71
+  Created edge: 57 -> 64
+  Created edge: 57 -> 54
+  Created edge: 57 -> 33
+  Created edge: 57 -> 61
+  Created edge: 57 -> 66
+  Created edge: 20 -> 23
+  Created edge: 20 -> 85
+  Created edge: 20 -> 24
+  Created edge: 20 -> 28
+  Created edge: 20 -> 14
+  Created edge: 20 -> 33
+  Created edge: 20 -> 15
+  Created edge: 59 -> 89
+  Created edge: 59 -> 85
+  Created edge: 59 -> 81
+  Created edge: 59 -> 46
+  Created edge: 59 -> 56
+  Created edge: 59 -> 24
+  Created edge: 59 -> 36
+  Created edge: 59 -> 88
+  Created edge: 59 -> 86
+  Created edge: 59 -> 63
+  Created edge: 59 -> 65
+  Created edge: 59 -> 70
+  Created edge: 59 -> 82
+  Created edge: 59 -> 72
+  Created edge: 59 -> 28
+  Created edge: 59 -> 73
+  Created edge: 59 -> 71
+  Created edge: 59 -> 64
+  Created edge: 59 -> 54
+  Created edge: 59 -> 83
+  Created edge: 59 -> 33
+  Created edge: 59 -> 61
+  Created edge: 59 -> 66
+  Created edge: 59 -> 98
+  Created edge: 59 -> 95
+  Created edge: 59 -> 93
+  Created edge: 23 -> 85
+  Created edge: 23 -> 24
+  Created edge: 23 -> 28
+  Created edge: 23 -> 14
+  Created edge: 23 -> 33
+  Created edge: 23 -> 15
+  Created edge: 6 -> 3
+  Created edge: 6 -> 10
+  Created edge: 6 -> 7
+  Created edge: 6 -> 2
+  Created edge: 6 -> 1
+  Created edge: 6 -> 5
+  Created edge: 3 -> 10
+  Created edge: 3 -> 7
+  Created edge: 3 -> 2
+  Created edge: 3 -> 1
+  Created edge: 3 -> 5
+  Created edge: 89 -> 85
+  Created edge: 89 -> 81
+  Created edge: 89 -> 46
+  Created edge: 89 -> 56
+  Created edge: 89 -> 88
+  Created edge: 89 -> 86
+  Created edge: 89 -> 63
+  Created edge: 89 -> 65
+  Created edge: 89 -> 70
+  Created edge: 89 -> 82
+  Created edge: 89 -> 72
+  Created edge: 89 -> 96
+  Created edge: 89 -> 73
+  Created edge: 89 -> 71
+  Created edge: 89 -> 64
+  Created edge: 89 -> 54
+  Created edge: 89 -> 83
+  Created edge: 89 -> 61
+  Created edge: 89 -> 66
+  Created edge: 89 -> 98
+  Created edge: 89 -> 95
+  Created edge: 89 -> 93
+  Created edge: 85 -> 81
+  Created edge: 85 -> 46
+  Created edge: 85 -> 88
+  Created edge: 85 -> 86
+  Created edge: 85 -> 63
+  Created edge: 85 -> 65
+  Created edge: 85 -> 70
+  Created edge: 85 -> 82
+  Created edge: 85 -> 72
+  Created edge: 85 -> 96
+  Created edge: 85 -> 73
+  Created edge: 85 -> 71
+  Created edge: 85 -> 64
+  Created edge: 85 -> 83
+  Created edge: 85 -> 61
+  Created edge: 85 -> 66
+  Created edge: 85 -> 98
+  Created edge: 85 -> 95
+  Created edge: 85 -> 93
+  Created edge: 81 -> 46
+  Created edge: 81 -> 88
+  Created edge: 81 -> 86
+  Created edge: 81 -> 63
+  Created edge: 81 -> 65
+  Created edge: 81 -> 70
+  Created edge: 81 -> 82
+  Created edge: 81 -> 72
+  Created edge: 81 -> 96
+  Created edge: 81 -> 73
+  Created edge: 81 -> 71
+  Created edge: 81 -> 64
+  Created edge: 81 -> 83
+  Created edge: 81 -> 66
+  Created edge: 81 -> 98
+  Created edge: 81 -> 95
+  Created edge: 81 -> 93
+  Created edge: 46 -> 56
+  Created edge: 46 -> 24
+  Created edge: 46 -> 88
+  Created edge: 46 -> 86
+  Created edge: 46 -> 63
+  Created edge: 46 -> 65
+  Created edge: 46 -> 70
+  Created edge: 46 -> 82
+  Created edge: 46 -> 72
+  Created edge: 46 -> 28
+  Created edge: 46 -> 73
+  Created edge: 46 -> 71
+  Created edge: 46 -> 64
+  Created edge: 46 -> 54
+  Created edge: 46 -> 83
+  Created edge: 46 -> 33
+  Created edge: 46 -> 61
+  Created edge: 46 -> 66
+  Created edge: 46 -> 98
+  Created edge: 46 -> 95
+  Created edge: 46 -> 93
+  Created edge: 10 -> 7
+  Created edge: 10 -> 2
+  Created edge: 10 -> 1
+  Created edge: 10 -> 5
+  Created edge: 56 -> 36
+  Created edge: 56 -> 88
+  Created edge: 56 -> 63
+  Created edge: 56 -> 65
+  Created edge: 56 -> 70
+  Created edge: 56 -> 72
+  Created edge: 56 -> 73
+  Created edge: 56 -> 71
+  Created edge: 56 -> 64
+  Created edge: 56 -> 54
+  Created edge: 56 -> 61
+  Created edge: 56 -> 66
+  Created edge: 24 -> 36
+  Created edge: 24 -> 72
+  Created edge: 24 -> 28
+  Created edge: 24 -> 71
+  Created edge: 24 -> 14
+  Created edge: 24 -> 33
+  Created edge: 24 -> 15
+  Created edge: 24 -> 61
+  Created edge: 36 -> 72
+  Created edge: 36 -> 28
+  Created edge: 36 -> 54
+  Created edge: 36 -> 33
+  Created edge: 36 -> 61
+  Created edge: 88 -> 86
+  Created edge: 88 -> 63
+  Created edge: 88 -> 65
+  Created edge: 88 -> 70
+  Created edge: 88 -> 82
+  Created edge: 88 -> 72
+  Created edge: 88 -> 96
+  Created edge: 88 -> 73
+  Created edge: 88 -> 71
+  Created edge: 88 -> 64
+  Created edge: 88 -> 54
+  Created edge: 88 -> 83
+  Created edge: 88 -> 61
+  Created edge: 88 -> 66
+  Created edge: 88 -> 98
+  Created edge: 88 -> 95
+  Created edge: 88 -> 93
+  Created edge: 86 -> 63
+  Created edge: 86 -> 65
+  Created edge: 86 -> 70
+  Created edge: 86 -> 82
+  Created edge: 86 -> 72
+  Created edge: 86 -> 96
+  Created edge: 86 -> 73
+  Created edge: 86 -> 71
+  Created edge: 86 -> 64
+  Created edge: 86 -> 83
+  Created edge: 86 -> 66
+  Created edge: 86 -> 98
+  Created edge: 86 -> 95
+  Created edge: 86 -> 93
+  Created edge: 63 -> 65
+  Created edge: 63 -> 70
+  Created edge: 63 -> 82
+  Created edge: 63 -> 72
+  Created edge: 63 -> 96
+  Created edge: 63 -> 73
+  Created edge: 63 -> 71
+  Created edge: 63 -> 64
+  Created edge: 63 -> 54
+  Created edge: 63 -> 83
+  Created edge: 63 -> 61
+  Created edge: 63 -> 66
+  Created edge: 63 -> 98
+  Created edge: 63 -> 95
+  Created edge: 63 -> 93
+  Created edge: 65 -> 70
+  Created edge: 65 -> 82
+  Created edge: 65 -> 72
+  Created edge: 65 -> 96
+  Created edge: 65 -> 73
+  Created edge: 65 -> 71
+  Created edge: 65 -> 64
+  Created edge: 65 -> 54
+  Created edge: 65 -> 83
+  Created edge: 65 -> 61
+  Created edge: 65 -> 66
+  Created edge: 65 -> 98
+  Created edge: 65 -> 95
+  Created edge: 65 -> 93
+  Created edge: 70 -> 82
+  Created edge: 70 -> 72
+  Created edge: 70 -> 96
+  Created edge: 70 -> 73
+  Created edge: 70 -> 71
+  Created edge: 70 -> 64
+  Created edge: 70 -> 54
+  Created edge: 70 -> 83
+  Created edge: 70 -> 61
+  Created edge: 70 -> 66
+  Created edge: 70 -> 98
+  Created edge: 70 -> 95
+  Created edge: 70 -> 93
+  Created edge: 82 -> 72
+  Created edge: 82 -> 96
+  Created edge: 82 -> 73
+  Created edge: 82 -> 71
+  Created edge: 82 -> 64
+  Created edge: 82 -> 83
+  Created edge: 82 -> 66
+  Created edge: 82 -> 98
+  Created edge: 82 -> 95
+  Created edge: 82 -> 93
+  Created edge: 7 -> 2
+  Created edge: 7 -> 1
+  Created edge: 7 -> 5
+  Created edge: 72 -> 28
+  Created edge: 72 -> 73
+  Created edge: 72 -> 71
+  Created edge: 72 -> 64
+  Created edge: 72 -> 54
+  Created edge: 72 -> 83
+  Created edge: 72 -> 33
+  Created edge: 72 -> 61
+  Created edge: 72 -> 66
+  Created edge: 72 -> 98
+  Created edge: 72 -> 95
+  Created edge: 72 -> 93
+  Created edge: 28 -> 71
+  Created edge: 28 -> 54
+  Created edge: 28 -> 33
+  Created edge: 28 -> 15
+  Created edge: 28 -> 61
+  Created edge: 96 -> 73
+  Created edge: 96 -> 64
+  Created edge: 96 -> 83
+  Created edge: 96 -> 66
+  Created edge: 96 -> 98
+  Created edge: 96 -> 95
+  Created edge: 96 -> 93
+  Created edge: 73 -> 71
+  Created edge: 73 -> 64
+  Created edge: 73 -> 54
+  Created edge: 73 -> 83
+  Created edge: 73 -> 61
+  Created edge: 73 -> 66
+  Created edge: 73 -> 98
+  Created edge: 73 -> 95
+  Created edge: 73 -> 93
+  Created edge: 71 -> 64
+  Created edge: 71 -> 54
+  Created edge: 71 -> 83
+  Created edge: 71 -> 33
+  Created edge: 71 -> 61
+  Created edge: 71 -> 66
+  Created edge: 71 -> 98
+  Created edge: 71 -> 95
+  Created edge: 71 -> 93
+  Created edge: 2 -> 1
+  Created edge: 2 -> 5
+  Created edge: 64 -> 54
+  Created edge: 64 -> 83
+  Created edge: 64 -> 61
+  Created edge: 64 -> 66
+  Created edge: 64 -> 98
+  Created edge: 64 -> 95
+  Created edge: 64 -> 93
+  Created edge: 1 -> 5
+  Created edge: 54 -> 33
+  Created edge: 54 -> 61
+  Created edge: 54 -> 66
+  Created edge: 83 -> 66
+  Created edge: 83 -> 98
+  Created edge: 83 -> 95
+  Created edge: 83 -> 93
+  Created edge: 14 -> 15
+  Created edge: 33 -> 61
+  Created edge: 61 -> 66
+  Created edge: 66 -> 98
+  Created edge: 66 -> 95
+  Created edge: 66 -> 93
+  Created edge: 98 -> 95
+  Created edge: 98 -> 93
+  Created edge: 95 -> 93
+Loaded map cloud with 93748 points
+Found 47 unique tracking IDs in map
+Color assignment complete
+
+Tracking ID to Color Mapping (first 10):
+  Tracking ID 1: RGB(0.349, 0.451, 0.698)
+  Tracking ID 2: RGB(0.522, 0.698, 0.278)
+  Tracking ID 3: RGB(0.773, 0.463, 0.733)
+  Tracking ID 5: RGB(0.773, 0.561, 0.310)
+  Tracking ID 6: RGB(0.592, 0.510, 0.847)
+  Tracking ID 7: RGB(0.439, 0.847, 0.424)
+  Tracking ID 10: RGB(0.671, 0.698, 0.349)
+  Tracking ID 14: RGB(0.310, 0.349, 0.773)
+  Tracking ID 15: RGB(0.635, 0.847, 0.510)
+  Tracking ID 19: RGB(0.506, 0.349, 0.698)
+  ... and 37 more tracking IDs
+Creating 47 object node spheres...
+  Object Node 30 ('room'): Position (3.115, -0.689, 0.430)
+  Object Node 19 ('bedding'): Position (2.882, -0.334, -0.028)
+  Object Node 45 ('rug'): Position (3.616, 1.137, -0.565)
+  Object Node 21 ('mattress'): Position (2.863, -0.098, -0.131)
+  Object Node 44 ('radiator'): Position (4.093, 0.914, -0.104)
+  Object Node 92 ('television'): Position (1.995, 1.954, 0.489)
+  Object Node 84 ('wood floor'): Position (2.122, 1.672, -0.574)
+  Object Node 57 ('curtain'): Position (4.053, 1.575, 1.023)
+  Object Node 20 ('wood floor'): Position (2.379, -0.297, -0.572)
+  Object Node 59 ('chair'): Position (3.701, 1.471, 0.171)
+  Object Node 23 ('bed frame'): Position (2.275, -0.479, -0.210)
+  Object Node 6 ('tile'): Position (0.044, -0.166, -0.574)
+  Object Node 3 ('tile'): Position (0.233, 0.138, -0.576)
+  Object Node 89 ('drawer'): Position (2.531, 1.857, -0.083)
+  Object Node 85 ('rug'): Position (2.387, 1.439, -0.569)
+  Object Node 81 ('drawer'): Position (2.043, 1.782, -0.067)
+  Object Node 46 ('chair'): Position (3.651, 1.483, -0.264)
+  Object Node 10 ('rug'): Position (0.016, -0.476, -0.569)
+  Object Node 56 ('curtain'): Position (3.980, 1.884, 1.029)
+  Object Node 24 ('pillow'): Position (3.481, -0.385, 0.169)
+  Object Node 36 ('curtain'): Position (4.252, -0.066, 1.079)
+  Object Node 88 ('drawer'): Position (2.526, 1.866, 0.130)
+  Object Node 86 ('drawer'): Position (2.036, 1.785, 0.128)
+  Object Node 63 ('computer monitor'): Position (3.363, 2.268, 0.413)
+  Object Node 65 ('computer desk'): Position (3.309, 1.951, 0.114)
+  Object Node 70 ('office supply'): Position (3.334, 1.917, 0.132)
+  Object Node 82 ('drawer'): Position (2.042, 1.785, -0.275)
+  Object Node 7 ('book'): Position (0.013, -0.029, -0.573)
+  Object Node 72 ('blue'): Position (3.775, 1.543, 0.120)
+  Object Node 28 ('bedding'): Position (3.572, -0.283, 0.108)
+  Object Node 96 ('drawer'): Position (1.555, 1.719, 0.128)
+  Object Node 73 ('desk'): Position (2.910, 1.858, -0.210)
+  Object Node 71 ('blue'): Position (3.537, 1.432, -0.148)
+  Object Node 2 ('tile'): Position (-0.148, 0.065, -0.575)
+  Object Node 64 ('keyboard'): Position (3.251, 1.815, 0.156)
+  Object Node 1 ('tile'): Position (-0.079, 0.295, -0.578)
+  Object Node 54 ('potted plant'): Position (4.179, 1.507, 0.556)
+  Object Node 83 ('drawer'): Position (2.053, 1.787, -0.478)
+  Object Node 14 ('framed picture'): Position (2.003, -0.947, 1.194)
+  Object Node 33 ('pillow'): Position (3.889, -0.197, 0.357)
+  Object Node 5 ('tile'): Position (-0.197, -0.351, -0.571)
+  Object Node 15 ('framed picture'): Position (2.008, -0.938, 0.917)
+  Object Node 61 ('vase'): Position (4.104, 1.475, 0.416)
+  Object Node 66 ('tv stand'): Position (3.355, 2.280, 0.137)
+  Object Node 98 ('tv stand'): Position (1.833, 1.923, 0.236)
+  Object Node 95 ('remote'): Position (1.851, 1.869, 0.238)
+  Object Node 93 ('dresser'): Position (1.955, 1.768, -0.054)
+Creating 0 free space node spheres...
+{'objects': 47, 'object_edges': 467, 'bounding_boxes': 47, 'base_points': 93748}
+Visualizing 562 geometries...
+Legend:
+  Random colors: Map point cloud (colored by tracking ID)
+  Blue spheres: Object node positions from topology map
+  Blue spheres: Free space node positions
+  Cyan wireframes: Object bounding boxes
+  Light blue lines: Hypothesis edges between nodes
+  Color mapping: 47 unique tracking IDs
+  Map bias: 0.0 meters in x-axis
+Visualization complete. Displayed 47 object nodes.
+Displayed 0 free space nodes.
+Displayed 47 bounding boxes.
+Displayed 467 edges.
+Successfully visualized map with 47 tracking IDs
+
+Visualization example complete!
+Modify the file paths above to use with your actual data.
