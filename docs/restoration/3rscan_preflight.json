@@ -1,0 +1,32 @@
+[
+  {
+    "scene": "20c993bb-698f-29c5-8569-0db38352364f",
+    "attach": "passed",
+    "frames": 46,
+    "depth_scale": 1000.0,
+    "sam3_cache_files": 46,
+    "input_manifest": "/home/lewisliu/datasets/scannet-sg-input/3rscan/20c993bb-698f-29c5-8569-0db38352364f/manifest.json",
+    "output": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/20c993bb-698f-29c5-8569-0db38352364f",
+    "recognition_source": "/home/lewisliu/RealSG/cache/gpt_recognition/3rscan/20c993bb-698f-29c5-8569-0db38352364f"
+  },
+  {
+    "scene": "634d11cd-6833-255d-8c5c-2b0cf661494a",
+    "attach": "passed",
+    "frames": 60,
+    "depth_scale": 1000.0,
+    "sam3_cache_files": 60,
+    "input_manifest": "/home/lewisliu/datasets/scannet-sg-input/3rscan/634d11cd-6833-255d-8c5c-2b0cf661494a/manifest.json",
+    "output": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/634d11cd-6833-255d-8c5c-2b0cf661494a",
+    "recognition_source": "/home/lewisliu/RealSG/cache/gpt_recognition/3rscan/634d11cd-6833-255d-8c5c-2b0cf661494a"
+  },
+  {
+    "scene": "751a5598-fe61-2c3b-8cf2-1c23632af9b4",
+    "attach": "passed",
+    "frames": 60,
+    "depth_scale": 1000.0,
+    "sam3_cache_files": 60,
+    "input_manifest": "/home/lewisliu/datasets/scannet-sg-input/3rscan/751a5598-fe61-2c3b-8cf2-1c23632af9b4/manifest.json",
+    "output": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/751a5598-fe61-2c3b-8cf2-1c23632af9b4",
+    "recognition_source": "/home/lewisliu/RealSG/cache/gpt_recognition/3rscan/751a5598-fe61-2c3b-8cf2-1c23632af9b4"
+  }
+]

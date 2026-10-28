@@ -1,0 +1,5 @@
+{
+  "path": "/home/lewisliu/RealSG-v1",
+  "head": "1104d40c79f2d1972d8707551cc4b631cf5ebb89",
+  "status": " M AGENTS.md\n M realsg/data/targets.py\n M research_log/RealSG_v1_MDTL_research_log.html\n?? datasets/\n?? realsg/mapping/r1_geometry.py\n?? research_log/RealSG_v1_MDTL_research_log.html.tmp\n?? research_log/r1_complete_20261027/\n?? scripts/audit_r1_mask_transfer.py\n?? scripts/audit_report_cleanup.py\n?? scripts/build_native_projection_diagnostic.py\n?? scripts/build_r1_formal_report.py\n?? scripts/build_r1_geometry.py\n?? scripts/build_r1_report_update.py\n?? scripts/cache_r1_regions.py\n?? scripts/collect_r1_delivery.py\n?? scripts/diagnose_r1_regression.py\n?? scripts/encode_r1_semantics.py\n?? scripts/evaluate_r1.py\n?? scripts/prepare_r1_object_crops.py\n?? scripts/probe_r1_semantics.py\n?? scripts/publish_r1_bundle.py\n?? scripts/r1_complete.py\n?? scripts/rebuild_formal_report.py\n?? scripts/validate_formal_report.py\n?? tests/test_r1_delivery_contract.py\n"
+}

@@ -1,0 +1,28 @@
+{
+  "linux_deleted_file_entries": 175885,
+  "linux_deleted_logical_bytes": 134979275810,
+  "windows_before_file_entries": 3959,
+  "windows_before_bytes": 467802533,
+  "windows_after_entries": 0,
+  "windows_after_bytes": 0,
+  "total_deleted_logical_bytes": 135447078343,
+  "windows_top_level_removed": 110,
+  "unresolved_retained": [
+    {
+      "path": "/home/lewisliu/RealSG/.git and /home/lewisliu/RealSG-v1/.git",
+      "reason": "version provenance, no forced reset"
+    },
+    {
+      "path": "/home/lewisliu/RealSG/scannet, script, include, .venv-* and unique docs JSON",
+      "reason": "cloned original/v19 dependency/source lineage not fully checked file-by-file; not active entry; retained rather than deleting by directory name"
+    },
+    {
+      "path": "/home/lewisliu/datasets/3rscan, scannet and PartAware historical final result directories",
+      "reason": "raw data, v19 reproduction and unique historical receipts; outside retired experiment target"
+    },
+    {
+      "path": "/home/lewisliu/PartAware-SG/scannet/script/partaware/OP3DSG_NOTICE.md and thirdparty/Grounded-Segment-Anything",
+      "reason": "preexisting modifications, not altered or included in this change"
+    }
+  ]
+}

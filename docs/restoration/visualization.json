@@ -1,0 +1,68 @@
+[
+  {
+    "dataset": "scannet",
+    "scene": "scene0011_00",
+    "command": [
+      "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+      "/home/lewisliu/PartAware-SG/script/visualize_map.py",
+      "--map_ply_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0011_00/instance_cloud_cleaned.ply",
+      "--topology_map_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0011_00/topology_map.json",
+      "--show_bboxes",
+      "--show_edges",
+      "--node_radius",
+      "0.02",
+      "--screenshot",
+      "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0011_00_graph.png"
+    ],
+    "exit": 0,
+    "seconds": 6.683250188827515,
+    "screenshot": "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0011_00_graph.png",
+    "exists": true
+  },
+  {
+    "dataset": "scannet",
+    "scene": "scene0015_00",
+    "command": [
+      "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+      "/home/lewisliu/PartAware-SG/script/visualize_map.py",
+      "--map_ply_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0015_00/instance_cloud_cleaned.ply",
+      "--topology_map_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0015_00/topology_map.json",
+      "--show_bboxes",
+      "--show_edges",
+      "--node_radius",
+      "0.02",
+      "--screenshot",
+      "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0015_00_graph.png"
+    ],
+    "exit": 0,
+    "seconds": 5.0281982421875,
+    "screenshot": "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0015_00_graph.png",
+    "exists": true
+  },
+  {
+    "dataset": "scannet",
+    "scene": "scene0019_00",
+    "command": [
+      "/home/lewisliu/miniconda3/envs/scannet-sg/bin/python",
+      "/home/lewisliu/PartAware-SG/script/visualize_map.py",
+      "--map_ply_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0019_00/instance_cloud_cleaned.ply",
+      "--topology_map_path",
+      "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/scannet/scene0019_00/topology_map.json",
+      "--show_bboxes",
+      "--show_edges",
+      "--node_radius",
+      "0.02",
+      "--screenshot",
+      "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0019_00_graph.png"
+    ],
+    "exit": 0,
+    "seconds": 4.025190591812134,
+    "screenshot": "/home/lewisliu/PartAware-SG/docs/figures/restored_v19/scene0019_00_graph.png",
+    "exists": true
+  }
+]

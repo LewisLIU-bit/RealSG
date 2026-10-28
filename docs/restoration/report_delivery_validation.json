@@ -1,0 +1,23 @@
+{
+  "before": {
+    "bytes": 53293505,
+    "sha256": "fdeeb2bcb204f7a19276c6f20eedace1e30be6da3625160f53052e469ccfbb59"
+  },
+  "after": {
+    "path": "/home/lewisliu/PartAware-SG/RESEARCH_LOG.html",
+    "sha256": "a8847ce79f3e6cfd6666379cf9b3c9705ee2a72d26c75647abdd7f17300981f2",
+    "bytes": 6571417,
+    "mtime_utc": "2026-10-28T09:19:16.157314+00:00"
+  },
+  "headings": 85,
+  "display_math": 70,
+  "inline_math": 132,
+  "images": 16,
+  "duplicate_ids": [],
+  "broken_internal_or_local_links": [],
+  "left_navigation": true,
+  "svg_math_rendered_without_error": true,
+  "browser_visual_review": "not completed: Computer Use stopped because Windows browser URL could not be determined confidently",
+  "3D_screenshot_actual_runs": 6,
+  "no_new_API_or_training": true
+}

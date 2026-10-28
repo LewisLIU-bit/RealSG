@@ -1,0 +1,303 @@
+[
+  {
+    "path": "/home/lewisliu/RealSG-v1/realsg",
+    "file_entries_deleted": 51,
+    "logical_bytes_deleted": 167576,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/scripts",
+    "file_entries_deleted": 69,
+    "logical_bytes_deleted": 396743,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/configs",
+    "file_entries_deleted": 5,
+    "logical_bytes_deleted": 3333,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/tests",
+    "file_entries_deleted": 6,
+    "logical_bytes_deleted": 13362,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/experiments",
+    "file_entries_deleted": 424,
+    "logical_bytes_deleted": 29592954,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/outputs",
+    "file_entries_deleted": 942,
+    "logical_bytes_deleted": 5580021055,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/cache",
+    "file_entries_deleted": 343,
+    "logical_bytes_deleted": 1023942,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/research_log",
+    "file_entries_deleted": 205,
+    "logical_bytes_deleted": 55222219,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/logs",
+    "file_entries_deleted": 200,
+    "logical_bytes_deleted": 316340,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/vendor",
+    "file_entries_deleted": 243,
+    "logical_bytes_deleted": 60507692,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/manifests",
+    "file_entries_deleted": 17,
+    "logical_bytes_deleted": 1066686,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/datasets",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 0,
+    "reason": "RealSG-v1-only abandoned system; v19 source and data independent",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/runs",
+    "file_entries_deleted": 25386,
+    "logical_bytes_deleted": 26938900787,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/cache",
+    "file_entries_deleted": 12322,
+    "logical_bytes_deleted": 19631527991,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/evaluations",
+    "file_entries_deleted": 19613,
+    "logical_bytes_deleted": 2127390458,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/artifacts",
+    "file_entries_deleted": 15916,
+    "logical_bytes_deleted": 1986109112,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/scripts/realsg",
+    "file_entries_deleted": 638,
+    "logical_bytes_deleted": 6780860,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/src/realsg",
+    "file_entries_deleted": 111,
+    "logical_bytes_deleted": 1110416,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/realsg",
+    "file_entries_deleted": 1757,
+    "logical_bytes_deleted": 352439754,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/logs",
+    "file_entries_deleted": 2881,
+    "logical_bytes_deleted": 14692126,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/outputs",
+    "file_entries_deleted": 5,
+    "logical_bytes_deleted": 1650888,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/baselines",
+    "file_entries_deleted": 223,
+    "logical_bytes_deleted": 10719487,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/figures",
+    "file_entries_deleted": 5,
+    "logical_bytes_deleted": 11546103,
+    "reason": "RealSG-only research code/results; reusable 3RScan raw/cache evidence copied and hash-verified into PartAware",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/datasets/scannet-sg-processed/realsg_v1",
+    "file_entries_deleted": 3901,
+    "logical_bytes_deleted": 2080817220,
+    "reason": "Post-v19 research outputs; historical v19 outputs untouched",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/datasets/scannet-sg-processed/research_cycle",
+    "file_entries_deleted": 47054,
+    "logical_bytes_deleted": 52647134372,
+    "reason": "Post-v19 research outputs; historical v19 outputs untouched",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/datasets/scannet-sg-processed/research_six_scene",
+    "file_entries_deleted": 1543,
+    "logical_bytes_deleted": 552032026,
+    "reason": "Post-v19 research outputs; historical v19 outputs untouched",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/PartAware-SG/tools/research",
+    "file_entries_deleted": 882,
+    "logical_bytes_deleted": 21450021,
+    "reason": "Post-dd8c09f independent segmentation/AP research; absent from v19 production imports",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/PartAware-SG/tools/esam_baseline",
+    "file_entries_deleted": 3,
+    "logical_bytes_deleted": 6113,
+    "reason": "Post-dd8c09f independent segmentation/AP research; absent from v19 production imports",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/baselines",
+    "file_entries_deleted": 40032,
+    "logical_bytes_deleted": 9723840540,
+    "reason": "Standalone baseline comparison source/weights/envs; no v19 runtime import or environment symlink dependency",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/checkpoints",
+    "file_entries_deleted": 17,
+    "logical_bytes_deleted": 13063982923,
+    "reason": "Duplicate clone model weights; independent v19 copies preserved and fingerprints checked",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/tools",
+    "file_entries_deleted": 874,
+    "logical_bytes_deleted": 21425496,
+    "reason": "Post-v19 segmentation/AP drivers; absent from v19 production dependencies",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/tests",
+    "file_entries_deleted": 102,
+    "logical_bytes_deleted": 591841,
+    "reason": "RealSG object/mapping/baseline tests; not original v19 tests",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/manifests",
+    "file_entries_deleted": 9,
+    "logical_bytes_deleted": 170148,
+    "reason": "RealSG queue manifests; independent required three-scan input manifests copied",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/configs",
+    "file_entries_deleted": 91,
+    "logical_bytes_deleted": 1610871,
+    "reason": "Retired RealSG local paths, datasets and execution configuration; no v19 dependency",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/RESEARCH_LOG.html",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 53293505,
+    "reason": "Byte-identical old PartAware report; original source before rewrite kept in report_source_before.md.gz",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/RESEARCH_LOG.tex",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 496230,
+    "reason": "Byte-identical old PartAware LaTeX; canonical source and original Git history preserved",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG-v1/pyproject.toml",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 283,
+    "reason": "Retired standalone RealSG-v1 package entry",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/PartAware-SG/docs/figures/restored_v19",
+    "file_entries_deleted": 6,
+    "logical_bytes_deleted": 739140,
+    "reason": "Unneeded newly generated ScanNet preview; user confirmed different three scans",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/RESEARCH_REPORT.md",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 414281,
+    "reason": "Duplicate old PartAware document; retained canonical PartAware source/history",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/VISION_API.md",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 9240,
+    "reason": "Duplicate old PartAware document; retained canonical PartAware source/history",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/PARTAWARE_INTERFACES.md",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 38520,
+    "reason": "Duplicate old PartAware document; retained canonical PartAware source/history",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/PARTAWARE_SETUP.md",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 10977,
+    "reason": "Duplicate old PartAware document; retained canonical PartAware source/history",
+    "absent_after": true
+  },
+  {
+    "path": "/home/lewisliu/RealSG/docs/CLEANUP_LOG.md",
+    "file_entries_deleted": 1,
+    "logical_bytes_deleted": 12179,
+    "reason": "Duplicate old PartAware document; retained canonical PartAware source/history",
+    "absent_after": true
+  }
+]

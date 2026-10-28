@@ -1,0 +1,38 @@
+[
+  {
+    "scene": "20c993bb-698f-29c5-8569-0db38352364f",
+    "points": 29339,
+    "object_nodes": 25,
+    "graph_nodes_missing_cloud": [],
+    "cloud_ids_without_root_node": [],
+    "nonfinite_node_fields": [],
+    "secondary_scene_graph_stale_positions": [],
+    "official_python_reader": "passed via original visualize_map.py",
+    "Cplusplus_reader": "not newly exercised; no C++ claim",
+    "geometry_source": "instance_cloud_cleaned.ply"
+  },
+  {
+    "scene": "634d11cd-6833-255d-8c5c-2b0cf661494a",
+    "points": 39633,
+    "object_nodes": 74,
+    "graph_nodes_missing_cloud": [],
+    "cloud_ids_without_root_node": [],
+    "nonfinite_node_fields": [],
+    "secondary_scene_graph_stale_positions": [],
+    "official_python_reader": "passed via original visualize_map.py",
+    "Cplusplus_reader": "not newly exercised; no C++ claim",
+    "geometry_source": "instance_cloud_cleaned.ply"
+  },
+  {
+    "scene": "751a5598-fe61-2c3b-8cf2-1c23632af9b4",
+    "points": 42655,
+    "object_nodes": 57,
+    "graph_nodes_missing_cloud": [],
+    "cloud_ids_without_root_node": [],
+    "nonfinite_node_fields": [],
+    "secondary_scene_graph_stale_positions": [],
+    "official_python_reader": "passed via original visualize_map.py",
+    "Cplusplus_reader": "not newly exercised; no C++ claim",
+    "geometry_source": "instance_cloud_cleaned.ply"
+  }
+]
