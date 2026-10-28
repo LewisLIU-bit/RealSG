@@ -82,11 +82,11 @@ function buildLaTeX(tokens, reportDate) {
 \usepackage[a4paper,margin=21mm]{geometry}
 \usepackage{amsmath,amssymb,array,longtable,booktabs,xcolor,hyperref}
 \definecolor{reportblue}{HTML}{174BA8}
-\hypersetup{colorlinks=true,linkcolor=reportblue,urlcolor=reportblue,pdftitle={PartAware-v19 RGB-D Scene Graph 研究报告}}
+\hypersetup{colorlinks=true,linkcolor=reportblue,urlcolor=reportblue,pdftitle={PartAware-v19 静态多粒度 Scene Graph 数据构建报告}}
 \setlength{\emergencystretch}{3em}
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.25}
-\title{PartAware-v19 RGB-D Scene Graph 研究报告}
+\title{PartAware-v19 静态多粒度 Scene Graph 数据构建报告}
 \author{}
 \date{${escapeTeX(reportDate)}}
 \begin{document}
@@ -122,7 +122,7 @@ async function buildReport(options) {
   const usedHeadingIds = new Set();
   const markdown = fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
   const reportDate = /^更新[：:]\s*(\d{4}-\d{2}-\d{2})/m.exec(markdown)?.[1] || '';
-  const reportVersion = /^当前主流程为(v\d+)/m.exec(markdown)?.[1] || '';
+  const reportVersion = /当前主流程为(v\d+)/m.exec(markdown)?.[1] || '';
   const edition = ['研究报告', reportVersion, reportDate, 'LaTeX 公式渲染版'].filter(Boolean).join(' · ');
 
   function renderMath(expression, display) {
@@ -255,7 +255,7 @@ async function buildReport(options) {
 <meta name="report-updated" content="${escapeHTML(reportDate)}">
 <meta name="math-display-count" content="${counts.display}">
 <meta name="math-inline-count" content="${counts.inline}">
-<title>PartAware-v19 RGB-D Scene Graph 研究报告 · LaTeX 渲染版</title>
+<title>PartAware-v19 静态多粒度 Scene Graph 数据构建报告 · LaTeX 渲染版</title>
 <style>
 ${mathStyles}
 :root { color-scheme: light dark; --bg:#f4f6fa; --paper:#fff; --ink:#202b3d; --muted:#64748b; --line:#dce4ef; --accent:#174ba8; --formula:#f8faff; }
