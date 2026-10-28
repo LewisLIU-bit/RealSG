@@ -22,7 +22,7 @@ def construct(context):
 
 def accept_candidate(observed, candidate, views, track, fid_subset):
     """Never interpret an unobserved or occluded region as empty space."""
-    from partaware.geometry import voxel_downsample
+    from realsg.geometry import voxel_downsample
     candidate = voxel_downsample(candidate, .02)
     scale = max(float(np.linalg.norm(np.ptp(observed, axis=0))), .1)
     epsilon = max(.025, .015*scale)
@@ -107,7 +107,7 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(repo/'scannet/script'))
-    from partaware.geometry import load_capture
+    from realsg.geometry import load_capture
     from pipeline_components.instance_consensus import Views
     scene = Path(args.processed_scene).resolve()
     data, jobs, kd, kc, scale = load_capture(args.manifest, args.image_dir, scene/'refined_instance')

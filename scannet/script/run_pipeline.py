@@ -1,4 +1,4 @@
-"""Default removable-component pipeline for existing ScanNet and Hypersim inputs."""
+"""RealSG static scene graph construction, based on the verified v19 pipeline."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -9,7 +9,7 @@ import subprocess
 import shutil
 import sys
 import pipeline_components as components
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -201,7 +201,7 @@ def main():
         from pipeline_components.flow import process_tree
         recognition_path = context.scene/'recognition_provenance.json'
         recognition = json.loads(recognition_path.read_text()) if recognition_path.is_file() else None
-        graph['pipeline_provenance'] = {'functional_tree': process_tree(components, recognition),
+        graph['pipeline_provenance'] = {'project': 'RealSG', 'source_basis': components.SOURCE_BASIS, 'functional_tree': process_tree(components, recognition),
                                       'registry_sha256': hashlib.sha256(registry.read_bytes()).hexdigest(),
                                       'registry_modules': [x.__name__ for x in getattr(components, 'GRAPH_COMPONENTS', [])],
                                       'fusion_module': getattr(getattr(components, 'FUSION', None), '__name__', 'legacy_cpp'),
@@ -212,7 +212,7 @@ def main():
                                       'input_manifest': str(context.manifest), 'start_stage': args.start_stage,
                                       'construction_start_stage': construction_stage,
                                       'qwen_model': None if recognition else args.qwen_model,
-                                      'qwen_api_calls': 0, 'version': getattr(components, 'VERSION', 'v11'),
+                                      'qwen_api_calls': 0, 'version': components.VERSION,
                                       'grounding_backend': getattr(components, 'GROUNDING_BACKEND', 'florence'),
                                       'recognition': recognition,
                                       'observed_validation': getattr(getattr(components, 'OBSERVED_VALIDATION', None), '__name__', None),

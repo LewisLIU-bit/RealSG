@@ -41,5 +41,5 @@ def process_tree(registry, recognition=None):
             'objects': {'backend': 'original ScanNet-SG graph binary'},
             'hierarchy': {'modules': modules('GRAPH_COMPONENTS')},
             'publication': {'modules': modules('BOX_FITTING', 'GEOMETRY_OUTPUT')},
-            'evaluation': {'modules': modules('EVALUATION_DIAGNOSTICS', 'POST_PUBLICATION'), 'construction_dependency': False}}}
+            'output_checks': {'modules': [], 'construction_dependency': False}}}
     }

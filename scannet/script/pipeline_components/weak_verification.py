@@ -150,7 +150,7 @@ def propose(groups,views,native):
     return accepted,dict(undersegmented_identity_groups=broad,associated_groups=len(merged),candidates=audit)
 
 import hashlib
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .instance_consensus import Views
 from .native_assembly import NativeMasks
 from .part_geometry import replace_regions

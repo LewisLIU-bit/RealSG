@@ -88,7 +88,7 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(repo/'scannet/script'))
-    from partaware.geometry import load_capture, voxel_downsample
+    from realsg.geometry import load_capture, voxel_downsample
     from pipeline_components.instance_consensus import Views
     scene = Path(args.processed_scene).resolve()
     data, jobs, kd, kc, scale = load_capture(args.manifest, args.image_dir, scene/'refined_instance')

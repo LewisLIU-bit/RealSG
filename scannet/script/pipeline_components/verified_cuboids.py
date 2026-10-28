@@ -14,9 +14,27 @@ import open3d as o3d
 from scipy.spatial import cKDTree
 from threadpoolctl import threadpool_limits
 
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .backed_cuboid import verify
 from .instance_consensus import Views
+
+
+def remove_owned_surface(base, owned, measured):
+    """Replace only this worker's earlier hypotheses on a repeated build.
+
+    Exact XYZ and encoded instance color form a row key. Measured rows are
+    protected even if a newly observed surface coincides with an old hypothesis.
+    """
+    def keys(cloud):
+        values = np.ascontiguousarray(np.column_stack([
+            np.asarray(cloud.points), np.rint(np.asarray(cloud.colors)*255)]))
+        return values.view(np.dtype([('row', np.float64, (6,))])).reshape(-1)
+    base_keys = keys(base)
+    remove = np.isin(base_keys, keys(owned)) & ~np.isin(base_keys, keys(measured))
+    result = o3d.geometry.PointCloud()
+    result.points = o3d.utility.Vector3dVector(np.asarray(base.points)[~remove])
+    result.colors = o3d.utility.Vector3dVector(np.asarray(base.colors)[~remove])
+    return result, int(remove.sum())
 
 
 def cuboid_identity(name):
@@ -136,7 +154,6 @@ def construct(context):
         records = {j['frame_id']: json.loads((context.scene/'refined_instance'/f'{j["frame_id"]}_updated_instance.json').read_text()) for j in jobs}
         views = Views(context, jobs, kd, kc, scale, records)
         cameras = np.array([np.loadtxt(j['pose'])[:3, 3] for j in jobs])
-        from .image_shape import remove_owned_surface
         base = o3d.io.read_point_cloud(str(context.graph_geometry))
         owned_path = context.scene/'verified_shape_generated.ply'
         if owned_path.is_file():

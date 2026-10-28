@@ -99,7 +99,7 @@ def construct(context, relation_adapter=None, audit_filename='part_body_assembly
         hierarchy = None
         if hierarchy_module is not None:
             from .instance_consensus import Views
-            from partaware.geometry import load_capture
+            from realsg.geometry import load_capture
             _, jobs, kd, kc, scale = load_capture(context.manifest)
             mapping, records = {}, {}
             for gid, track in tracks.items():

@@ -14,7 +14,7 @@ __pycache__/
 *.json
 build_read_and_visualize_map/
 test/
-# PartAware-SG local assets
+# RealSG local assets inherited from PartAware-v19
 .venv-vlpart/
 checkpoints/
 scannet/build-partaware/
@@ -33,15 +33,13 @@ code_backups/
 scannet/script/qwen_tools/configs/
 
 # Curated runtime knowledge and reproducibility metadata are source files.
-!scannet/script/partaware/object_part_knowledge.json
+!scannet/script/realsg/object_part_knowledge.json
 !scannet/script/ram/scannet_smoke_12.json
 !scannet/script/ram/hypersim_indoor_57.json
 !docs/sources.lock.json
 !docs/model_checksums.json
 !docs/environment_partaware.json
 !docs/partaware_requirements.txt
-!docs/environment_florence.json
-!docs/environment_v3.json
 !docs/environment_current.json
 
 .venv-yoloe/
@@ -50,20 +48,10 @@ scannet/script/thirdparty/PoinTr/
 
 .local-secrets/
 !docs/vision_api.example.json
-scannet/script/thirdparty/Hunyuan3D/
-scannet/script/thirdparty/TripoSR/
-scannet/script/thirdparty/MGPC/
 scannet/script/thirdparty/SAM3/
 !docs/environment_sam3.json
 !docs/sam3_requirements.txt
 
-# Curated research contracts and compact evaluation receipts.
-!tools/research/training_plan.json
-!tools/research/results/
-!tools/research/results/*.json
 
-# Curated nested algorithm and recovery receipts only.
-!tools/research/results/cue_candidate/*.json
-!tools/research/results/cross_domain_audit/*.json
-!tools/research/results/relational_candidate/*.json
-!tools/research/results/cache_recovery_audit/*.json
+# Compact provenance and graph integrity receipts, never credentials.
+!docs/restoration/*.json

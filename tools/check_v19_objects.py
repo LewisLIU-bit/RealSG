@@ -1,7 +1,7 @@
 from pathlib import Path
 import json,numpy as np, cv2,sys,hashlib,shutil
 from PIL import Image,ImageDraw,ImageFont
-r=Path('/home/lewisliu/PartAware-SG');out=r/'docs/figures/3rscan_v19';out.mkdir(exist_ok=True)
+r=Path(__file__).resolve().parents[1];out=r/'docs/figures/3rscan_v19';out.mkdir(exist_ok=True)
 font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',18)
 checks=[]
 for scene in sorted(Path('/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan').iterdir()):

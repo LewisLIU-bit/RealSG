@@ -1,0 +1,57 @@
+{
+  "RECOGNITION": "pipeline_components.gpt_recognition",
+  "FRONTEND": "pipeline_components.sam3_frontend",
+  "FUSION": "pipeline_components.op3dsg_fusion",
+  "ASSOCIATION": "pipeline_components.multiview_association",
+  "GRAPH_COMPONENTS": [
+    "pipeline_components.vlpart_graph"
+  ],
+  "INSTANCE_REFINEMENT": "pipeline_components.instance_consensus",
+  "GEOMETRY_COMPONENTS": [
+    "pipeline_components.instance_granularity",
+    "pipeline_components.seeded_surfaces",
+    "pipeline_components.shape_completion"
+  ],
+  "GEOMETRY_OUTPUT": "pipeline_components.canonical_geometry",
+  "OBJECT_VALIDATION": "pipeline_components.proposal_validation",
+  "OBSERVED_VALIDATION": "pipeline_components.observed_consensus",
+  "BACKGROUND_VALIDATION": "pipeline_components.background_consensus",
+  "IDENTITY_VALIDATION": "pipeline_components.identity_consensus",
+  "SURFACE_VALIDATION": "pipeline_components.specular_consensus",
+  "PART_GEOMETRY": "pipeline_components.part_geometry",
+  "MEASURED_REFINEMENT": [
+    "pipeline_components.thin_geometry",
+    "pipeline_components.repeated_instances",
+    "pipeline_components.part_body_assembly",
+    "pipeline_components.visual_part_anchoring",
+    "pipeline_components.axial_assembly",
+    "pipeline_components.assembly_density"
+  ],
+  "FINAL_GEOMETRY": [
+    "pipeline_components.verified_suspension",
+    "pipeline_components.enclosure_continuity",
+    "pipeline_components.verified_cuboids",
+    "pipeline_components.surface_densification",
+    "pipeline_components.contact_instances",
+    "pipeline_components.support_layers",
+    "pipeline_components.boundary_ownership",
+    "pipeline_components.front_continuity",
+    "pipeline_components.face_boxes",
+    "pipeline_components.visible_instances",
+    "pipeline_components.residual_ownership",
+    "pipeline_components.instance_reconciliation",
+    "pipeline_components.component_evidence",
+    "pipeline_components.weak_verification",
+    "pipeline_components.existence_review",
+    "pipeline_components.surface_regularization",
+    "pipeline_components.consensus_ownership",
+    "pipeline_components.support_residuals"
+  ],
+  "HIERARCHY_VALIDATION": "pipeline_components.hierarchical_masks",
+  "BOX_FITTING": "pipeline_components.plane_boxes",
+  "AXIAL_VALIDATION": "pipeline_components.attachment_identity",
+  "BODY_CONTINUITY": "pipeline_components.enclosure_continuity",
+  "POST_PUBLICATION": [
+    "pipeline_components.scene_review"
+  ]
+}

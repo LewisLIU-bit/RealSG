@@ -2,9 +2,9 @@
 import cv2
 import numpy as np
 from scipy.optimize import linear_sum_assignment
-from partaware.fusion import color_similarity
-from partaware.fusion import PartFusion as BasePartFusion, Track, normalize, overlap
-from partaware.geometry import voxel_downsample
+from realsg.fusion import color_similarity
+from realsg.fusion import PartFusion as BasePartFusion, Track, normalize, overlap
+from realsg.geometry import voxel_downsample
 from collections import Counter
 
 

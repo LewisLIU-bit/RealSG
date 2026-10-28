@@ -19,7 +19,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from scipy.spatial import ConvexHull, QhullError
 
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .fine_boundary import collect, edge_samples, supported_samples
 from .instance_consensus import Views
 from .native_assembly import NativeMasks

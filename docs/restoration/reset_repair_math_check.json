@@ -1,0 +1,11 @@
+{
+  "kind": "synthetic_mathematical_validation_not_acquisition_repair_or_performance_evidence",
+  "pose_jacobian_max_abs_error": 7.987577266277412e-11,
+  "conditional_pose_update_m": -0.02,
+  "depth_bias_update_m": -0.039999999999999994,
+  "pose_only_update_m": -0.039999999999999994,
+  "full_system_agrees": true,
+  "single_surface_pose_bias_unidentifiable": true,
+  "switch_stationarity_finite_difference": 0.0,
+  "important_limit": "No repair implementation or real ZED input was executed. No accuracy or novelty established."
+}

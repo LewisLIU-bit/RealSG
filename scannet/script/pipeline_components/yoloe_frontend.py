@@ -96,7 +96,7 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(repo/'scannet/script'))
-    from partaware.geometry import load_capture
+    from realsg.geometry import load_capture
     from ultralytics import YOLOE
     import torch
     from sentence_transformers import SentenceTransformer

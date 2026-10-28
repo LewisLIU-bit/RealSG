@@ -8,7 +8,7 @@ from pathlib import Path
 import hashlib,json
 import cv2,numpy as np,open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture,project_mask,voxel_downsample
+from realsg.geometry import load_capture,project_mask,voxel_downsample
 from .thin_geometry import depth_mask_votes
 from .part_geometry import replace_regions
 

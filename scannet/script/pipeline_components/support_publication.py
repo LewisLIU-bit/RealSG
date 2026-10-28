@@ -3,7 +3,7 @@ import hashlib,json
 from pathlib import Path
 import cv2,numpy as np,open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .instance_consensus import Views
 from .native_assembly import NativeMasks
 from . import contact_instances as cmr

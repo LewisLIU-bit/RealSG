@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,os,subprocess,time
-r=Path('/home/lewisliu/PartAware-SG');out=r/'docs/figures/3rscan_v19';out.mkdir(parents=True,exist_ok=True)
+r=Path(__file__).resolve().parents[1];out=r/'docs/figures/3rscan_v19';out.mkdir(parents=True,exist_ok=True)
 rows=[]
 for s in ['20c993bb-698f-29c5-8569-0db38352364f','634d11cd-6833-255d-8c5c-2b0cf661494a','751a5598-fe61-2c3b-8cf2-1c23632af9b4']:
  p=Path('/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan')/s;gpath=p/'topology_map.json'

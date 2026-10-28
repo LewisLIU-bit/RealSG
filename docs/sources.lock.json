@@ -9,7 +9,7 @@
     "paper": "https://arxiv.org/abs/2606.29786",
     "integration": "Only official object_part_knowledge.json is vendored; adapted association uses project code",
     "commit": "4fb31abf20e36483427663c5bfe41ab757a682a1",
-    "vendored_path": "scannet/script/partaware/object_part_knowledge.json"
+    "vendored_path": "scannet/script/realsg/object_part_knowledge.json"
   },
   "VLPart": {
     "repository": "https://github.com/facebookresearch/VLPart",
@@ -34,14 +34,16 @@
   },
   "dataset_scope": [
     "scannet",
-    "hypersim"
+    "hypersim",
+    "3rscan"
   ],
   "YOLOE": {
     "repository": "https://github.com/THU-MIG/yoloe",
     "paper": "https://arxiv.org/abs/2503.07465",
     "runtime": "ultralytics==8.3.221",
     "integration": "official YOLOE-v8-S weights and MobileCLIP text prompts; native segmentation",
-    "license": "AGPL-3.0"
+    "license": "AGPL-3.0",
+    "current_status": "not_active_detector; roi_features/union helpers remain dependencies of SAM3 and support publication"
   },
   "AdaPoinTr": {
     "repository": "https://github.com/yuxumin/PoinTr",
@@ -129,5 +131,11 @@
     "paper": "https://arxiv.org/abs/2006.04388",
     "GFLV2": "https://arxiv.org/abs/2011.12885",
     "integration": "Reviewed localization-quality ranking; no model trained or transplanted and no GT confidence relabeling."
+  },
+  "project": {
+    "name": "RealSG",
+    "source_basis": "PartAware-v19:dd8c09fae97539ea9f19efe4e522b8baaaa907d2",
+    "active_entry": "scannet/script/run_pipeline.py",
+    "new_acquisition_repair": "mathematical_design_not_implemented"
   }
 }

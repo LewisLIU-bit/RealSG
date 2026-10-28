@@ -7,7 +7,7 @@ from pathlib import Path
 import json, hashlib
 import numpy as np
 import open3d as o3d
-from partaware.geometry import load_capture, voxel_downsample
+from realsg.geometry import load_capture, voxel_downsample
 from pipeline_components.instance_consensus import Views
 
 

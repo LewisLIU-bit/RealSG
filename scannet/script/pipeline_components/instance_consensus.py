@@ -7,7 +7,7 @@ import json
 import cv2
 import numpy as np
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture, voxel_downsample
+from realsg.geometry import load_capture, voxel_downsample
 from pipeline_components.fine_instances import sampling_resolution
 
 

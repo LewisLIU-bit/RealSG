@@ -1,0 +1,11 @@
+{
+  "differences": {
+    "POST_PUBLICATION": {
+      "before": [
+        "pipeline_components.scene_review"
+      ],
+      "after": []
+    }
+  },
+  "result": "v19 registered production stages preserved; automatic AP scene review removed"
+}

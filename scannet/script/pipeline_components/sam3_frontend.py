@@ -138,7 +138,7 @@ def prepare(repo, scene, jobs):
 
 
 def attach(repo, scene, jobs, kd, kc, scale):
-    from partaware.geometry import project_mask
+    from realsg.geometry import project_mask
     from pipeline_components.fovea import independent_proposals
     from pipeline_components.yoloe_frontend import roi_features
     from sentence_transformers import SentenceTransformer
@@ -215,7 +215,7 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(repo/'scannet/script'))
-    from partaware.geometry import load_capture
+    from realsg.geometry import load_capture
     scene = Path(args.processed_scene).resolve()
     _, jobs, kd, kc, scale = load_capture(args.manifest, args.image_dir, scene/'refined_instance')
     if args.limit is not None:

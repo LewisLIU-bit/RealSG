@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 from scipy.spatial import cKDTree
 
-from partaware.geometry import project_mask
+from realsg.geometry import project_mask
 from .hierarchical_masks import normalize
 from .proposal_validation import sample_frames
 

@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 import open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture, project_mask, voxel_downsample
-from partaware.fusion import normalize, color_histogram
+from realsg.geometry import load_capture, project_mask, voxel_downsample
+from realsg.fusion import normalize, color_histogram
 
 
 @dataclass

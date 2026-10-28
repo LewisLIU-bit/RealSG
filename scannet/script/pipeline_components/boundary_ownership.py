@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import numpy as np
 import open3d as o3d
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .room_envelope import fit_envelope
 from .part_geometry import replace_regions
 

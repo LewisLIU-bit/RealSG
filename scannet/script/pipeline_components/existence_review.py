@@ -7,7 +7,7 @@ occlusion provide no negative vote. Coordinates remain in a residual sidecar.
 from pathlib import Path
 import hashlib,json
 import numpy as np,open3d as o3d
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .instance_consensus import Views
 from .native_assembly import NativeMasks
 from .visibility_ownership import measure

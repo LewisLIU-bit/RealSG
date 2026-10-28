@@ -1,0 +1,15 @@
+{
+  "file_entries_deleted": 64948,
+  "logical_bytes_deleted": 21669923373,
+  "targets_deleted": 247,
+  "all_absent": true,
+  "protected_paths_retained": [
+    "/home/lewisliu/datasets/3rscan",
+    "/home/lewisliu/datasets/scannet",
+    "/home/lewisliu/datasets/scannet-sg-input",
+    "/home/lewisliu/datasets/scannet-sg-processed/gpt_vision_cache",
+    "/home/lewisliu/ScanNet",
+    "/home/lewisliu/ScanNet-SG"
+  ],
+  "retained_current_outputs": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19"
+}

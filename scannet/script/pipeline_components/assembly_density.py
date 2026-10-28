@@ -4,7 +4,7 @@ import hashlib,json
 import numpy as np
 import cv2,open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture,project_mask,voxel_downsample
+from realsg.geometry import load_capture,project_mask,voxel_downsample
 from .thin_geometry import supported,protected_residual
 from .part_geometry import replace_regions
 

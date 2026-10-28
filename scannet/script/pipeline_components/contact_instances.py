@@ -16,7 +16,7 @@ import open3d as o3d
 from scipy.ndimage import label
 from scipy.spatial import cKDTree
 
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .fine_boundary import supported_samples
 from .hierarchical_masks import normalize
 from .instance_consensus import Views

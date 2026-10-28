@@ -9,7 +9,7 @@ import copy, hashlib, json
 import numpy as np
 import open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .instance_consensus import Views
 from .proposal_validation import inclusion, raw_pair_evidence, resolve
 from .part_geometry import replace_regions

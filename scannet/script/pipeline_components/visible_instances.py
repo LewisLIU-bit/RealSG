@@ -15,7 +15,7 @@ from scipy.ndimage import label
 from scipy.spatial import cKDTree
 from scipy.stats import chi2
 
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from . import contact_instances as cmr
 from .instance_consensus import Views
 from .native_assembly import NativeMasks

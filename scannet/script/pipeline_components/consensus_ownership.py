@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import open3d as o3d
 from scipy.spatial import cKDTree
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from . import contact_instances as cmr
 from .weak_verification import collect,associate
 from .visible_instances import features

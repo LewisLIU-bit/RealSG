@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/home/lewisliu/RealSG/scannet/script/thirdparty/Hunyuan3D",
+    "git_head": "b47bb8f87af9c4484a751285e0fa3f40eb768fe3",
+    "reason": "Abandoned generative shape model; no active Python reference; weights already retired; not v19 production dependency"
+  },
+  {
+    "path": "/home/lewisliu/RealSG/scannet/script/thirdparty/MGPC",
+    "git_head": "b47bb8f87af9c4484a751285e0fa3f40eb768fe3",
+    "reason": "Abandoned generative shape model; no active Python reference; weights already retired; not v19 production dependency"
+  },
+  {
+    "path": "/home/lewisliu/RealSG/scannet/script/thirdparty/TripoSR",
+    "git_head": "b47bb8f87af9c4484a751285e0fa3f40eb768fe3",
+    "reason": "Abandoned generative shape model; no active Python reference; weights already retired; not v19 production dependency"
+  }
+]

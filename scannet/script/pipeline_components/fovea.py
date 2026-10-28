@@ -59,7 +59,7 @@ def main():
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(repo/'scannet/script'))
-    from partaware.geometry import load_capture, project_mask
+    from realsg.geometry import load_capture, project_mask
     from pipeline_components.fine_instances import proposals
     from pipeline_components.yoloe_frontend import union_masks, mask_iou, roi_features
     import torch

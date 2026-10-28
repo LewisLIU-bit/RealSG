@@ -6,7 +6,7 @@ import tempfile
 
 
 def construct(context):
-    script = context.repo / 'scannet/script/run_partaware.py'
+    script = context.repo / 'scannet/script/run_realsg_parts.py'
     python = context.repo / '.venv-vlpart/bin/python'
     parts = context.scene / 'parts'
     if parts.is_symlink():

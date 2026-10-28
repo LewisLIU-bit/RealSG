@@ -1,0 +1,348 @@
+test_repeated_occlusion_does_not_cast_negative_votes (test_background_consensus.BackgroundConsensusChecks) ... ok
+test_small_objects_are_not_subject_to_large_region_rule (test_background_consensus.BackgroundConsensusChecks) ... ok
+test_source_masks_cannot_validate_themselves (test_background_consensus.BackgroundConsensusChecks) ... ok
+test_visible_background_requires_multiple_views_and_majority (test_background_consensus.BackgroundConsensusChecks) ... ok
+test_continuous_closed_corner_retains_original_coordinates (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_coplanar_sections_are_not_a_corner (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_different_vertical_boundaries_remain_separate (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_missing_canonical_body_cannot_retain_stale_proof (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_neighboring_disconnected_enclosures_remain_separate (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_open_rack_does_not_supply_closed_identity (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_replay_retains_canonical_assembly_proof_without_new_merge (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_semantic_disagreement_cannot_merge_by_contact (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_short_contact_cannot_join_whole_body (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_single_view_cannot_merge_by_contact (test_enclosure_continuity.EnclosureContinuityTests) ... ok
+test_batch_preserves_individual_scores_and_order (test_florence_batch.ScoringChecks) ... ok
+test_busy_frame_keeps_every_candidate_and_aligned_feature (test_florence_batch.ScoringChecks) ... [DESCRIPTION 1/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 2/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 3/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 4/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 5/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 6/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 7/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 8/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 9/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 10/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 11/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 12/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 13/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 14/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 15/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 16/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 17/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 18/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 19/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 20/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 21/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 22/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 23/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 24/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 25/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 26/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 27/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 28/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 29/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 30/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 31/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 32/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 33/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 34/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 35/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 36/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 37/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 38/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 39/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 40/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 41/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 42/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 43/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 44/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 45/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 46/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 47/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 48/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 49/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 50/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 51/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 52/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 53/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 54/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 55/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 56/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 57/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 58/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 59/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 60/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 61/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 62/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 63/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 64/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 65/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 66/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 67/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 68/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 69/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 70/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 71/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 72/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 73/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 74/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 75/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 76/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 77/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 78/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 79/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 80/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 81/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 82/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 83/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 84/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 85/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 86/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 87/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 88/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 89/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 90/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 91/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 92/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 93/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 94/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 95/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 96/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 97/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 98/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 99/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 100/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 101/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 102/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 103/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 104/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 105/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 106/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 107/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 108/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 109/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 110/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 111/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 112/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 113/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 114/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 115/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 116/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 117/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 118/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 119/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 120/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 121/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 122/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 123/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 124/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 125/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 126/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 127/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 128/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 129/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 130/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 131/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 132/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 133/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 134/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 135/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 136/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 137/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 138/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 139/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 140/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 141/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 142/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 143/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 144/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 145/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 146/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 147/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 148/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 149/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 150/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 151/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 152/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 153/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 154/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 155/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 156/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 157/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 158/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 159/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 160/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 161/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 162/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 163/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[DESCRIPTION 164/164] query=object DINO=0.900 margin=+2.000 raw_competition={} joint=0.896 KEEP
+[JOINT] candidates=164 passed=164 after_nms=164
+[MASKS] before=164 final=164
+ok
+test_memory_bound_and_sequence_limit_do_not_truncate (test_florence_batch.ScoringChecks) ... ok
+test_release_moves_a_shared_model_only_once (test_florence_batch.ScoringChecks) ... ok
+test_another_concept_cannot_rescue_a_candidate_identity (test_hierarchical_masks.NativeWholeIdentityChecks) ... ok
+test_exclusive_subdivision_does_not_disprove_native_whole_identity (test_hierarchical_masks.NativeWholeIdentityChecks) ... ok
+test_repeated_native_contradiction_trims_but_unknown_points_survive (test_hierarchical_masks.NativeWholeIdentityChecks) ... ok
+test_small_stacked_items_are_not_exempt_from_atomic_instance_validation (test_hierarchical_masks.NativeWholeIdentityChecks) ... ok
+test_box_containment_cannot_replace_observed_surface (test_identity_consensus.IdentityChecks) ... ok
+test_coobserved_separation_vetoes_alias (test_identity_consensus.IdentityChecks) ... ok
+test_repeated_whole_masks_resolve_conflicting_names (test_identity_consensus.IdentityChecks) ... ok
+test_independent_instance_veto (test_instance_granularity.InstanceGranularityTests) ... ok
+test_neighbor_or_shelf_contents (test_instance_granularity.InstanceGranularityTests) ... ok
+test_shared_surface_duplicate (test_instance_granularity.InstanceGranularityTests) ... ok
+test_unique_detached_transfer (test_instance_granularity.InstanceGranularityTests) ... ok
+test_weak_mask_evidence (test_instance_granularity.InstanceGranularityTests) ... ok
+test_partial_camera_observations_recover_one_identity (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_related_depth_row_with_own_surface_can_create_new_identity (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_related_owned_surface_is_a_fragment_not_new_root (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_separated_depth_rows_remain_separate (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_shared_surfaces_do_not_override_same_frame_independence (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_single_contact_cannot_bridge_two_objects (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_unrelated_touching_object_is_not_suppressed_by_surface_overlap (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_world_translation_does_not_change_identity (test_instance_reconciliation.NativeAssociationTests) ... ok
+test_axial_contact_requires_stem_base_and_alignment (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_broad_uniform_pedestal_is_not_an_attached_stem (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_high_model_score_cannot_override_observed_seed_coverage (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_mask_from_wrong_depth_layer_cannot_validate_foreground (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_occluded_and_missing_depth_abstain (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_occupied_object_cannot_be_stolen (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_overhead_crossbar_requires_contact_axis_and_upper_position (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_registered_color_resolution_is_not_assumed_equal (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_small_dense_object_does_not_trigger_global_resegmentation (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_subpixel_boundary_uses_matching_depth_and_label_together (test_measured_refinement.MeasuredRefinementChecks) ... ok
+test_adjacent_equal_named_objects_with_separate_views_survive (test_native_assembly.NativeAssemblyChecks) ... ok
+test_contact_and_complete_views_can_join_same_identity (test_native_assembly.NativeAssemblyChecks) ... ok
+test_different_identity_or_detached_geometry_is_not_swallowed (test_native_assembly.NativeAssemblyChecks) ... ok
+test_touching_small_dishes_cannot_become_one_structural_body (test_native_assembly.NativeAssemblyChecks) ... ok
+test_unknown_or_infrequent_views_do_not_establish_an_assembly (test_native_assembly.NativeAssemblyChecks) ... ok
+test_ambiguous_or_dependent_parentage_is_not_resolved_by_score (test_part_body_assembly.PartBodyChecks) ... ok
+test_inside_sheet_without_boundary_evidence_is_retained (test_part_body_assembly.PartBodyChecks) ... ok
+test_measured_boundary_panel_can_become_queryable_part (test_part_body_assembly.PartBodyChecks) ... ok
+test_same_named_surface_outside_body_is_retained (test_part_body_assembly.PartBodyChecks) ... ok
+test_semantic_and_multiview_evidence_are_required (test_part_body_assembly.PartBodyChecks) ... ok
+test_thin_anchor_does_not_invent_a_volumetric_body (test_part_body_assembly.PartBodyChecks) ... ok
+test_inadequate_owner_votes_cannot_expand_object (test_part_geometry.MeasuredPartChecks) ... ok
+test_measured_part_requires_three_depth_consistent_mask_views (test_part_geometry.MeasuredPartChecks) ... ok
+test_publication_preserves_unrelated_completed_points (test_part_geometry.MeasuredPartChecks) ... ok
+test_wrong_parent_semantics_cannot_expand_object (test_part_geometry.MeasuredPartChecks) ... ok
+test_default_shows_only_confirmed_parented_parts (test_part_visualization.PartOverlayTests) ... ok
+test_inconsistent_parent_is_rejected (test_part_visualization.PartOverlayTests) ... ok
+test_nonfinite_positions_are_rejected (test_part_visualization.PartOverlayTests) ... ok
+test_provisional_visibility_and_world_bias (test_part_visualization.PartOverlayTests) ... ok
+test_saved_points_are_only_loaded_on_request (test_part_visualization.PartOverlayTests) ... ok
+test_containment_cleanup_preserves_cross_object_masks (test_partaware.GeometryTests) ... ok
+test_containment_cleanup_preserves_distinct_same_class_parents (test_partaware.GeometryTests) ... ok
+test_containment_cleanup_requires_resolved_ownership (test_partaware.GeometryTests) ... ok
+test_denoise_preserves_point_color_alignment (test_partaware.GeometryTests) ... ok
+test_duplicate_manifest_ids_are_rejected (test_partaware.GeometryTests) ... ok
+test_invalid_pose_is_rejected (test_partaware.GeometryTests) ... ok
+test_projection_uses_both_intrinsics (test_partaware.GeometryTests) ... ok
+test_ambiguous_parent_stays_unresolved (test_partaware.IdentityTests) ... ok
+test_co_visible_parts_remain_separate (test_partaware.IdentityTests) ... ok
+test_distant_parts_never_merge (test_partaware.IdentityTests) ... ok
+test_distinct_parents_never_merge (test_partaware.IdentityTests) ... ok
+test_embedding_mismatch_fails (test_partaware.IdentityTests) ... ok
+test_parent_requires_semantic_and_mask_evidence (test_partaware.IdentityTests) ... ok
+test_partial_observation_merges (test_partaware.IdentityTests) ... ok
+test_unattached_parts_do_not_create_relations (test_partaware.IdentityTests) ... ok
+test_new_measured_object_loads_in_original_viewer (test_publication_contract.PublicationContractTests) ... ok
+test_aliases_do_not_count_the_same_mask_twice (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_cached_nouns_and_existing_ontology_are_used_without_descriptions (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_crops_are_bounded_and_reuse_the_same_noun_queries (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_dominated_empty_instance_is_not_published (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_partition_has_consistent_pixels_bounds_and_unique_local_ids (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_separate_equal_named_instances_survive_deduplication (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_uint8_overflow_is_explicit_instead_of_silently_merging_instances (test_sam3_frontend.Sam3FrontendChecks) ... ok
+test_curved_surface_is_protected (test_specular_consensus.SurfaceChecks) ... ok
+test_flat_sink_requires_independent_background (test_specular_consensus.SurfaceChecks) ... ok
+test_known_axes_and_concave_semantics_are_required (test_specular_consensus.SurfaceChecks) ... ok
+test_aligned_endpoints_cannot_prove_missing_shaft (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_body_growth_cannot_jump_to_disconnected_roof_mounts (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_cached_storage_and_support_families (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_ceiling_surface_cannot_become_a_member (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_closed_cabinet_uses_secondary_cached_votes (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_connected_crossbar_does_not_join_two_suspension_members (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_flat_sheet_does_not_gain_cabinet_identity (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_floor_and_wall_labels_cannot_seed_storage (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_horizontal_member_and_wide_surface_are_rejected (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_measured_parallel_rear_establishes_depth (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_open_facade_does_not_gain_closed_cabinet_identity (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_repeated_same_frame_is_not_multiview_identity (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_sheet_without_rear_is_rejected (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_storage_geometry_requires_cached_cabinet_category (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_vertical_member_is_accepted (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_wrongly_oriented_rear_cannot_establish_depth (test_structural_recovery.StructuralRecoveryTests) ... ok
+test_dense_sampling_requires_distinct_views_and_retains_original_samples (test_v13.V13GeometryChecks) ... ok
+test_handle_extremity_does_not_disprove_shared_measured_body_face (test_v13.V13GeometryChecks) ... ok
+test_inner_basin_contours_do_not_supply_outer_instance_boundaries (test_v13.V13GeometryChecks) ... ok
+test_one_plane_cannot_supply_unknown_body_direction_or_thickness (test_v13.V13GeometryChecks) ... ok
+test_raster_edge_is_not_free_space_but_floating_surface_is_rejected (test_v13.V13GeometryChecks) ... ok
+test_repeated_rims_define_count_from_measurements (test_v13.V13GeometryChecks) ... ok
+test_shelf_faces_and_irregular_texture_do_not_create_atomic_objects (test_v13.V13GeometryChecks) ... ok
+test_single_view_repeated_texture_is_not_multiview_evidence (test_v13.V13GeometryChecks) ... ok
+test_two_partial_orthogonal_faces_recover_rotated_physical_axes (test_v13.V13GeometryChecks) ... ok
+test_visual_part_needs_identity_parent_votes_and_measured_contact (test_v13.V13GeometryChecks) ... ok
+test_visual_part_publication_preserves_sources_and_unrelated_geometry (test_v13.V13GeometryChecks) ... ok
+test_degenerate_points_are_preserved (test_v16.EvidenceGeometryTests) ... /home/lewisliu/miniconda3/envs/scannet-sg/lib/python3.10/site-packages/sklearn/covariance/_robust_covariance.py:753: UserWarning: The covariance matrix associated to your dataset is not full rank
+  warnings.warn(
+ok
+test_distinct_depth_rows_do_not_share_identity (test_v16.EvidenceGeometryTests) ... ok
+test_larger_mean_uncertainty_defers_tail_rejection (test_v16.EvidenceGeometryTests) ... ok
+test_partial_broad_object_cannot_replace_complete_body (test_v16.EvidenceGeometryTests) ... ok
+test_partial_observations_can_join_same_physical_surface (test_v16.EvidenceGeometryTests) ... ok
+test_plane_gate_preserves_broad_3d_body (test_v16.EvidenceGeometryTests) ... ok
+test_rear_supported_component_is_preserved (test_v16.EvidenceGeometryTests) ... ok
+test_robust_residual_rejects_sparse_tails (test_v16.EvidenceGeometryTests) ... ok
+test_separate_native_instances_in_one_frame_cannot_merge (test_v16.EvidenceGeometryTests) ... ok
+test_smaller_supported_unknown_object_is_not_an_outlier (test_v16.EvidenceGeometryTests) ... ok
+test_thin_body_rejects_far_normal_noise_without_cutting_long_axis (test_v16.EvidenceGeometryTests) ... ok
+test_two_supported_modes_are_preserved (test_v16.EvidenceGeometryTests) ... ok
+test_four_frames_do_not_require_ninety_percent_peak (test_v19.IndependentEvidence) ... ok
+test_geometry_and_semantics_survive_identifier_translation (test_v19.IndependentEvidence) ... ok
+test_low_confidence_or_baseline_cannot_use_sparse_branch (test_v19.IndependentEvidence) ... ok
+test_missing_real_features_does_not_fabricate_embeddings (test_v19.IndependentEvidence) ... ok
+test_multiview_contradicted_minority_is_quarantined (test_v19.IndependentEvidence) ... ok
+test_no_dominant_identity_support_preserves_region (test_v19.IndependentEvidence) ... ok
+test_repeated_zoom_in_one_frame_is_not_independent (test_v19.IndependentEvidence) ... ok
+test_semantically_different_contacting_body_cannot_take_ownership (test_v19.IndependentEvidence) ... ok
+test_single_negative_view_cannot_trim_boundary (test_v19.IndependentEvidence) ... ok
+test_two_real_views_can_admit_rare_visible_object (test_v19.IndependentEvidence) ... ok
+test_unknown_and_occluded_points_survive (test_v19.IndependentEvidence) ... ok
+test_axial_envelope_preserves_coherent_attachment (test_v19.MeasuredGeometry) ... ok
+test_axial_fit_requires_measured_broad_arc (test_v19.MeasuredGeometry) ... ok
+test_existing_compact_body_envelope_defers_duplicate_root (test_v19.MeasuredGeometry) ... ok
+test_one_raised_anchor_cannot_establish_hidden_object (test_v19.MeasuredGeometry) ... ok
+test_raised_support_proposal_is_translation_and_identifier_invariant (test_v19.MeasuredGeometry) ... ok
+test_candidate_union_preserves_unmatched_detection (test_v4.V4Checks) ... ok
+test_completion_alignment_improves_observed_surface_fit (test_v4.V4Checks) ... ok
+test_completion_free_space_and_independent_mask_are_rejected (test_v4.V4Checks) ... ok
+test_inclusion_is_directional_and_adjacent_objects_are_not_contained (test_v4.V4Checks) ... ok
+test_independent_visible_objects_veto_duplicate_merge (test_v4.V4Checks) ... ok
+test_semantic_validation_is_per_class_and_finite_for_constant_scores (test_v4.V4Checks) ... ok
+test_upright_box_contains_rotated_surface_and_preserves_vertical (test_v4.V4Checks) ... ok
+test_a_weak_or_mostly_missing_core_is_not_trimmed (test_verified_fringe.VerifiedFringeChecks) ... ok
+test_unseen_points_are_preserved_beside_a_confirmed_core (test_verified_fringe.VerifiedFringeChecks) ... ok
+test_partial_extent_does_not_make_one_full_owner_ambiguous (test_visibility_ownership.OwnershipChecks) ... ok
+test_repeated_visible_background_can_veto_even_a_small_proposal (test_visibility_ownership.OwnershipChecks) ... ok
+test_same_identity_fragment_uses_repeated_whole_evidence (test_visibility_ownership.OwnershipChecks) ... ok
+test_shared_masks_are_not_independent_object_evidence (test_visibility_ownership.OwnershipChecks) ... ok
+test_two_independent_extents_still_require_additional_evidence (test_visibility_ownership.OwnershipChecks) ... ok
+test_two_positive_views_do_not_overrule_repeated_contradiction (test_visibility_ownership.OwnershipChecks) ... ok
+test_union_proposal_is_removed_but_both_independent_objects_survive (test_visibility_ownership.OwnershipChecks) ... ok
+test_unknown_visibility_is_not_a_negative_measurement (test_visibility_ownership.OwnershipChecks) ... ok
+test_complementary_body_needs_actual_whole_views (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_container_contents_cannot_merge_from_semantics_or_proximity (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_cross_section_requires_comparable_extents (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_long_rectangular_face_is_planar_despite_unequal_lateral_variance (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_measured_face_can_have_a_minority_of_edge_returns (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_separate_whole_instances_veto_complementary_join (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_shared_surface_without_new_visual_identity (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_terminal_face_requires_shared_view_and_has_separation_veto (test_whole_object_consensus.WholeObjectChecks) ... ok
+test_visual_identity_can_bridge_names_but_not_weak_semantics (test_whole_object_consensus.WholeObjectChecks) ... ok
+
+----------------------------------------------------------------------
+Ran 175 tests in 0.891s
+
+OK

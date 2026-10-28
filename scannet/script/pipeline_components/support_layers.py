@@ -8,7 +8,7 @@ import hashlib,json
 from pathlib import Path
 import numpy as np,open3d as o3d
 from .part_geometry import replace_regions
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .instance_consensus import Views
 from .native_assembly import NativeMasks
 from .proposal_validation import sample_frames

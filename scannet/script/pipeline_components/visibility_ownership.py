@@ -12,7 +12,7 @@ def diagnose(scene, manifest, output):
     from pathlib import Path
     import open3d as o3d
     from scipy.spatial import cKDTree
-    from partaware.geometry import load_capture
+    from realsg.geometry import load_capture
     from .instance_consensus import Views
     from .proposal_validation import resolve, inclusion, raw_pair_evidence
     scene = Path(scene)
@@ -127,7 +127,7 @@ def low_platforms(views):
     import json
     from pathlib import Path
     from scipy.spatial import cKDTree
-    from partaware.geometry import project_mask
+    from realsg.geometry import project_mask
     context = getattr(views, 'context', None)
     if context is None: return []
     path = Path(context.scene)/'floor_filter.json'
@@ -214,7 +214,7 @@ def prune(survivors, geometry, tracks, metrics, views, records, remap, audit, no
                 if other == target: continue
                 if other in {item[0] for item in compatible}: continue
                 measured = measured[cKDTree(geometry[other]).query(measured)[0] > .03]
-            from partaware.geometry import voxel_downsample
+            from realsg.geometry import voxel_downsample
             geometry[target] = voxel_downsample(np.concatenate([geometry[target], measured]), .01)
             remap[gid] = target
             tracks[target]['observations'] += tracks[gid]['observations']
@@ -301,7 +301,7 @@ def prune(survivors, geometry, tracks, metrics, views, records, remap, audit, no
                 rejected[small] = '同一实测表面已由完整物体表示，不重复计作独立物体'
                 metrics[small]['duplicate_surface_owner'] = {'id': big, **pair}
                 if big not in rejected:
-                    from partaware.geometry import voxel_downsample
+                    from realsg.geometry import voxel_downsample
                     measured = geometry[small]
                     if partial_identity:
                         measured = measured[np.all((measured >= geometry[big].min(0))

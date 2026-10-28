@@ -1,0 +1,12 @@
+{
+  "scene": "20c993bb-698f-29c5-8569-0db38352364f",
+  "viewer": "/home/lewisliu/RealSG/script/visualize_map.py",
+  "screenshot_temporary": "/tmp/realsg_current_viewer.png",
+  "screenshot_sha256": "67d18707abe45db28e1951fe0da75afb0611798b63ef1e9f39164682f840a6c8",
+  "nodes": 25,
+  "boxes": 25,
+  "edges": 299,
+  "exit": 0,
+  "interactive_command_same_without_screenshot": true,
+  "output_graph_unmodified": true
+}

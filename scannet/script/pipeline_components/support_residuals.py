@@ -11,7 +11,7 @@ import numpy as np,open3d as o3d
 from scipy.spatial import cKDTree
 from .contact_instances import frame_samples,sample_cells
 from .fine_boundary import supported_samples
-from partaware.geometry import load_capture
+from realsg.geometry import load_capture
 from .part_geometry import replace_regions
 from .instance_consensus import Views
 from .native_assembly import NativeMasks

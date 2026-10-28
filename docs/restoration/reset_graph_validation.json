@@ -1,0 +1,28 @@
+{
+  "records": [
+    {
+      "status": "passed",
+      "message": "正式图接口验证通过",
+      "scene": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/20c993bb-698f-29c5-8569-0db38352364f",
+      "objects": 25,
+      "confirmed_parts": 0,
+      "part_of_edges": 0
+    },
+    {
+      "status": "passed",
+      "message": "正式图接口验证通过",
+      "scene": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/751a5598-fe61-2c3b-8cf2-1c23632af9b4",
+      "objects": 57,
+      "confirmed_parts": 3,
+      "part_of_edges": 3
+    },
+    {
+      "status": "passed",
+      "message": "正式图接口验证通过",
+      "scene": "/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/634d11cd-6833-255d-8c5c-2b0cf661494a",
+      "objects": 74,
+      "confirmed_parts": 0,
+      "part_of_edges": 0
+    }
+  ]
+}
