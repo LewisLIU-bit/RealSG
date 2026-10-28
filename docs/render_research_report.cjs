@@ -82,11 +82,11 @@ function buildLaTeX(tokens, reportDate) {
 \usepackage[a4paper,margin=21mm]{geometry}
 \usepackage{amsmath,amssymb,array,longtable,booktabs,xcolor,hyperref}
 \definecolor{reportblue}{HTML}{174BA8}
-\hypersetup{colorlinks=true,linkcolor=reportblue,urlcolor=reportblue,pdftitle={EviScene 综合研发与实验报告}}
+\hypersetup{colorlinks=true,linkcolor=reportblue,urlcolor=reportblue,pdftitle={PartAware-v19 RGB-D Scene Graph 研究报告}}
 \setlength{\emergencystretch}{3em}
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.25}
-\title{EviScene 综合研发与实验报告}
+\title{PartAware-v19 RGB-D Scene Graph 研究报告}
 \author{}
 \date{${escapeTeX(reportDate)}}
 \begin{document}
@@ -119,6 +119,7 @@ async function buildReport(options) {
   const document = mathjax.document('', { InputJax: tex, OutputJax: svg });
   const counts = { display: 0, inline: 0 };
   const headings = [];
+  const usedHeadingIds = new Set();
   const markdown = fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
   const reportDate = /^更新[：:]\s*(\d{4}-\d{2}-\d{2})/m.exec(markdown)?.[1] || '';
   const reportVersion = /^当前主流程为(v\d+)/m.exec(markdown)?.[1] || '';
@@ -164,6 +165,15 @@ async function buildReport(options) {
     ],
     renderer: {
       html(token) { return escapeHTML(token.text); },
+      link(token) {
+        let href = token.href;
+        if (!/^[a-z]+:|^[/\\#]/i.test(href)) {
+          const target = path.resolve(path.dirname(source), href);
+          if (!fs.existsSync(target)) throw new Error(`Missing linked report evidence: ${target}`);
+          href = path.relative(path.dirname(output), target).split(path.sep).join('/');
+        }
+        return `<a href="${escapeHTML(href)}">${this.parser.parseInline(token.tokens)}</a>`;
+      },
       image(token) {
         if (/^[a-z]+:|^[/\\]/i.test(token.href)) throw new Error('Report images must be local relative paths');
         const imagePath = path.resolve(path.dirname(source), token.href);
@@ -177,13 +187,17 @@ async function buildReport(options) {
       heading(token) {
         const label = this.parser.parseInline(token.tokens);
         const number = /^(\d+(?:\.\d+)*)(?:\.|\s)/.exec(token.text);
-        const id = number ? `section-${number[1].replaceAll('.', '-')}` : `heading-${headings.length}`;
+        const baseId = number ? `section-${number[1].replaceAll('.', '-')}` : `heading-${headings.length}`;
+        let id = baseId, suffix = 2;
+        while (usedHeadingIds.has(id)) id = `${baseId}-${suffix++}`;
+        usedHeadingIds.add(id);
         if (token.depth > 1) headings.push({ id, depth: token.depth, label: token.text });
         return `<h${token.depth} id="${id}">${label}</h${token.depth}>\n`;
       }
     }
   });
   let body = marked.parse(markdown);
+  body = body.replace(/<table>/g, '<div class="table-scroll"><table>').replace(/<\/table>/g, '</table></div>');
   // Turn the first chapter's nested Markdown list into an accessible tree.
   // The same source still renders as ordinary nested lists in LaTeX.
   const flowStart = body.indexOf('<h2 id="section-1"');
@@ -241,7 +255,7 @@ async function buildReport(options) {
 <meta name="report-updated" content="${escapeHTML(reportDate)}">
 <meta name="math-display-count" content="${counts.display}">
 <meta name="math-inline-count" content="${counts.inline}">
-<title>EviScene 综合研发与实验报告 · LaTeX 渲染版</title>
+<title>PartAware-v19 RGB-D Scene Graph 研究报告 · LaTeX 渲染版</title>
 <style>
 ${mathStyles}
 :root { color-scheme: light dark; --bg:#f4f6fa; --paper:#fff; --ink:#202b3d; --muted:#64748b; --line:#dce4ef; --accent:#174ba8; --formula:#f8faff; }
@@ -278,6 +292,7 @@ strong { font-weight:650; }
 code { font-family:Consolas,"SFMono-Regular",monospace; font-size:.88em; background:var(--formula); border-radius:4px; padding:2px 5px; overflow-wrap:anywhere; }
 pre { overflow:auto; padding:16px; background:var(--formula); border:1px solid var(--line); border-radius:8px; line-height:1.65; }
 pre code { padding:0; background:none; overflow-wrap:normal; }
+.table-scroll { overflow-x:auto; max-width:100%; }
 table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.7; margin:20px 0; }
 img { max-width:100%; height:auto; border:1px solid #d9e1ec; border-radius:6px; }
 th,td { padding:10px 12px; border:1px solid var(--line); text-align:left; vertical-align:top; }

@@ -1,9 +1,0 @@
-{
-  "complete": true,
-  "source_sha256": "62a8d556fab78ae33a6849fa9f05a82530663ac6ebc30e08771ec850deb72be9",
-  "worker_sha256": "57757bf3b4836a912a327901c9ce67351cde2762fe027df9a16e35560afa4ed7",
-  "running_supervisor_unchanged": true,
-  "child_not_started_at_binding": true,
-  "construction_algorithm_unchanged": true,
-  "change": "Explicit workspace import root and new receipt directory for a copied child constructor; no cache/model/GT changes"
-}
