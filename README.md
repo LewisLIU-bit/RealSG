@@ -1,54 +1,48 @@
 # RealSG
 
-面向普通设备与有限标注预算，研究**新的低质量RGB-D采集修复算法**，并建立可特化的静态多粒度Scene Graph数据资源。修复方法是核心方法贡献；自动构图和数据资源是连接目标。直接运行COLMAP不是新算法，分割AP不是当前主线。
+把带标定和位姿的RGB-D扫描构建为实测对象点云与ScanNet-SG原生成品。当前主链为SAM2 AMG无类别掩码、MV3DIS分割、DINOv3可见owner掩码池化、GPT逐对象命名/描述、名称归约与ScanNet-SG导出。首轮GPT场景识图和GroundingDINO具名mask融合已移出主流程。位姿修复、物理层级和跨扫描身份仍是后续研究。
 
-开发基础是核验过的PartAware-v19（`dd8c09fae97539ea9f19efe4e522b8baaaa907d2`）。活动路径 `/home/lewisliu/RealSG`；原PartAware-SG路径为同一工程的软链接。没有把旧RealSG-v1分割训练/基线算法合并回来。
+## 一条建图命令
 
-[正式研究报告](RESEARCH_LOG.html)先给有效数学原理，再定义目标、误差分离修复算法、构图主干和数据生产验收。**新修复算法目前是数学设计，尚未实现或验证真实采集收益。** 当前能运行的是继承的构图流程，已有三场真实3RScan图/点云与原版可视化，未运行新的训练、付费API或全量生产。
-
-## 当前入口
+在Ubuntu-D运行，输入原始扫描目录，输出必须是新目录：
 
 ```bash
-cd /home/lewisliu/RealSG
-export PYTHONPATH=/home/lewisliu/RealSG/scannet/script
-./run_realsg.sh --help
-/home/lewisliu/miniconda3/envs/scannet-sg/bin/python scannet/script/run_pipeline.py --help
-/home/lewisliu/miniconda3/envs/scannet-sg/bin/python scannet/script/run_realsg_parts.py --help
+/home/lewisliu/RealSG/run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
 ```
 
-默认注册表直接使用有效v19阶段，不需要旧 `PARTAWARE_COMPARISON_PROFILE`。`realsg`是自有包名；历史输出目录与原生 `partaware_*` JSON来源字段保留兼容。环境及模型说明见 [docs/REALSG_SETUP.md](docs/REALSG_SETUP.md)。未经授权不调用付费API；现有识图缓存复用不代表首次运行免费。
+默认每3帧取1帧，留出12帧不参与生成，source体素1cm。可用`--stride`、`--holdout-count`调整采帧。支持的目录和标定见[使用与环境](docs/REALSG_SETUP.md)。无需手写manifest、policy或额外Python。
 
-## 可检查的现有结果
+逐对象GPT区域识别、名称校准、DINOv3视觉向量和文本向量导出均在主流程里。配置使用项目已有`.gpt-vision.local.json`；新扫描会产生GPT调用费用。模型成功弃权与请求失败分别记录，失败不能被包装成成功成品。
 
-3RScan：20c993bb-698f-29c5-8569-0db38352364f（25对象/299边）、751a5598-fe61-2c3b-8cf2-1c23632af9b4（57/346）、634d11cd-6833-255d-8c5c-2b0cf661494a（74/1207）。输出在 `/home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/<UUID>`，截图在 `docs/figures/3rscan_v19`。它们是不同reference，不是重扫。图格式通过不等于语义/几何完全正确；局部物体、粒度混淆和过密关系见报告。
+## 单扫描建图与跨扫描匹配
+
+两条流程分开维护。单扫描入口只构建一个扫描的点云和 `topology_map.json`，不会运行或导入匹配算法。跨扫描代码集中在 `scannet/script/matching/`，读取已完成的单扫描成品和共享 `ScanBundle` 契约，独立输出匹配证据或候选；它不回写单扫描点云或拓扑图。当前匹配脚本属于研究/诊断工具，候选不代表已确认身份。
+
+- `scannet/script/matching/tools/run_static_alignment.py`：静态扫描对的几何/特征基线。
+- `scannet/script/matching/tools/run_multiscan_evidence.py`：多扫描视角证据调度。
+- `scannet/script/matching/tools/associate_scan_objects.py`、`associate_multiscan_objects.py`：根据已冻结证据生成关联候选。
+- `scannet/script/matching/tools/patch_evidence.py`：提取/核验局部视觉证据并计算扫描对证据。
+- `matching/` 下的其余模块：特征适配、视图预算、部分指派和候选聚合。
+- 共享接口留在 `realsg/graph_contract.py` 与 `realsg/scan_bundle.py`；单扫导出负责提供可读的图和扫描包，匹配侧只消费它们。
+
+## 成品与查看
+
+`OUTPUT/`顶层只包含自然色`source_rgb.ply`、当前粒度实例ID色`instance_cloud.ply`、对应`topology_map.json`、`visualization_config.json`、`VISUALIZE.md`、`product.json`及一个`construction/`。RGB点云在建图中自动生成。`construction/`只收本场景实际消费的build帧、source、GPT缓存与回答、掩码、分割归属/trace、目标请求图与回答、语义/特征及必要参数。执行代码仅记录路径和哈希，不打包代码、运行环境、模型权重或密钥。`run_scene.py`是现有算法模块的统一调度入口；用户只运行上面一条命令，不需要额外写或下载代码。
 
 ```bash
-env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET \
-XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true \
-/home/lewisliu/miniconda3/envs/scannet-sg/bin/python \
-/home/lewisliu/RealSG/script/visualize_map.py \
---map_ply_path /home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/20c993bb-698f-29c5-8569-0db38352364f/instance_cloud_cleaned.ply \
---topology_map_path /home/lewisliu/datasets/scannet-sg-processed/partaware_v19/3rscan/20c993bb-698f-29c5-8569-0db38352364f/topology_map.json \
---show_bboxes --show_edges --node_radius 0.02
+RESULT=/absolute/path/to/product
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true /home/lewisliu/miniconda3/envs/scannet-sg/bin/python /home/lewisliu/RealSG/script/visualize_map.py --map_ply_path "$RESULT/instance_cloud.ply" --topology_map_path "$RESULT/topology_map.json" --show_bboxes --show_rgb
 ```
 
-该原版viewer入口此前实际运行成功；本次迁移再次通过原生Python读取与点/框/关系核查，三份图SHA不变。C++读取器本次未重测。现有三场不足以证明完整多粒度数据集或新采集修复能力。
+`--show_rgb`增加左RGB联动栏；只有显式加`--enable_picking`才走picking路线。
 
-## 原始手机RGB-D新增小样本
+## 当前结果与代码
 
-ARKitScenes RAW `47333462`（visit `467138`，Training）已用24帧真实消费级RGB-D完成整个流程，生成47对象/27确认部件/467空间边。原生Python/C++读取及原版viewer截图通过，数据在 `/home/lewisliu/datasets/scannet-sg-processed/realsg_mobile/arkitscenes/47333462`。
+A3新环境扫描0988ea78工程完成：131构建帧、784211点、48区域、47预测名、26内部严格支持名；用户认为本场景质量不足、墙面过多，不作为质量通过证据。精简成品位于`/home/lewisliu/datasets/realsg-products/3rscan_0988ea78/0988ea78-eb32-2e61-80ee-e4a44170bce9/`。当前只有一个几何粒度，predicted/reliable不是两种粒度；墙面包含策略与未来对象/部件层级分别设计。多扫将按environment/scan相同目录组织，真实匹配完成才增加场景根匹配文件。本轮整理既有成品，不换数据或重跑模型。
 
-首次识图使用已有本地RAM++并保留来源哈希，不调用付费API，不冒充GPT分类；部件SAM-H因8GB显存不足转CPU，模型和权重不变。结果仍有海报误类、blue/room非实体节点、潜在重复和过密next-to边，**仅工程可行性通过，语义质量未验收；新修复算法未运行，严重位姿漂移未证实**。数据接入、可复制命令及图像见[正式报告](RESEARCH_LOG.html)。
+- `scannet/script/run_scene.py`：唯一建图CLI；内部阶段`realsg/stages/`，配置`realsg/config/`。
+- `script/visualize_map.py`：原生可视化。
+- `codex/data/`：数据集专用工具；`tools/`：封存、数学检查与通用展示。
+- [主建议报告](SCENE_GRAPH_IMPROVEMENT_PROPOSAL.html)：目标、数学、接口、实验顺序与论文来源；[结论索引](docs/RESEARCH_CLAIM_INDEX.md)定位有效结果。
 
-## 只读核查
-
-```bash
-cd /home/lewisliu/RealSG
-export PYTHONPATH=/home/lewisliu/RealSG/scannet/script
-/home/lewisliu/miniconda3/envs/scannet-sg/bin/python -m unittest discover -s scannet/script/tests_realsg -v
-/home/lewisliu/miniconda3/envs/scannet-sg/bin/python tools/check_repair_math.py
-```
-
-178项组件与手机输入检查通过；数学脚本仅检查合成可手算问题，不构成真实算法或性能成果。图检查用 `scannet/script/validate_pipeline.py --processed-scene <绝对路径> --output <独立核查JSON>`；只读已有图，不启动模型或对照构图。
-
-先小批量核验修复和构图，再冻结流程、自动批量、独立人工抽样。动态与室外暂缓；3%/5%只是预算，需要预先定义容差与统计区间。上游ScanNet-SG、VLPart、OP3DSG及基础模型署名和许可保留。
+旧版本脚本与零散报告已从工作目录移至`/home/lewisliu/datasets/research_records/repository_cleanup_20261108/retired`。原始数据和冻结成品不改写。

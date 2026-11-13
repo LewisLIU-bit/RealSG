@@ -1,0 +1,9 @@
+Identify ONLY the region indicated in image 2. Image 1 is its unchanged natural RGB crop. Image 2 is the SAME crop with cyan measured target points enlarged up to 3 pixels for visibility, and optionally a yellow original 2D mask outline. Enlarged marks are display aids, not the full object's extent. A yellow mask can include other regions; the cyan points define the target. The scene is an indoor RGB-D scan, sometimes showing incomplete parts or structural surfaces.
+Target ID: {target_uid}
+Aligned mask candidate names (fallible suggestions, never answers): {cache_categories}
+Do not name a prominent neighboring object outside the cyan support. Name the visible target's concrete category when recognizable even if only part is visible; e.g. a desk fragment may be desk with scope part. Use scope surface for walls/floors/ceilings. If support spans several unrelated objects, use scope mixed and name null. If the target cannot be localized or recognized, use scope unclear and name null. Do not infer a category merely because it occurs in the scene or candidate list. Return a concise English singular common noun for a recognizable category, not color alone, room, unknown, or a sentence. Always give a short concrete visual description of the marked target, even when name is null; describe visible shape/material/parts without guessing an unsupported category.
+Return ONLY valid JSON with exactly these keys:
+{"name":"cardboard box","scope":"object","reason":"Cyan samples lie on the visible cardboard box faces.","description":"A brown corrugated cardboard box."}
+Or, when unresolved:
+{"name":null,"scope":"unclear","reason":"The marked area is too small to distinguish from adjacent objects.","description":"A small dark rigid surface partly occluded by another object."}
+Allowed scope values: object, part, surface, mixed, unclear. Keep reason and description brief. Do not count views or claim physical identity beyond this target.

@@ -14,9 +14,11 @@ __pycache__/
 *.json
 build_read_and_visualize_map/
 test/
-# RealSG local assets inherited from PartAware-v19
+# RealSG local assets and legacy build outputs
 .venv-vlpart/
 checkpoints/
+scannet/build-realsg/
+# Legacy CMake build directory remains ignored.
 scannet/build-partaware/
 scannet/script/thirdparty/OP3DSG/
 scannet/script/thirdparty/VLPart/
@@ -32,26 +34,18 @@ outputs/
 code_backups/
 scannet/script/qwen_tools/configs/
 
-# Curated runtime knowledge and reproducibility metadata are source files.
-!scannet/script/realsg/object_part_knowledge.json
-!scannet/script/ram/scannet_smoke_12.json
-!scannet/script/ram/hypersim_indoor_57.json
-!docs/sources.lock.json
-!docs/model_checksums.json
-!docs/environment_partaware.json
-!docs/partaware_requirements.txt
-!docs/environment_current.json
+# Required main-flow prompts, name policy and calibration are source files.
+!scannet/script/realsg/config/*.txt
+!scannet/script/realsg/config/*.json
+!codex/setup/gpt_vision.example.json
 
 .venv-yoloe/
 .venv-completion/
 scannet/script/thirdparty/PoinTr/
 
 .local-secrets/
-!docs/vision_api.example.json
+.gpt-vision.local.json
 scannet/script/thirdparty/SAM3/
-!docs/environment_sam3.json
-!docs/sam3_requirements.txt
 
-
-# Compact provenance and graph integrity receipts, never credentials.
-!docs/restoration/*.json
+# Isolated inference runtimes; never vendor installed environments.
+.runtime/

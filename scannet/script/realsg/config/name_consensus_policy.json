@@ -1,0 +1,143 @@
+{
+  "schema": "realsg_v8_name_policy_v1",
+  "orthographic_aliases": {
+    "bandsaw": "band saw",
+    "tool box": "toolbox",
+    "white board": "whiteboard",
+    "arm chair": "armchair"
+  },
+  "equivalent_by_policy": [
+    [
+      "computer mouse",
+      "mouse"
+    ],
+    [
+      "desk lamp",
+      "task lamp"
+    ],
+    [
+      "sofa",
+      "couch"
+    ],
+    [
+      "trash bin",
+      "rubbish bin"
+    ],
+    [
+      "shelving unit",
+      "shelving"
+    ],
+    [
+      "cupboard",
+      "cabinet"
+    ],
+    [
+      "refrigerator",
+      "fridge"
+    ],
+    [
+      "television",
+      "tv"
+    ],
+    [
+      "vacuum cleaner",
+      "vacuum"
+    ],
+    [
+      "bookcase",
+      "bookshelf"
+    ],
+    [
+      "cardboard box",
+      "carton box"
+    ],
+    [
+      "staircase",
+      "stairs"
+    ]
+  ],
+  "parent_child": [
+    [
+      "cabinet",
+      "tool cabinet"
+    ],
+    [
+      "cabinet",
+      "drawer cabinet"
+    ],
+    [
+      "saw",
+      "band saw"
+    ],
+    [
+      "band saw",
+      "power saw"
+    ],
+    [
+      "box",
+      "cardboard box"
+    ],
+    [
+      "plant",
+      "potted plant"
+    ],
+    [
+      "shelf",
+      "storage shelf"
+    ],
+    [
+      "shelving unit",
+      "storage shelf"
+    ],
+    [
+      "floor",
+      "plywood flooring"
+    ]
+  ],
+  "incompatible": [
+    [
+      "chair",
+      "stool"
+    ],
+    [
+      "cabinet",
+      "cabinet door"
+    ],
+    [
+      "power strip",
+      "power adapter"
+    ],
+    [
+      "table",
+      "table leg"
+    ],
+    [
+      "plant",
+      "plant pot"
+    ],
+    [
+      "window",
+      "window frame"
+    ],
+    [
+      "door",
+      "door frame"
+    ]
+  ],
+  "calibration_rule": "maximize raw-cosine positive recall subject to zero raw-cosine negative merges; ties choose lowest threshold; no guard used in threshold selection",
+  "reliability": {
+    "min_support_groups": 2,
+    "min_share": 0.6666666666666666,
+    "min_runner_margin": 0.3333333333333333,
+    "min_abstain_margin": 0.3333333333333333,
+    "min_exact_source_coverage": 0.1
+  },
+  "representative": "earliest source frame order then target_uid",
+  "cosine_enabled": true,
+  "tau_auto": 0.8498148918151857,
+  "geometry_modified": false,
+  "ownership_modified": false,
+  "GT_used": false,
+  "holdout_opened": false,
+  "calibration_pairs_sha256": "348394849b485a92790afa2b2277f3a12c586b9d3cb924a05d18169bd008f737"
+}

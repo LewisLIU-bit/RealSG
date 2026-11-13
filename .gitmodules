@@ -9,3 +9,12 @@
 [submodule "include/json"]
 	path = include/json
 	url = https://github.com/nlohmann/json.git
+[submodule "scannet/script/thirdparty/MV3DIS"]
+	path = scannet/script/thirdparty/MV3DIS
+	url = https://github.com/zybjn/MV3DIS.git
+[submodule "scannet/script/thirdparty/aq3d_segmentator"]
+	path = scannet/script/thirdparty/aq3d_segmentator
+	url = https://github.com/kenomo/segmentator.git
+[submodule "scannet/script/thirdparty/sam2"]
+	path = scannet/script/thirdparty/sam2
+	url = https://github.com/facebookresearch/sam2.git
