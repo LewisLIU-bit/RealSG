@@ -1,51 +1,67 @@
-# Installation and model assets
+# Installation
 
-Use Linux or WSL2 with a CUDA-capable NVIDIA GPU. The validated local interpreter is Python 3.10.21. A source checkout does not install model weights or isolated model environments.
+RealSG provides a resumable installer for Linux/WSL2 x86_64 with Python 3.10-3.12 and an NVIDIA CUDA GPU. The current main stack uses PyTorch 2.14.0 with CUDA 13.0; SpatialLM has an isolated PyTorch 2.10.0/CUDA 12.8 environment. Install a driver compatible with those runtimes before setup. The installer checks the actual environment; it does not change the host driver.
 
-## Source and Python packages
+## Prepare the machine
+
+On Ubuntu/WSL, install system prerequisites once:
+
+    sudo apt-get update
+    sudo apt-get install git build-essential cmake python3-venv python3-dev python3-tk libeigen3-dev libgl1 libglib2.0-0
+
+Python 3.10-3.12 and an appropriate CUDA development toolkit are required. Set CUDA_HOME and add its bin directory to PATH when the toolkit is installed outside the standard location. The toolkit is used to build the PyTorch native extension. The installer does not run sudo or modify system packages.
+
+## Install
 
     git clone --recurse-submodules https://github.com/LewisLIU-bit/RealSG.git
     cd RealSG
-    python -m venv /absolute/path/to/realsg-env
-    source /absolute/path/to/realsg-env/bin/activate
-    # Install the PyTorch/CUDA build matching the machine first.
-    python -m pip install -r requirements.txt
-    python -m pip install --no-deps --no-build-isolation -e realsg/script/thirdparty/sam2
-    python -m venv --system-site-packages realsg/.runtime/segmast3r
-    realsg/.runtime/segmast3r/bin/python -m pip install --no-deps -r realsg/requirements-segmast3r.txt
-    export PYTHONDONTWRITEBYTECODE=1
-    export REALSG_PYTHON=/absolute/path/to/realsg-env/bin/python
+    bash install_realsg.sh
 
-The dependency lists record installed package versions; they are not a cross-platform lock. The current SegMASt3R adapter explicitly validates PyTorch 2.14.0+cu130 and Hugging Face Hub 0.25.2. Other CUDA/PyTorch builds require adapter validation. SpatialLM uses a separate environment and its upstream dependencies; do not install its Transformers requirements over the main environment. Linux system dependencies include CMake, a C++ compiler, CUDA development tools for GPU extensions, Eigen headers for native readback, and Tk/X11 for visualization.
+The repository is currently private: GitHub access is required. Its DAM model copy is a Release asset; for an authenticated download set GH_TOKEN or GITHUB_TOKEN in your shell. The token is consumed in memory and never written into installation configuration or logs. Alternatively, obtain the official DAM latest.pth and pass its location:
 
-Build AQ3D's extension in realsg/script/thirdparty/aq3d_segmentator/csrc/build against the selected main PyTorch/Python environment, following its upstream README. The pipeline imports libsegmentator from that exact build directory. A precompiled library from another machine is not portable. The retained legacy GroundingDINO branch has local compatibility changes in realsg/script/thirdparty/grounded_sam_compat.patch. Apply the patch inside its upstream checkout when using that branch. New fine construction uses SegMASt3R.
+    bash install_realsg.sh --dam-checkpoint /absolute/path/to/latest.pth
 
-## Models
+The installer performs these steps:
 
-GitHub normal Git storage rejects individual files larger than 100 MiB. The current SAM2 weight is about 898 MB, GroundingDINO about 694 MB, SpatialLM about 2.41 GB, and SegMASt3R about 3.69 GB. Use the original model downloads rather than duplicating them in Git history. Original model and dataset licenses continue to apply.
+1. Initializes pinned third-party sources and clones pinned DAM/SpatialLM sources into the existing realsg/script/thirdparty directory. Modified source checkouts are not overwritten.
+2. Creates main, SegMASt3R and SpatialLM Python environments under realsg/.runtime.
+3. Downloads 26 required model/config/tokenizer assets, approximately 7.30 GB total, and validates their pinned byte sizes and SHA256 values. Existing valid files are reused; partial downloads resume.
+4. Builds AQ3D against the selected interpreter outside the repository and validates its import.
+5. Generates local model paths and relocated model-lock files without editing source code or historical run receipts.
+6. Checks model identities, imports, the compiled extension and CUDA availability. No scene is started and no GPT request is sent.
 
-| Component | Original source | Configuration/location |
-| --- | --- | --- |
-| SAM2.1 Hiera Large | https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt | realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt |
-| SegMASt3R SPP | https://huggingface.co/rjayanti/segmast3r/tree/769237c4f6e8efc244c7a262db54828398e916da | realsg/script/realsg/config/segmast3r_model.json |
-| SpatialLM 1.1 Qwen 0.5B | https://huggingface.co/manycore-research/SpatialLM1.1-Qwen-0.5B/tree/b3ae9ad7a8689bc130a242c7f922a8cc290c1b59 | realsg/script/realsg/config/spatial_boundary.json |
-| DAM mirror model | https://github.com/ge-xing/DAM | Official model download linked upstream; mirror_detection.py freezes checkpoint/source identity |
-| DINOv3 ViT-S/16 | https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m/tree/3bf4720a82ec2066db88137180ff1f83a675cef0 | MODEL_DIR in stages/dinov3_visual_embeddings.py |
-| MiniLM | https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2 | TEXT_DIR in text_features.py |
-| GroundingDINO SwinT, legacy rescue only | https://github.com/IDEA-Research/GroundingDINO | realsg/script/thirdparty/Grounded-Segment-Anything/groundingdino_swint_ogc.pth |
+Temporary downloads, logs, CMake output and installation state go under ~/datasets/research_records/realsg_installation. Model weights remain in the existing third-party tree by default. Runtime environments and local installation configuration are ignored by Git. Allow additional disk space for Python/CUDA packages and interrupted-download copies; the model download size alone is not a disk-space estimate.
 
-For SAM2:
+If interrupted or failed, correct the reported issue and repeat exactly the same command. Successful installation steps are checked and reused; completed steps are not blindly trusted. Bad assets are never marked complete.
 
-    curl -fL https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt -o realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
+## Check, preview and reuse
 
-The current configuration retains development-machine model paths. Before construction on another machine, configure the SpatialLM paths, SegMASt3R checkpoint and code-assets paths, DAM MODEL_ROOT, DINOv3 MODEL_DIR, and MiniLM TEXT_DIR. The SegMASt3R lock must resolve to the checked-out source while preserving expected content hashes. SpatialLM requires its recorded model_identity.json, pinned model revision, source checkout, and separate runtime. Do not bypass identity checks for missing or different models. Installing requirements alone does not complete deployment.
+    bash install_realsg.sh --plan
+    bash install_realsg.sh --check
+    bash install_realsg.sh --models-only
 
-SegMASt3R code is non-commercial and its weights inherit underlying model/dataset conditions. DINOv3 has its own model license. RealSG's top-level license does not replace those terms.
+Use --offline to forbid new downloads, --asset-root /external/models to keep model data elsewhere, --records /external/research_records/setup to choose the external work directory, and --jobs 2 to control compilation memory. Both asset and records paths must remain stable after installation.
 
-## API key and first run
+Existing compatible environments can be used explicitly:
 
-    cp realsg/script/realsg/config/gpt_vision.example.json .gpt-vision.local.json
-    # Configure only the service endpoint, model, and protocol in this private file.
-    python run_realsg_queue.py --ask-api-key --scene /absolute/path/to/scan /absolute/path/to/new_output
+    bash install_realsg.sh --main-python /path/to/main/bin/python --spatial-python /path/to/spatial/bin/python
 
-Enter the API key only at the hidden terminal prompt. No private credential file is included in the repository. See REALSG_SETUP.md for inputs and the README for stopping/resuming. Project tests, temporary scripts, validation logs, and publication staging belong outside RealSG under datasets/research_records.
+The supplied main environment receives import-path registration for SAM2/RealSG; it must already have the required packages. Default setup uses isolated environments instead. The current SegMASt3R adapter validates its exact torch/huggingface-hub versions. Other GPU stacks need validation rather than weakening the check.
+
+## Start construction
+
+Setup creates .gpt-vision.local.json from the public template only when absent. Set your service endpoint, model and protocol there; leave API-key storage out of the file. Existing private configuration is never overwritten. Then run:
+
+    realsg/.runtime/main/bin/python run_realsg_queue.py --ask-api-key --scene /absolute/path/to/scan /absolute/path/to/new_output
+
+Enter your API key at the hidden terminal prompt. For a single scene, run_realsg.sh automatically uses the installed main interpreter. If you explicitly reused an external main environment, use that interpreter for the queue and export REALSG_PYTHON for direct scene launches.
+
+## Model provenance and permissions
+
+Original model licenses continue to apply. Main sources are SAM2.1 Hiera Large (Meta), SegMASt3R SPP (rjayanti/segmast3r revision 769237c4f6e8efc244c7a262db54828398e916da), SpatialLM1.1-Qwen-0.5B (revision b3ae9ad7a8689bc130a242c7f922a8cc290c1b59), DAM (ge-xing/DAM), DINOv3 ViT-S/16 (timm, revision 3bf4720a82ec2066db88137180ff1f83a675cef0), and sentence-transformers/all-MiniLM-L6-v2 (revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41). Original download URLs, hashes and sizes are in realsg/script/realsg/config/install_assets.json. DAM's SHA256 is 57aab9a1a879aa151def349de42d32928e681a3a95cc9dd1cbde59ffe8b48135; its original Apache-2.0 license accompanies the Release asset.
+
+SegMASt3R and its underlying weights/datasets include non-commercial conditions; DINOv3 has its own license. The installer does not accept account-gated licenses on your behalf. If an original publisher requires authorization, complete that authorization and use HF_TOKEN in your shell, or provide the exact verified asset locally and repeat setup.
+
+The retained legacy GroundingDINO rescue route is not part of default new construction. Its optional model and compatibility patch must be installed separately when replaying that historical route.
+
+The package lists record the selected inference environments. The installer validates engineering prerequisites, not segmentation quality across all GPU models/scenes. See REALSG_SETUP.md for supported inputs and the README for stopping/resuming. All project tests and temporary validation artifacts remain outside the implementation repository.

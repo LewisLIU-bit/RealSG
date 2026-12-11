@@ -217,7 +217,7 @@ def compact_product(product, *, scene_id, has_hierarchy, has_relations, configur
     changed = {rel for rel, value in replacements.items() if rel in product.files
                and value != load_json(root / rel)}
     records_root = Path(os.environ.get('REALSG_PRODUCT_RECORDS_ROOT',
-        '/home/lewisliu/datasets/research_records/product_delivery'))
+        str(Path.home() / 'datasets/research_records/product_delivery')))
     records_root.mkdir(parents=True, exist_ok=True)
     record = Path(tempfile.mkdtemp(prefix=str(scene_id) + '_', dir=records_root))
     archive = record / 'construction_history.tar.gz'

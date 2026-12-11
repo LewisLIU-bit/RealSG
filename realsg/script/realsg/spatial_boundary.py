@@ -4,8 +4,9 @@ import json
 import subprocess
 import numpy as np
 from .spatial_layout import sha256, save_json
+from .deployment import configuration
 
-CONFIG = Path(__file__).resolve().parent / 'config/spatial_boundary.json'
+CONFIG = configuration('spatial_boundary')
 
 
 def frozen_policy():

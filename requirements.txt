@@ -29,3 +29,5 @@ imageio==2.37.4
 PyYAML==6.0.3
 addict==2.4.0
 joblib==1.6.0
+iopath==0.1.10
+sentencepiece>=0.2,<1

@@ -2,8 +2,9 @@
 from pathlib import Path
 import hashlib
 from .graph_contract import sha256_file
+from .deployment import installed_path
 
-TEXT_DIR = Path("/home/lewisliu/.cache/torch/sentence_transformers/sentence-transformers_all-MiniLM-L6-v2")
+TEXT_DIR = installed_path('minilm_root', '/home/lewisliu/.cache/torch/sentence_transformers/sentence-transformers_all-MiniLM-L6-v2')
 
 def asset(path):
     path=Path(path).resolve(strict=True)

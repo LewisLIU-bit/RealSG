@@ -1,5 +1,7 @@
 # Setup and usage
 
+For a new computer, run the resumable installer described in [Installation](INSTALLATION.md). It generates .realsg-local.json and local model configurations; do not hand-edit source paths.
+
 Run construction through `run_realsg.sh` or `run_realsg_queue.py`. The implementation is in `realsg/script/realsg/`; executable configuration and prompts are in `realsg/script/realsg/config/`.
 
 ## Environment and dependencies

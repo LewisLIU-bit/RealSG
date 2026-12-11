@@ -86,7 +86,8 @@ def main():
 
     ap=argparse.ArgumentParser();ap.add_argument('--reuse-mask-pool');ap.add_argument('--source-manifest',required=True);ap.add_argument('--output',required=True);ap.add_argument('--limit',type=int,default=0);ap.add_argument('--rotate-clockwise90',action='store_true');ap.add_argument('--crop-n-layers',type=int,default=0);a=ap.parse_args()
     source=json.loads(Path(a.source_manifest).read_text());out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
-    ckpt=ROOT/'realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt'
+    from realsg.deployment import installed_path
+    ckpt=installed_path('sam2_checkpoint', ROOT/'realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt')
     policy={'model':'sam2.1_hiera_large','config':'configs/sam2.1/sam2.1_hiera_l.yaml','points_per_side':32,'points_per_batch':16,
       'pred_iou_thresh':0.8,'stability_score_thresh':0.95,'box_nms_thresh':0.7,'crop_n_layers':a.crop_n_layers,
       'min_mask_region_area':0,'output_mode':'binary_mask','class_prompts':None,'box_prompts':None,

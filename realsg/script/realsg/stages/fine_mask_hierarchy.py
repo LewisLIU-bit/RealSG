@@ -10,6 +10,7 @@ from realsg.fine_mask_assignment import assign_parent,review_budget,reconcile_so
 from realsg.fine_mask_review import request_fixed_identities,build_review_batches,render_frames,request_json,REVIEW_PROMPT,validate_review,apply_review
 from realsg.stage_evidence import asset,nested_assets
 from realsg.frontend_contract import json_sha
+from realsg.deployment import configuration
 from realsg.gpt_vision import Settings,atomic_json
 from realsg.fine_point_growth import (POLICY as POINT_POLICY,ORIGIN,freeze_mask_assignments,
     build_locked_support,build_parent_point_graph,grow_points_fixed_ids,validate_completed_owner,select_review_witnesses)
@@ -424,7 +425,7 @@ def main():
              'segmast3r_adapter.py','fine_export.py','fine_outdoor.py','fine_point_growth.py','fine_point_review.py','stages/fine_mask_hierarchy.py']
     inputs={'route':ROUTE,'policy':POLICY,'point_policy':POINT_POLICY,'files':[asset(p) for p in common],
             'implementation':[asset(SCRIPT/'realsg'/p) for p in modules+['entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py','stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']],
-            'model_config':asset(SCRIPT/'realsg/config/segmast3r_model.json')}
+            'model_config':asset(configuration('segmast3r_model'))}
     if joint:
         from realsg.fine_joint_association import POLICY as JOINT_POLICY
         inputs['association_mode']='joint_camera_metric';inputs['joint_policy']=JOINT_POLICY

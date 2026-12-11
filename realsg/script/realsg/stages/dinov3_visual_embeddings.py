@@ -24,9 +24,10 @@ from realsg.entity_incidence import load_measurement_support
 from realsg.frontend_contract import json_sha
 from realsg.graph_contract import ContractError, sha256_file
 from realsg.stage_evidence import begin, complete
+from realsg.deployment import installed_path
 
 
-MODEL_DIR = Path("/home/lewisliu/models/dinov3_timm_vits16")
+MODEL_DIR = installed_path('dinov3_root', '/home/lewisliu/models/dinov3_timm_vits16')
 MODEL_ID = "timm/vit_small_patch16_dinov3.lvd1689m"
 MODEL_NAME = "vit_small_patch16_dinov3"
 PATCH = 16

@@ -25,7 +25,8 @@ def main():
     p.add_argument("--min-size",type=int,default=20)
     a=p.parse_args()
     root=Path(__file__).resolve().parents[4]
-    build=root/"realsg/script/thirdparty/aq3d_segmentator/csrc/build"
+    from realsg.deployment import installed_path
+    build=installed_path('aq3d_build', root/"realsg/script/thirdparty/aq3d_segmentator/csrc/build")
     sys.path.insert(0,str(build))
     import libsegmentator
     source=np.load(a.source,allow_pickle=False)
@@ -54,8 +55,8 @@ def main():
             "source_points":len(xyz),"edges":len(edges),"superpoints":int(s.max()+1),
             "output":str(out),"sha256":sha(out),
             "algorithm":"official kenomo/segmentator segment_point",
-            "code":str(build.parent/"segmentator.cpp"),
-            "code_sha256":sha(build.parent/"segmentator.cpp"),
+            "code":str(root/"realsg/script/thirdparty/aq3d_segmentator/csrc/segmentator.cpp"),
+            "code_sha256":sha(root/"realsg/script/thirdparty/aq3d_segmentator/csrc/segmentator.cpp"),
             "compiled_library_sha256":sha(build/"libsegmentator.so"),
             "parameters":{"knn":a.k,"edge_radius_m":a.radius,
                           "kThresh":a.threshold,"segMinVerts":a.min_size},

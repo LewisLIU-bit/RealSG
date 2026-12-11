@@ -73,6 +73,13 @@ realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
 # Public installation dependency lists.
 !/requirements.txt
 !/realsg/requirements-segmast3r.txt
+!/realsg/requirements-spatiallm.txt
+/.realsg-local.json
+/.realsg-local.json.tmp
+/realsg/script/thirdparty/DAM/
+/realsg/script/thirdparty/SpatialLM/
+/realsg/script/thirdparty/dinov3/
+/realsg/script/thirdparty/minilm/
 # Downloaded model weights and local execution artifacts.
 *.bin
 *.so

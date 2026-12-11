@@ -224,7 +224,8 @@ def verify_build(parent, *, capture=None, policy=None, progress=None, mode='all'
                         "sha256": geometric_binding["trace_code_sha256"]})
     superpoint = read(parent / "superpoints.json")
     if superpoint.get("compiled_library_sha256"):
-        library = SCRIPT / "thirdparty/aq3d_segmentator/csrc/build/libsegmentator.so"
+        from .deployment import installed_path
+        library = installed_path('aq3d_build', SCRIPT / 'thirdparty/aq3d_segmentator/csrc/build') / 'libsegmentator.so'
         verifier.check({"path": str(library), "sha256": superpoint["compiled_library_sha256"]})
     seal = parent.parent.parent / "preprocessing_cache.json"
     if seal.is_file():

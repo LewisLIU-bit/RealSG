@@ -17,6 +17,7 @@ import threading
 ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = ROOT / "realsg/script"
 sys.path.insert(0, str(SCRIPT))
+from realsg.deployment import installed_path
 
 
 def asset(path):
@@ -954,7 +955,9 @@ def main():
                  '--output',out/'hierarchy',*(['--original-owner',owner] if coarse_import is None else []),'--amg',amg_manifest],
                 ['hierarchy/'+f for f in [*outputs,phase+'_completion.json']],
                 [*common,*[out/'hierarchy'/f for f in inputs]],
-                python=str(ROOT/'realsg/.runtime/segmast3r/bin/python') if phase=='match' or (phase=='review' and association_mode=='joint_camera_metric') else None)
+                python=str(installed_path(
+                    'segmast3r_python', ROOT/'realsg/.runtime/segmast3r/bin/python'))
+                if phase=='match' or (phase=='review' and association_mode=='joint_camera_metric') else None)
     elif policy.get("hierarchy", {}).get("enabled"):
         final_parent_inputs=[out/'coarse_objects/domain.json',out/'final_object_refinement/final_owner.npy',
             out/'final_object_refinement/final_source_manifest.json',out/'final_object_refinement/final_semantics.json',

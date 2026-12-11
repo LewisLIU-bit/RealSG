@@ -13,6 +13,12 @@ import signal
 import subprocess
 import sys
 sys.dont_write_bytecode = True
+# A freshly cloned checkout can use the installer-created environment directly.
+# Importing this module for offline checks must never re-execute the interpreter.
+if __name__ == '__main__':
+    installed_python = Path(__file__).resolve().parent / 'realsg/.runtime/main/bin/python'
+    if installed_python.is_file() and Path(sys.prefix) != installed_python.parent.parent:
+        os.execv(str(installed_python), [str(installed_python), '-B', __file__, *sys.argv[1:]])
 import threading
 import time
 import warnings

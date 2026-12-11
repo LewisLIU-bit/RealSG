@@ -4,7 +4,11 @@ Build measured object point clouds and native ScanNet-SG products from calibrate
 
 ## Installation
 
-See [Installation and model assets](docs/INSTALLATION.md) for Python dependencies, third-party source, CUDA builds, model downloads, and API setup. The main dependency list is requirements.txt; SegMASt3R has a separate overlay in realsg/requirements-segmast3r.txt. Weights come from their original publishers. Configure local model paths and isolated runtimes before building on another machine.
+Run the resumable installer after cloning with submodules:
+
+    bash install_realsg.sh
+
+It prepares isolated environments, verified model assets, AQ3D, and local model paths. Repeat the same command after interruption; run bash install_realsg.sh --check to validate an installation. See [Installation](docs/INSTALLATION.md) for Linux/CUDA prerequisites, private-release authentication, model licenses, and existing-environment reuse. Requirements are listed in requirements.txt and the two realsg/requirements-*.txt overlays. No GPT API key is needed during installation.
 
 ## Build a scene
 

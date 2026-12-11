@@ -5,22 +5,24 @@ from pathlib import Path
 import numpy as np
 from .stage_evidence import asset
 from .frontend_contract import json_sha
+from .deployment import installed_path, configuration
 
 UPSTREAM_COMMIT='cd6583ec507ad6365a9e30bc94192e254d2d0002'
 HF_REVISION='769237c4f6e8efc244c7a262db54828398e916da'
 REPO=Path(__file__).resolve().parents[1]/'thirdparty/segmast3r'
-CHECKPOINT=Path('/home/lewisliu/models/segmast3r/segmast3r_spp.ckpt')
+CHECKPOINT=installed_path('segmast3r_checkpoint', '/home/lewisliu/models/segmast3r/segmast3r_spp.ckpt')
 
-MODEL_PYTHON=Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python'
+MODEL_PYTHON=installed_path('segmast3r_python', Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python')
 
 def model_binding():
     if not MODEL_PYTHON.is_file():raise RuntimeError('SegMASt3R runtime missing: '+str(MODEL_PYTHON))
-    lock=json.loads((Path(__file__).parent/'config/segmast3r_model.json').read_text())
+    lock_path=configuration('segmast3r_model')
+    lock=json.loads(lock_path.read_text())
     if lock['upstream_commit']!=UPSTREAM_COMMIT:raise ValueError('Unexpected SegMASt3R source revision')
     for ref in lock['code_assets']:
         if asset(ref['path'])['sha256']!=ref['sha256']:raise ValueError('SegMASt3R source SHA changed: '+ref['path'])
     if asset(lock['checkpoint']['path'])['sha256']!=lock['checkpoint']['sha256']:raise ValueError('SegMASt3R checkpoint SHA changed')
-    return {'lock':asset(Path(__file__).parent/'config/segmast3r_model.json'),'adapter':asset(__file__),
+    return {'lock':asset(lock_path),'adapter':asset(__file__),
             'checkpoint':lock['checkpoint'],'upstream_commit':UPSTREAM_COMMIT,
             'preprocess':{'id':'official_gradio_square512_rgb01_nearest_v1','resolution':512,'full_frame':True},
             'runtime':{'python':str(MODEL_PYTHON),'torch':'2.14.0+cu130','huggingface_hub':'0.25.2'},

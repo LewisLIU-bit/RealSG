@@ -8,8 +8,9 @@ import hashlib, json, math, sys
 from pathlib import Path
 import cv2
 import numpy as np
+from .deployment import installed_path
 
-MODEL_ROOT = Path('/home/lewisliu/models/mirror/DAM')
+MODEL_ROOT = installed_path('mirror_root', '/home/lewisliu/models/mirror/DAM')
 WEIGHT_SHA = '57aab9a1a879aa151def349de42d32928e681a3a95cc9dd1cbde59ffe8b48135'
 REVISION = '3197663779617b4e0e3ca6bb7f53d50a778a770f'
 
@@ -22,7 +23,7 @@ def sha(path):
 
 
 def frozen_policy():
-    weight=MODEL_ROOT/'latest.pth';source=MODEL_ROOT/'source'
+    weight=MODEL_ROOT/'latest.pth';source=installed_path('mirror_source', MODEL_ROOT/'source')
     if sha(weight)!=WEIGHT_SHA:raise ValueError('DAM checkpoint checksum differs')
     files=sorted(source.rglob('*.py'))
     return {'schema':'realsg_dam_finite_mirror_v1','enabled':True,
