@@ -265,7 +265,9 @@ struct TopologyMap {
         for (const auto& [id, node] : free_space_nodes) free["nodes"][id] = node.to_json();
         for (const auto& [id, hyp] : edge_hypotheses) hypo[id] = hyp.to_json();
 
-        return {{"object_nodes", obj}, {"free_space_nodes", free}, {"edge_hypotheses", hypo}};
+        json result = {{"object_nodes", obj}, {"edge_hypotheses", hypo}};
+        if (!free_space_nodes.empty()) result["free_space_nodes"] = free;
+        return result;
     }
 
     void from_json(const json& j) {
@@ -289,8 +291,6 @@ struct TopologyMap {
                 free_space_nodes[id] = FreeSpaceNode::from_json(node_data);
             }
             std::cout << "Loaded " << free_space_nodes.size() << " free space nodes" << std::endl;
-        } else {
-            std::cout << "No free space nodes found in the json file" << std::endl;
         }
 
         // Check if edge_hypotheses exists

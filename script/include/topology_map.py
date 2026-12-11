@@ -247,7 +247,10 @@ class TopologyMap:
         '''
         Write the topology map to a JSON string.
         '''
-        return json.dumps(self, default=lambda o: o.__dict__ if not isinstance(o, np.ndarray) else o.tolist(), indent=4)
+        data = dict(self.__dict__)
+        if not self.free_space_nodes.nodes:
+            data.pop('free_space_nodes', None)
+        return json.dumps(data, default=lambda o: o.__dict__ if not isinstance(o, np.ndarray) else o.tolist(), indent=4)
     
     def read_from_json(self, json_str: str):
         '''

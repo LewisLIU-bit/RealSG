@@ -61,7 +61,7 @@ def export_fine_level(source_path,source,owner,metadata,reviews,support_path,out
             'parent_point_fraction':metadata[i]['parent_point_fraction'],
             'support_group_count':len(metadata[i]['support_groups'])}
         if 'entity_type' in metadata[i]:nodes[i]['entity_type']=metadata[i]['entity_type']
-    graph={'object_nodes':{'nodes':nodes},'free_space_nodes':{'nodes':{}},'edge_hypotheses':{},
+    graph={'object_nodes':{'nodes':nodes},'edge_hypotheses':{},
         'geometry_provenance':{'source':'instance_cloud_fine.ply',
         'length_unit':'m','coordinate_frame':source['coordinate_frame'],'completed_geometry':False,
         'row_mapping':'construction/final/hierarchy.npz:fine_export_to_source_row'},

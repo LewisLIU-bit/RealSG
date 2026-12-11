@@ -475,7 +475,7 @@ def export_native_frontend(manifest, output_dir, *, semantics=None, features=Non
                       "sidecar_input_sha256": {"semantics": json_sha(semantic_records),
                                                 "features": json_sha(feature_records),
                                                 "observations": json_sha(observation_records)}}
-        graph = {"object_nodes": {"nodes": nodes}, "free_space_nodes": {"nodes": {}},
+        graph = {"object_nodes": {"nodes": nodes},
                  "edge_hypotheses": {},
                  "geometry_provenance": {"source": "instance_cloud.ply",
                      "coordinate_frame": result.metadata["coordinate_frame"], "length_unit": "m",
@@ -523,7 +523,7 @@ def export_native_frontend(manifest, output_dir, *, semantics=None, features=Non
                    "checks": checks, "assets": assets,
                    "limitations": ["Export validity does not establish segmentation or naming accuracy.",
                        "No persistent identity or cross-scan transform assigned.",
-                       "Empty free-space/edges/parts are explicit unavailable capabilities."]}
+                       "Empty edges/parts are explicit unavailable capabilities."]}
         _write_json(stage / "completion_receipt.json", receipt)
         verify_assets(inputs)
         if output.exists():

@@ -65,7 +65,11 @@ def published_product(root, public=None):
 
 def public_graph(graph):
     result = {key: value for key, value in graph.items()
-              if key in {'object_nodes', 'free_space_nodes', 'edge_hypotheses'}}
+              if key in {'object_nodes', 'edge_hypotheses'}}
+    # Retain actual legacy data, but never publish the unused empty placeholder.
+    free = graph.get('free_space_nodes')
+    if free and free.get('nodes'):
+        result['free_space_nodes'] = free
     result['geometry_provenance'] = {key: value for key, value in graph.get('geometry_provenance', {}).items()
                                      if key in {'source', 'coordinate_frame', 'length_unit', 'row_mapping'}}
     if 'relation_metadata' in graph:

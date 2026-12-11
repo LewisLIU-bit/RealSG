@@ -18,6 +18,8 @@ Each scene directory directly provides the natural RGB cloud, complete coarse le
 
 Run `python script/visualize_map.py --product SCENE --level fine --show_rgb` from the repository root, replacing SCENE with the product directory. Levels are `coarse`, `coarse_objects`, and `fine`. Viewer asset references are relative to the product directory.
 
+Current graph exports contain object nodes and edges; the unused empty `free_space_nodes` field is omitted. Readers still accept legacy graphs that include it.
+
 Coordinates are in meters. The source manifest specifies coordinate conventions, calibration, depth scale, and optical-axis depth. Instance PLY colors encode base255 IDs, not natural appearance. Use each graph's `geometry_provenance.row_mapping`; fine and full RGB clouds need not have the same row count.
 
 Final masks project measured support rather than drawing completed silhouettes. `owner=-1` denotes a conflicting first surface at a pixel, while `owner=0` denotes no instance in that level. Neither creates an object. `source_index` and `source_row_id` refer to final source rows; `raw_row_id` is a historical measurement ID; `axial_z` is camera-axis depth. `assignment_origin` values in hierarchy arrays are 0: no fine identity, 1: mask, 2: source-point vote, 3: same-parent geometry assignment, and 4: review.

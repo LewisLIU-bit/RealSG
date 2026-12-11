@@ -157,7 +157,7 @@ def load_scan_bundle(scene, *, dataset: str, scan_id: str, source_namespace: str
     graph_ref = AssetRef.capture(_scene_asset(scene, 'topology_map.json'), 'source_graph')
     graph = _mapping(load_json(Path(graph_ref.path)), 'source graph')
     objects = _mapping(_mapping(graph.get('object_nodes'), 'object_nodes').get('nodes'), 'object nodes')
-    free = _mapping(_mapping(graph.get('free_space_nodes'), 'free_space_nodes').get('nodes'), 'free space nodes')
+    free = _mapping(_mapping(graph.get('free_space_nodes', {'nodes': {}}), 'free_space_nodes').get('nodes'), 'free space nodes')
     if set(objects) & set(free):
         raise ContractError('Object/free-space native IDs collide')
     pipeline = _mapping(graph.get('pipeline_provenance', {}), 'pipeline provenance')
