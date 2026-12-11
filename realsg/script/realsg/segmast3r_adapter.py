@@ -1,0 +1,95 @@
+"""SegMASt3R dense head + original masked mean; fixed K decoding lives elsewhere."""
+from __future__ import annotations
+import json,sys,time
+from pathlib import Path
+import numpy as np
+from .stage_evidence import asset
+from .frontend_contract import json_sha
+
+UPSTREAM_COMMIT='cd6583ec507ad6365a9e30bc94192e254d2d0002'
+HF_REVISION='769237c4f6e8efc244c7a262db54828398e916da'
+REPO=Path(__file__).resolve().parents[1]/'thirdparty/segmast3r'
+CHECKPOINT=Path('/home/lewisliu/models/segmast3r/segmast3r_spp.ckpt')
+
+MODEL_PYTHON=Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python'
+
+def model_binding():
+    if not MODEL_PYTHON.is_file():raise RuntimeError('SegMASt3R runtime missing: '+str(MODEL_PYTHON))
+    lock=json.loads((Path(__file__).parent/'config/segmast3r_model.json').read_text())
+    if lock['upstream_commit']!=UPSTREAM_COMMIT:raise ValueError('Unexpected SegMASt3R source revision')
+    for ref in lock['code_assets']:
+        if asset(ref['path'])['sha256']!=ref['sha256']:raise ValueError('SegMASt3R source SHA changed: '+ref['path'])
+    if asset(lock['checkpoint']['path'])['sha256']!=lock['checkpoint']['sha256']:raise ValueError('SegMASt3R checkpoint SHA changed')
+    return {'lock':asset(Path(__file__).parent/'config/segmast3r_model.json'),'adapter':asset(__file__),
+            'checkpoint':lock['checkpoint'],'upstream_commit':UPSTREAM_COMMIT,
+            'preprocess':{'id':'official_gradio_square512_rgb01_nearest_v1','resolution':512,'full_frame':True},
+            'runtime':{'python':str(MODEL_PYTHON),'torch':'2.14.0+cu130','huggingface_hub':'0.25.2'},
+            'precision':'float32_weights_bfloat16_encoder_autocast_heads_float32','pooling':'original_masked_average_pooling_chunk16'}
+
+class SegMASt3RAdapter:
+    def __init__(self):
+        self.binding=model_binding();self.model=None;self.timings=[];self.load_seconds=0.
+
+    def _load(self):
+        if self.model is not None:return
+        import torch,huggingface_hub
+        if str(torch.__version__)!=self.binding['runtime']['torch'] or huggingface_hub.__version__!=self.binding['runtime']['huggingface_hub']:
+            raise RuntimeError('Use the frozen SegMASt3R runtime: '+str(MODEL_PYTHON))
+        start=time.perf_counter()
+        if not torch.cuda.is_available():raise RuntimeError('SegMASt3R requires the admitted CUDA device')
+        sys.path.insert(0,str(REPO))
+        from configs.default import cfg
+        from model_infer import MASt3RSegFeatInfer
+        config=cfg.clone();config.merge_from_file(str(REPO/'configs/config_eval_spp_resz.yaml'))
+        model=MASt3RSegFeatInfer(config)
+        # Match official constructor/checkpoint exactly, including its published
+        # dataset branch. No architecture "fix" without checkpoint validation.
+        ckpt=torch.load(self.binding['checkpoint']['path'],map_location='cpu',weights_only=False,mmap=True)
+        model.load_state_dict(ckpt['state_dict'],strict=True)
+        model.prepare('cuda');self.model=model
+        from src.models.mast3r_segfeat.diff_masked_pooling import masked_average_pooling
+        self.pool=masked_average_pooling
+        self.load_seconds=time.perf_counter()-start
+
+    def infer_mask_features(self,frame_a,frame_b,masks_a,masks_b):
+        self._load()
+        import torch,cv2
+        from PIL import Image
+        size=self.binding['preprocess']['resolution']
+        def view(frame):
+            im=cv2.resize(np.asarray(Image.open(frame['rgb']['path']).convert('RGB')),(size,size),interpolation=cv2.INTER_LINEAR)
+            return {'img':torch.from_numpy(im).permute(2,0,1).float().unsqueeze(0).cuda()/255.,
+                    'true_shape':torch.tensor([[size,size]],device='cuda'),'instance':[frame['frame_id']]}
+        torch.cuda.synchronize();start=time.perf_counter();torch.cuda.reset_peak_memory_stats()
+        with torch.inference_mode():
+            va,vb=view(frame_a),view(frame_b)
+            encoder=self.model.encoder
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                (shape_a,shape_b),(feat_a,feat_b),(pos_a,pos_b)=encoder._encode_symmetrized(va,vb)
+                dec_a,dec_b=encoder._decoder(feat_a,pos_a,feat_b,pos_b)
+            with torch.autocast('cuda',enabled=False):
+                ha=encoder._downstream_head(1,[x.float() for x in dec_a],shape_a)['desc']
+                hb=encoder._downstream_head(2,[x.float() for x in dec_b],shape_b)['desc']
+            da=self._pool_masks(ha.permute(0,3,1,2).float(),masks_a,size)
+            db=self._pool_masks(hb.permute(0,3,1,2).float(),masks_b,size)
+        torch.cuda.synchronize()
+        self.timings.append({'seconds':time.perf_counter()-start,'peak_bytes':torch.cuda.max_memory_allocated()})
+        return da,db
+
+    def _pool_masks(self,features,records,size):
+        import torch
+        from .amg_backtracking import mapped_masks
+        result=np.full((len(records),24),np.nan,np.float32)
+        groups={}
+        for i,m in enumerate(records):groups.setdefault(m['mask_source']['path'],[]).append((i,m['amg_index']))
+        for path,items in groups.items():
+            with mapped_masks(path) as masks:
+                for start in range(0,len(items),16):
+                    block=items[start:start+16]
+                    values=np.stack([masks[j] for _,j in block]).astype(np.float32)
+                    masks_gpu=torch.nn.functional.interpolate(torch.from_numpy(values).unsqueeze(1).cuda(),size=(size,size),mode='nearest').squeeze(1)
+                    valid=masks_gpu.flatten(1).sum(1)>0
+                    pooled=self.pool(features,masks_gpu.unsqueeze(0)).squeeze(0).T.cpu().numpy().astype(np.float32)
+                    for n,(i,_) in enumerate(block):
+                        if bool(valid[n]):result[i]=pooled[n]
+        return result

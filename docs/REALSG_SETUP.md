@@ -1,0 +1,39 @@
+# Setup and usage
+
+Run construction through `run_realsg.sh` or `run_realsg_queue.py`. The implementation is in `realsg/script/realsg/`; executable configuration and prompts are in `realsg/script/realsg/config/`.
+
+## Environment and dependencies
+
+The current local interpreter is `/home/lewisliu/miniconda3/envs/scannet-sg/bin/python`. Required packages include PyTorch/CUDA, Open3D, NumPy/SciPy, Pillow/OpenCV, Transformers, SentenceTransformers, and the configured API client. The environment name is retained; it is independent of the renamed source directory.
+
+Third-party source remains under `realsg/script/thirdparty/`. SAM2 AMG uses `realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt`, alongside the existing SAM2 source tree. The weight is local and excluded from version control. MV3DIS and AQ3D Segmentator remain in their existing third-party directories. Build AQ3D's `csrc/build/libsegmentator.so` against the active PyTorch environment when deploying to another machine.
+
+SegMASt3R uses `realsg/.runtime/segmast3r/bin/python`, source under `realsg/script/thirdparty/segmast3r/`, and the model location recorded in `realsg/script/realsg/config/segmast3r_model.json`. That lock validates source and weight contents. DINOv3, MiniLM, SpatialLM, and mirror-model assets use the local paths declared by their adapters/configuration. Moving this repository does not install those external models or environments.
+
+Do not commit weights, private configuration, credentials, or installed runtimes. The credential-free template is `realsg/script/realsg/config/gpt_vision.example.json`; copy it to `.gpt-vision.local.json`, configure the endpoint/model/protocol, and use the queue's `--ask-api-key` flag for hidden key entry. See [README](../README.md).
+
+## Supported input layouts
+
+- Flat ScanNet/3RScan frames: `frame-N.color.jpg`, `frame-N.depth.pgm/png`, `frame-N.pose.txt`, and `_info.txt`. A 3RScan root containing `sequence/` is also supported.
+- Exported ScanNet: `sceneXXXX_XX.txt` and `exported/{color,depth,pose}/` with matching numeric frame names.
+- Calibrated RGB-D: `color/` or `rgb/`, `depth/`, and `pose/`, plus `_info.txt`. `calibration.json` may explicitly supply `scannet_sg_info_text`.
+
+The adapter requires pinhole intrinsics, supported RGB/depth registration, rigid camera-to-world poses, uint16 optical-axis depth, and an explicit depth scale. Unsupported calibration requires an adapter; it must not be guessed. Ground truth is never used for construction. Frame selection and geometry settings are frozen per run; see the [README](../README.md) for current defaults.
+
+## Build and recover
+
+```bash
+./run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
+```
+
+`--check-inputs` validates and freezes inputs without model inference; it is not a completed build. Use the same paths and `--resume` to continue an existing run. Retain unfinished workspaces. Normal stopping, force termination, and unknown paid-request states are documented in the [README](../README.md#stopping-force-termination-and-checkpoint-recovery).
+
+Completed caches are reused after input/model/configuration/output validation. A source edit does not require manually recording an old source SHA. Reuse preserves the original result; applying a new algorithm requires explicitly restarting affected unfinished stages. Use `python realsg/script/prepare_fine_restart.py --build BUILD --from-stage match` to preview and add `--apply` to archive downstream derivatives. This command does not start construction.
+
+Preprocessing cache preparation and import use `realsg/script/run_cached_experiment.py`; see the complete commands in the README. To preserve source/normals/superpoints/AMG while recomputing segmentation, use `--preprocessing-reuse-mode inputs` with a new output. The default `all` mode reuses all five validated preprocessing stages.
+
+For an accepted coarse product, `--reuse-preprocessing-from CACHE --reuse-coarse-product PRODUCT --coarse-history HISTORY.tar.gz` recovers measured source/AMG and accepted coarse domains before rebuilding fine results. Required historical evidence must be available. Old frozen caches may refer to the former source layout; a directory rename alone is not permission to rewrite or bypass those bindings.
+
+## Verification and products
+
+All project test suites, experiment scripts, temporary files, and validation logs are kept outside this repository under the datasets research_records directory. Do not create a tests directory or temporary validation files inside RealSG. Passing engineering checks does not establish scene segmentation quality. Final products contain data and portable viewer instructions; implementation code, weights, credentials, and build history are not delivered with each scene. See [Pipeline](PIPELINE.md), [Product format](PRODUCT_FORMAT.md), [Relations](SCENE_RELATIONS.md), and [Viewer](INTERACTIVE_VIEWER.md).

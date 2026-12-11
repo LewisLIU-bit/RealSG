@@ -1,0 +1,83 @@
+test_results/
+data/
+build/
+*.bag
+*.pth
+.venv/
+__pycache__/
+*.err
+*.out
+*.txt
+*.csv
+.vscode/
+*.jsonl
+*.json
+build_read_and_visualize_map/
+test/
+# RealSG local assets and legacy build outputs
+.venv-vlpart/
+realsg/build-realsg/
+# Legacy CMake build directory remains ignored.
+realsg/build-partaware/
+realsg/script/thirdparty/OP3DSG/
+realsg/script/thirdparty/VLPart/
+realsg/script/thirdparty/detectron2/
+__pycache__/
+
+# Generated artifacts are stored outside the source project.
+validation/
+results/
+outputs/
+.idea/
+code_backups/
+realsg/script/qwen_tools/configs/
+
+# Required main-flow prompts, name policy and calibration are source files.
+!realsg/script/realsg/config/*.txt
+!realsg/script/realsg/config/*.json
+
+.venv-yoloe/
+.venv-completion/
+realsg/script/thirdparty/PoinTr/
+
+.local-secrets/
+.gpt-vision.local.json
+# Personal credentials belong outside version control, including common exports.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+realsg/script/thirdparty/SAM3/
+
+# Isolated inference runtimes; never vendor installed environments.
+/realsg/.runtime/
+
+# Local pretrained weights stay alongside their third-party implementation.
+*.pt
+*.ckpt
+*.safetensors
+realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
+
+# Tests and temporary validation work live outside this repository.
+/tests/
+/tests_*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+*.pyo
+*.tmp
+*.temp
+
+# Public installation dependency lists.
+!/requirements.txt
+!/realsg/requirements-segmast3r.txt
+# Downloaded model weights and local execution artifacts.
+*.bin
+*.so
+*.o
+*.a
+*.log
+*.pid
+*.bak

@@ -1,0 +1,577 @@
+{
+  "policy": {
+    "path": "/home/lewisliu/RealSG/realsg/script/realsg/config/name_consensus_policy.json",
+    "sha256": "ff85dad1fd612bdcc76dae500e7734348d23c362093657c5f1896ee1d60bfd57",
+    "bytes": 2376
+  },
+  "tau_auto": 0.8498148918151857,
+  "cosine_enabled": true,
+  "summary": {
+    "calibration": {
+      "positive_pairs": 24,
+      "negative_pairs": 24,
+      "raw_true_positives": 12,
+      "raw_false_positive_pairs": 0,
+      "guarded_false_positive_pairs": 0,
+      "unguarded_negative_pairs": 17
+    },
+    "development_check": {
+      "positive_pairs": 6,
+      "negative_pairs": 6,
+      "raw_true_positives": 1,
+      "raw_false_positive_pairs": 0,
+      "guarded_false_positive_pairs": 0,
+      "unguarded_negative_pairs": 6
+    }
+  },
+  "scored_pairs": {
+    "schema": "realsg_v8_frozen_lexical_pairs_v1",
+    "training": false,
+    "source": "manual lexical development labels; not scene GT; fixed before encoding",
+    "calibration": [
+      {
+        "a": "sofa",
+        "b": "couch",
+        "equivalent": true,
+        "cosine": 0.8564324378967285,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "trash bin",
+        "b": "rubbish bin",
+        "equivalent": true,
+        "cosine": 0.8414233326911926,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "desk lamp",
+        "b": "task lamp",
+        "equivalent": true,
+        "cosine": 0.7362899780273438,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "computer mouse",
+        "b": "mouse",
+        "equivalent": true,
+        "cosine": 0.9104685187339783,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "shelving unit",
+        "b": "shelving",
+        "equivalent": true,
+        "cosine": 0.9011985063552856,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "toolbox",
+        "b": "tool box",
+        "equivalent": true,
+        "cosine": 0.9228625297546387,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "band saw",
+        "b": "bandsaw",
+        "equivalent": true,
+        "cosine": 0.7499171495437622,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "floor lamp",
+        "b": "standing lamp",
+        "equivalent": true,
+        "cosine": 0.7253999710083008,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "cupboard",
+        "b": "cabinet",
+        "equivalent": true,
+        "cosine": 0.7352635860443115,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "power cord",
+        "b": "electrical cable",
+        "equivalent": true,
+        "cosine": 0.6482000350952148,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "potted plant",
+        "b": "plant in a pot",
+        "equivalent": true,
+        "cosine": 0.8546173572540283,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "suitcase",
+        "b": "travel case",
+        "equivalent": true,
+        "cosine": 0.5354507565498352,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "vacuum cleaner",
+        "b": "vacuum",
+        "equivalent": true,
+        "cosine": 0.8497620224952698,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "refrigerator",
+        "b": "fridge",
+        "equivalent": true,
+        "cosine": 0.9643971920013428,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "television",
+        "b": "tv",
+        "equivalent": true,
+        "cosine": 0.9575823545455933,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "bookcase",
+        "b": "bookshelf",
+        "equivalent": true,
+        "cosine": 0.7093609571456909,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "whiteboard",
+        "b": "white board",
+        "equivalent": true,
+        "cosine": 0.872692346572876,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "doorway",
+        "b": "door opening",
+        "equivalent": true,
+        "cosine": 0.7282226085662842,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "cardboard box",
+        "b": "carton box",
+        "equivalent": true,
+        "cosine": 0.5717177391052246,
+        "raw_accepted": false,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": false
+      },
+      {
+        "a": "staircase",
+        "b": "stairs",
+        "equivalent": true,
+        "cosine": 0.9179050922393799,
+        "raw_accepted": true,
+        "guard_relation": "equivalent_by_policy",
+        "guarded_accepted": true
+      },
+      {
+        "a": "footwear",
+        "b": "shoes",
+        "equivalent": true,
+        "cosine": 0.7527345418930054,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "light fixture",
+        "b": "lighting fixture",
+        "equivalent": true,
+        "cosine": 0.9455150365829468,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "plastic storage bin",
+        "b": "plastic storage container",
+        "equivalent": true,
+        "cosine": 0.8544937968254089,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "cabinet drawer",
+        "b": "drawer of a cabinet",
+        "equivalent": true,
+        "cosine": 0.9575908780097961,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "chair",
+        "b": "stool",
+        "equivalent": false,
+        "cosine": 0.5980513691902161,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "cabinet",
+        "b": "cabinet door",
+        "equivalent": false,
+        "cosine": 0.7996858358383179,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "power strip",
+        "b": "power adapter",
+        "equivalent": false,
+        "cosine": 0.5435016751289368,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "table",
+        "b": "table leg",
+        "equivalent": false,
+        "cosine": 0.7000124454498291,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "plant",
+        "b": "plant pot",
+        "equivalent": false,
+        "cosine": 0.7017194032669067,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "window",
+        "b": "window frame",
+        "equivalent": false,
+        "cosine": 0.7257193922996521,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "door",
+        "b": "door frame",
+        "equivalent": false,
+        "cosine": 0.7341004610061646,
+        "raw_accepted": false,
+        "guard_relation": "incompatible",
+        "guarded_accepted": false
+      },
+      {
+        "a": "shelving unit",
+        "b": "cabinet",
+        "equivalent": false,
+        "cosine": 0.4368358254432678,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "keyboard",
+        "b": "computer mouse",
+        "equivalent": false,
+        "cosine": 0.5282301902770996,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "desk",
+        "b": "workbench",
+        "equivalent": false,
+        "cosine": 0.5035574436187744,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "storage case",
+        "b": "trash bin",
+        "equivalent": false,
+        "cosine": 0.3167404532432556,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "tool case",
+        "b": "suitcase",
+        "equivalent": false,
+        "cosine": 0.32169365882873535,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "wall",
+        "b": "ceiling",
+        "equivalent": false,
+        "cosine": 0.5428544282913208,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "drawer cabinet",
+        "b": "drawer",
+        "equivalent": false,
+        "cosine": 0.8498148918151855,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "metal beam",
+        "b": "metal rod",
+        "equivalent": false,
+        "cosine": 0.6786234378814697,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "cardboard box",
+        "b": "wooden board",
+        "equivalent": false,
+        "cosine": 0.5597645044326782,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "floor mat",
+        "b": "floor",
+        "equivalent": false,
+        "cosine": 0.6693956851959229,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "bottle",
+        "b": "wine glass",
+        "equivalent": false,
+        "cosine": 0.5399123430252075,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "toolbox",
+        "b": "tool cabinet",
+        "equivalent": false,
+        "cosine": 0.6052496433258057,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "black equipment case",
+        "b": "speaker",
+        "equivalent": false,
+        "cosine": 0.13309447467327118,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "desk lamp",
+        "b": "microscope",
+        "equivalent": false,
+        "cosine": 0.31712543964385986,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "plastic bag",
+        "b": "shirt",
+        "equivalent": false,
+        "cosine": 0.3259802460670471,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "handrail",
+        "b": "support column",
+        "equivalent": false,
+        "cosine": 0.04895685613155365,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "cable tray",
+        "b": "metal duct",
+        "equivalent": false,
+        "cosine": 0.2757105529308319,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      }
+    ],
+    "development_check": [
+      {
+        "a": "recycle bin",
+        "b": "recycling bin",
+        "equivalent": true,
+        "cosine": 0.896378755569458,
+        "raw_accepted": true,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": true
+      },
+      {
+        "a": "notebook computer",
+        "b": "laptop",
+        "equivalent": true,
+        "cosine": 0.7891230583190918,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "armchair",
+        "b": "arm chair",
+        "equivalent": true,
+        "cosine": 0.634530246257782,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "garbage bin",
+        "b": "trash can",
+        "equivalent": true,
+        "cosine": 0.6028670072555542,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "ceiling light",
+        "b": "overhead light",
+        "equivalent": true,
+        "cosine": 0.6573928594589233,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "couch",
+        "b": "settee",
+        "equivalent": true,
+        "cosine": 0.2711213529109955,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "dining chair",
+        "b": "office chair",
+        "equivalent": false,
+        "cosine": 0.7373818159103394,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "bookcase",
+        "b": "wardrobe",
+        "equivalent": false,
+        "cosine": 0.38375478982925415,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "filing cabinet",
+        "b": "locker",
+        "equivalent": false,
+        "cosine": 0.10760407149791718,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "metal grate",
+        "b": "vent cover",
+        "equivalent": false,
+        "cosine": 0.1639125943183899,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "panel",
+        "b": "window",
+        "equivalent": false,
+        "cosine": 0.5235577821731567,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      },
+      {
+        "a": "drawer organizer",
+        "b": "parts organizer",
+        "equivalent": false,
+        "cosine": 0.6116334199905396,
+        "raw_accepted": false,
+        "guard_relation": "related_unresolved",
+        "guarded_accepted": false
+      }
+    ]
+  },
+  "limitation": "Finite development lexical pairs, no general zero-error guarantee; raw threshold selected without guard; check split frozen before encoding and not used for threshold"
+}

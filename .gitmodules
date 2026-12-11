@@ -1,0 +1,19 @@
+[submodule "realsg/script/thirdparty/Grounded-Segment-Anything"]
+	path = realsg/script/thirdparty/Grounded-Segment-Anything
+	url = https://github.com/g-ch/Grounded-Segment-Anything.git
+	branch = main
+[submodule "include/json"]
+	path = include/json
+	url = https://github.com/nlohmann/json.git
+[submodule "realsg/script/thirdparty/MV3DIS"]
+	path = realsg/script/thirdparty/MV3DIS
+	url = https://github.com/zybjn/MV3DIS.git
+[submodule "realsg/script/thirdparty/aq3d_segmentator"]
+	path = realsg/script/thirdparty/aq3d_segmentator
+	url = https://github.com/kenomo/segmentator.git
+[submodule "realsg/script/thirdparty/sam2"]
+	path = realsg/script/thirdparty/sam2
+	url = https://github.com/facebookresearch/sam2.git
+[submodule "realsg/script/thirdparty/segmast3r"]
+    path = realsg/script/thirdparty/segmast3r
+    url = https://github.com/SegMASt3R/segmast3r.git

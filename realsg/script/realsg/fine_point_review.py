@@ -1,0 +1,544 @@
+"""Raw RGB-D evidence, joint review-frame budget and transactional point review."""
+from __future__ import annotations
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image,ImageDraw
+from .fine_mask_inventory import parent_frames,mask_key
+from .fine_point_growth import POLICY,ORIGIN
+from .fine_mask_review import render_frames,IDENTITY_MERGE_PROTOCOL,IDENTITY_MERGE_PROMPT
+from .frontend_contract import json_sha
+from .stage_evidence import asset
+
+POINT_PROMPT='''Assign EVERY requested source point to exactly ONE existing SAME-PARENT identity.
+Do not create IDs or use unknown categories. Merge existing identities ONLY when
+the explicit duplicate-identity correction protocol below is satisfied. Earlier seed
+names and assignments are hypotheses: correct a requested point when the supplied
+evidence supports another existing same-parent identity. Do not reserve a point just
+to keep every identity nonempty. An identity left with zero points after completed
+review will be retired by the code; its measured points remain with their reviewed
+owners. Explicit exterior-depth exclusion below is the only POINT deletion exception.
+Numbered colored dots are actual raw RGB-D observations
+of the listed source points, not synthetic SAM masks. Use natural images, camera layout,
+depths, known mask context, and all complementary seed views. Display groups can cross
+object boundaries: split them point by point as needed; do NOT give an entire connected
+region one forced identity. Only requested point_id values may be assigned. A 1cm fused
+source point can have competing pure-mask measurements; choose its existing object owner
+from the actual target evidence, even when an earlier seed label was wrong.
+rgb_frontmost=false means the projected
+RGB pixel may be occluded: do NOT treat that pixel's foreground color as this point's
+object. An additional original-depth grayscale image marks the real depth-pixel sample;
+use complementary visible views and fixed references to resolve it. Return ONLY JSON:
+{"request_sha":"...","assignments":[{"point_id":"...","entity_id":"p17:e01",
+"evidence_frame_ids":["..."]}]}.
+Every cited frame must show that point or be an explicitly supplied reference.
+Some requested points may be marked ROOT_CANDIDATE. Their original pure seed mask
+measured this fused source voxel, but no exclusive seed voxel survived fusion.
+Compare that seed identity against every listed existing same-parent identity.
+Assign the point to the best supported existing identity; do not trust a possibly
+incorrect name and do not guess from proximity. A confirmed point becomes a fixed
+lock before same-parent geometric growth.
+OUTDOOR EXCEPTION: the entities may include internal exclude_outdoor tracks; these
+never become final objects. Clear exterior depth seen THROUGH a window/opening must
+not be absorbed into indoor plants, sills, curtains or window leaves, even if tiny.
+If a requested point itself is clearly exterior, add optional outdoor_points rows
+{point_id,disposition_reason,evidence_frame_ids}. Still assign that point exactly
+once to a same-parent candidate. Exclusion overrides only that measured source point
+at final export, across coarse/fine/RGB and support indices. Cite at least one actual
+observation of that requested point; a reference alone cannot authorize deletion.
+Only clearly exterior surfaces qualify. Keep real indoor small contents/window
+components and ambiguous points. Never exclude an entire mixed identity or parent.'''+IDENTITY_MERGE_PROMPT
+
+
+class RawIndex:
+    """Bounded frame-at-a-time lookup; no scene-wide raw point copies."""
+    def __init__(self,inventory):self.inventory=inventory
+    def frame(self,fid):
+        with np.load(self.inventory['frames'][fid]['raw_index']['path'],allow_pickle=False) as z:
+            return {k:z[k].copy() for k in z.files}
+    def candidates(self,rows,frames):
+        wanted=np.asarray(rows,np.int64);result={}
+        for fid in sorted(frames):
+            data=self.frame(fid);hit=np.isin(data['source_rows'],wanted)&(data['pixel_index']>=0)&np.isfinite(data['depth_m'])&(data['depth_m']>0)
+            if np.any(hit):result[fid]={k:v[hit] for k,v in data.items()}
+        return result
+
+
+def update_image_boundaries(graph,draft,inventory,parent_id,raw_index=None):
+    """One raw-depth boundary update on competing/low-margin interfaces only.
+
+    A lone occlusion edge never cuts the graph; repeated camera groups raise
+    positive traversal costs. Missing co-visibility abstains.
+    """
+    matrix=graph.matrix.tocoo();local=draft['owner'];pending=draft['review_reason']>0
+    select=(matrix.row<matrix.col)&((local[matrix.row]!=local[matrix.col])|pending[matrix.row]|pending[matrix.col])
+    i=matrix.row[select];j=matrix.col[select]
+    if not len(i):return {'candidate_edges':0,'updated_edges':0,'co_visible_edges':0,'raw_seconds':0.}
+    import time
+    started=time.perf_counter();index=raw_index or RawIndex(inventory)
+    rows=graph.rows;lookup=np.full(inventory['source_row_count'],-1,np.int64);lookup[rows]=np.arange(len(rows))
+    needed=np.zeros(len(rows),bool);needed[i]=True;needed[j]=True
+    votes=np.zeros(len(i),np.uint16);visible=np.zeros(len(i),np.uint16)
+    groups=inventory.get('view_groups',{}).get('frame_to_group',{})
+    bygroup={}
+    for fid in sorted(parent_frames(inventory,parent_id)):bygroup.setdefault(groups.get(fid,fid),[]).append(fid)
+    for fids in bygroup.values():
+        group_visible=np.zeros(len(i),bool);group_boundary=np.zeros(len(i),bool)
+        for fid in fids:
+            data=index.frame(fid);li=lookup[data['source_rows']]
+            safe=(li>=0)&(data['pixel_index']>=0)&np.isfinite(data['depth_m'])&(data['depth_m']>0)
+            safe&=data.get('visible',np.ones(len(safe),bool))
+            safe&=needed[np.maximum(li,0)]
+            if not np.any(safe):continue
+            selected=np.flatnonzero(safe);li=li[selected]
+            # Frontmost real sample per RGB pixel, and then per source row.
+            pix=data['pixel_index'][selected];depth=data['depth_m'][selected]
+            h,w=inventory['frames'][fid]['rgb_shape'];first=np.full(h*w,np.inf)
+            np.minimum.at(first,pix,depth);front=depth<=first[pix]+.005
+            selected=selected[front];li=li[front];depth=depth[front];pix=pix[front]
+            order=np.lexsort((data['raw_row_ids'][selected],depth,li));li=li[order];selected=selected[order]
+            _,first_index=np.unique(li,return_index=True);li=li[first_index];selected=selected[first_index]
+            z=np.full(len(rows),np.nan);px=np.full(len(rows),-1,np.int64)
+            z[li]=data['depth_m'][selected];px[li]=data['pixel_index'][selected]
+            common=(px[i]>=0)&(px[j]>=0);ii=np.flatnonzero(common)
+            if not len(ii):continue
+            # Far image pixels are not local surface-boundary witnesses.
+            dx=np.abs(px[i[ii]]%w-px[j[ii]]%w);dy=np.abs(px[i[ii]]//w-px[j[ii]]//w)
+            ii=ii[(dx<=12)&(dy<=12)]
+            group_visible[ii]=True
+            dz=np.abs(z[i[ii]]-z[j[ii]])
+            # Depth jump above local metric displacement; smooth slants abstain.
+            distance=graph.geometric[i[ii],j[ii]].A1*graph.policy['spacing_m']
+            depth_boundary=dz>np.maximum(.015,1.5*distance)
+            rgb=np.asarray(Image.open(inventory['frames'][fid]['rgb']['path']).convert('RGB'),float)/255.
+            # Detect a sharp measured image discontinuity along the segment,
+            # not a global appearance match. Smooth illumination differences
+            # are discounted; two independent camera groups are still needed.
+            t=np.linspace(0,1,7)
+            xa=px[i[ii]]%w;ya=px[i[ii]]//w;xb=px[j[ii]]%w;yb=px[j[ii]]//w
+            xx=np.rint(xa[:,None]+(xb-xa)[:,None]*t).astype(int)
+            yy=np.rint(ya[:,None]+(yb-ya)[:,None]*t).astype(int)
+            samples=rgb[yy,xx];steps=np.linalg.norm(np.diff(samples,axis=1),axis=2)
+            jump=steps.max(axis=1);variation=steps.sum(axis=1)
+            image_boundary=(jump>.25)&(jump/np.maximum(variation,1e-8)>.6)
+            group_boundary[ii[depth_boundary|image_boundary]]=True
+        visible+=group_visible;votes+=group_boundary
+    strength=np.where(votes>=2,votes/np.maximum(visible,1),0.)
+    delta=graph.matrix[i,j].A1*graph.policy['boundary_weight']*strength
+    extra=__import__('scipy.sparse',fromlist=['coo_matrix']).coo_matrix((np.r_[delta,delta],(np.r_[i,j],np.r_[j,i])),shape=graph.matrix.shape).tocsr()
+    graph.matrix=(graph.matrix+extra).tocsr()
+    return {'candidate_edges':len(i),'updated_edges':int(np.count_nonzero(delta)),
+            'co_visible_edges':int(np.count_nonzero(visible)), 'missing_boundary_edges':int(np.count_nonzero(visible==0)),
+            'raw_seconds':time.perf_counter()-started,'bounded_passes':1}
+
+
+def joint_budget(inventory,pid,mask_frames,point_frames):
+    frames=parent_frames(inventory,pid);mf=set(mask_frames);pf=set(point_frames)
+    if not (mf|pf)<=frames:raise ValueError('Review frame outside parent raw domain')
+    union=mf|pf
+    return {'total_frames':len(frames),'mask_review_frames':sorted(mf),'point_review_frames':sorted(pf),
+            'union_frames':sorted(union),'union_count':len(union),'frame_fraction':len(union)/max(1,len(frames)),
+            'maximum_review_frames':max(0,(len(frames)-1)//5),'accepted':5*len(union)<len(frames)}
+
+
+def plan_point_review(inventory,parent_id,draft,table,mask_review_frames=(),raw_index=None,
+                      root_identity_by_row=None):
+    rows=np.asarray(draft['review_rows'],np.int64);index=raw_index or RawIndex(inventory)
+    frames=parent_frames(inventory,parent_id);evidence=index.candidates(rows,frames) if len(rows) else {}
+    root_identity_by_row=root_identity_by_row or {}
+    visible_root_rows=set()
+    for data in evidence.values():
+        visible=np.asarray(data.get('visible',np.ones(len(data['source_rows']),bool)),bool)
+        visible_root_rows.update(map(int,data['source_rows'][visible]))
+    root_identity_by_row={int(row):ids for row,ids in root_identity_by_row.items()
+                          if int(row) in visible_root_rows}
+    # Seed images are already shown; prefer them for supplementary point tasks.
+    # Mask review union is retained; report repeated calls separately.
+    byframe={fid:set(map(int,data['source_rows'])) for fid,data in evidence.items()}
+    remaining=set(map(int,rows));chosen=[];seed=set(table['seed_frames']);prior=set(mask_review_frames)
+    while remaining:
+        available=[f for f in byframe if byframe[f]&remaining]
+        if not available:raise ValueError('POINT_EVIDENCE_MISSING: no readable raw RGB-D observation')
+        # Existing review frames cost no extra union slot. Otherwise maximize
+        # coverage; seed status is only a tie break, never a one-point detour.
+        existing=[f for f in available if f in prior]
+        fid=max(existing or available,key=lambda f:(len(byframe[f]&remaining),f in seed,f))
+        chosen.append(fid);remaining-=byframe[fid]
+    # Remove redundant early choices after all required points are covered.
+    for fid in list(chosen):
+        other=set().union(*(byframe[f] for f in chosen if f!=fid)) if len(chosen)>1 else set()
+        if set(map(int,rows))<=other:chosen.remove(fid)
+    # Count every actual task frame, including reused seed images. References
+    # alone are separate; repeated same-frame calls are never free.
+    budget=joint_budget(inventory,parent_id,mask_review_frames,chosen)
+    points=[];remaining=set(map(int,rows));allowed=[e['entity_id'] for e in table['entities']]
+    # Build only the chosen-frame reverse maps once, avoiding point×raw scans.
+    observations={}
+    for fid in chosen:
+        data=evidence[fid];sr=data['source_rows']
+        front=data.get('visible',np.ones(len(sr),bool))
+        order=np.lexsort((data['raw_row_ids'],data['depth_m'],~front,sr))
+        sorted_sr=sr[order];_,first=np.unique(sorted_sr,return_index=True)
+        for q in order[first]:
+            observations.setdefault(int(sr[q]),[]).append({'frame_id':fid,'raw_row_id':int(data['raw_row_ids'][q]),
+                'pixel_index':int(data['pixel_index'][q]),'depth_m':float(data['depth_m'][q]),
+                'depth_pixel_index':int(data.get('depth_pixel_index',data['pixel_index'])[q]),
+                'rgb_frontmost':bool(data.get('visible',np.ones(len(sr),bool))[q])})
+    for fid in chosen:
+        assigned=sorted(remaining&byframe[fid]);remaining-=set(assigned)
+        for row in assigned:
+            all_obs=observations[row];primary=next(o for o in all_obs if o['frame_id']==fid)
+            # At most two complementary actual observations per requested point.
+            # The raw index retains every omitted view for subsequent tasks.
+            extra=[o for o in all_obs if o['frame_id']!=fid]
+            groups=inventory.get('view_groups',{}).get('frame_to_group',{})
+            othergroup=[o for o in extra if groups.get(o['frame_id'],o['frame_id'])!=groups.get(fid,fid)]
+            shown=[primary]+((othergroup or extra)[:1] if extra else [])
+            point={'point_id':'p'+str(parent_id)+'s'+str(row),'parent_id':int(parent_id),
+                'source_row':row,'frame_id':fid,'candidates':allowed,'observations':shown}
+            roots=(root_identity_by_row or {}).get(int(row),[])
+            if roots:
+                point['root_candidate']=True;point['root_identity_candidates']=sorted(set(roots))
+                point['root_identity_labels']={e['entity_id']:e.get('name','') for e in table['entities']
+                    if e['entity_id'] in point['root_identity_candidates']}
+            points.append(point)
+    points.sort(key=lambda p:(tuple(o['frame_id'] for o in p['observations']),p['source_row']))
+    return {'schema':'fine_point_review_plan_v1','parent_id':int(parent_id),'points':points,
+            'frames':chosen,'reference_frames':list(table['seed_frames']),
+            'entities':table['entities'],'seed_labels':table['labels'],'budget':budget,
+            'repeated_seed_task_frames':sorted(set(chosen)&seed),'pending_points':len(points),
+            **({'separate_pairs':table['separate_pairs']} if table.get('separate_pairs') else {})}
+
+
+def render_point_batch(inventory,request,out):
+    out=Path(out);out.mkdir(parents=True,exist_ok=True);images=[];views=[]
+    colors=[(255,30,30),(0,255,80),(50,130,255),(255,180,0)]
+    for fid in request['review_frames']:
+        natural=Image.open(inventory['frames'][fid]['rgb']['path']).convert('RGB')
+        pts=[p for p in request['points'] if any(o['frame_id']==fid for o in p['observations'])]
+        # Separate overlapping labels (including distinct source rows at one
+        # pixel) onto different pages; never overwrite a requested point marker.
+        pages=[]
+        for p in pts:
+            obs=next(o for o in p['observations'] if o['frame_id']==fid)
+            x,y=obs['pixel_index']%natural.width,obs['pixel_index']//natural.width
+            chosen=None
+            for page in pages:
+                if len(page)<24 and all(abs(x-a)>34 or abs(y-b)>18 for _,a,b in page):chosen=page;break
+            if chosen is None:chosen=[];pages.append(chosen)
+            chosen.append((p,x,y))
+        for page_index,page in enumerate(pages):
+            block=[p for p,x,y in page];image=natural.copy();draw=ImageDraw.Draw(image);table=[]
+            for k,p in enumerate(block):
+                obs=next(o for o in p['observations'] if o['frame_id']==fid);px=obs['pixel_index'];x,y=px%image.width,px//image.width
+                label=str(k+1);color=colors[k%len(colors)]
+                draw.ellipse((x-2,y-2,x+2,y+2),fill=color)
+                tx=min(max(x+3,0),max(0,image.width-24));ty=min(max(y-8,0),max(0,image.height-12))
+                draw.rectangle((tx,ty,tx+len(label)*7,ty+11),fill='black');draw.text((tx,ty),label,fill=color)
+                table.append({'display_label':label,'point_id':p['point_id'],'pixel_xy':[x,y],
+                              'depth_m':obs['depth_m']})
+            path=out/(json_sha([request['batch_sha'],fid,page_index])+'.png');image.save(path)
+            refs=[inventory['frames'][fid]['rgb'],asset(path)];images.extend(refs)
+            standalone=[]
+            if any(not next(o for o in p['observations'] if o['frame_id']==fid)['rgb_frontmost'] for p in block):
+                frame=inventory['frames'][fid]
+                if not frame.get('depth'):raise ValueError('Original depth evidence required for RGB-occluded raw samples')
+                depth=np.asarray(Image.open(frame['depth']['path']),float)
+                valid=depth>0
+                high=float(np.percentile(depth[valid],98)) if np.any(valid) else 1.
+                gray=np.uint8(np.clip(depth/max(high,1),0,1)*255)
+                depth_image=Image.fromarray(gray).convert('RGB');dd=ImageDraw.Draw(depth_image)
+                for k,p in enumerate(block):
+                    obs=next(o for o in p['observations'] if o['frame_id']==fid)
+                    dp=obs['depth_pixel_index'];x,y=dp%depth_image.width,dp//depth_image.width
+                    if dp<0 or y>=depth_image.height:raise ValueError('Invalid original depth pixel')
+                    dd.ellipse((x-2,y-2,x+2,y+2),fill=colors[k%len(colors)])
+                    dd.text((max(0,min(x+3,depth_image.width-20)),max(0,min(y,depth_image.height-12))),str(k+1),fill=colors[k%len(colors)])
+                dp=out/(json_sha([request['batch_sha'],fid,page_index,'depth'])+'.png');depth_image.save(dp)
+                standalone=[asset(dp)];images+=standalone
+            views.append({'frame_id':fid,'view_id':fid+'_points_'+str(page_index),'rgb':inventory['frames'][fid]['rgb']['path'],
+                'bbox_xyxy':[0,0,natural.width,natural.height],'images':refs,'point_table':table,
+                'standalone_images':standalone,
+                'depth_display':{'kind':'original_depth_linear_grayscale_with_requested_raw_pixel_marks',
+                    'source':inventory['frames'][fid].get('depth'),'RGB_occlusion_is_not_visible_object_evidence':True} if standalone else None})
+    refs,refviews=render_frames(inventory,request['reference_frames'],[request['parent_id']],out/'references')
+    images+=refs;views+=refviews
+    return list({a['sha256']:a for a in images}.values()),views
+
+
+def build_point_batches(inventory,plan,maximum_points=96):
+    batches=[];groups=[];block=[];frame_union=set()
+    for point in plan['points']:
+        frames={o['frame_id'] for o in point['observations']}
+        if block and (len(block)>=maximum_points or len(frame_union|frames)>POLICY['review_batch_frames']):
+            groups.append(block);block=[];frame_union=set()
+        block.append(point);frame_union|=frames
+    if block:groups.append(block)
+    for block in groups:
+        frames=sorted({o['frame_id'] for p in block for o in p['observations']})
+        request={'kind':'fine_point_review','inventory_sha':inventory['inventory_sha'],
+            'parent_id':plan['parent_id'],'points':block,'review_frames':frames,
+            'reference_frames':plan['reference_frames'],'entities':plan['entities'],
+            'seed_labels':plan['seed_labels'],'point_index_space':'final_source_geometry_row'}
+        request['identity_merge_protocol']=IDENTITY_MERGE_PROTOCOL
+        if plan.get('separate_pairs'):request['separate_pairs']=plan['separate_pairs']
+        request['batch_sha']=json_sha(request);batches.append(request)
+    return batches
+
+
+def validate_point_review(request,response):
+    if not {'request_sha','assignments'}<=set(response) or set(response)-{'request_sha','assignments','outdoor_points','identity_merges'} or response['request_sha']!=request['request_sha']:
+        raise ValueError('Point review binding/schema mismatch')
+    from .fine_mask_review import validate_identity_merges
+    validate_identity_merges(request,response)
+    expected={p['point_id']:p for p in request['points']};found={}
+    if len(expected)!=len(request['points']) or len({p['source_row'] for p in request['points']})!=len(expected):
+        raise ValueError('Repeated point task source row')
+    for a in response['assignments']:
+        if set(a)!={'point_id','entity_id','evidence_frame_ids'}:raise ValueError('Invalid point review row')
+        key=a['point_id'];p=expected.get(key)
+        if p is None or key in found or a['entity_id'] not in p['candidates']:
+            raise ValueError('Duplicate/unrequested point or cross-parent identity')
+        evidence=a['evidence_frame_ids'];shown={o['frame_id'] for o in p['observations']}|set(request['reference_frames'])
+        if not isinstance(evidence,list) or not evidence or not set(evidence)<=shown:
+            raise ValueError('Point review cites unseen evidence')
+        found[key]=a['entity_id']
+    if set(found)!=set(expected):raise ValueError('Point review did not partition every requested point')
+    excluded=response.get('outdoor_points',[]);seen=set()
+    if not isinstance(excluded,list):raise ValueError('Invalid outdoor point evidence')
+    for evidence in excluded:
+        if set(evidence)!={'point_id','disposition_reason','evidence_frame_ids'}:raise ValueError('Invalid outdoor point fields')
+        key=evidence['point_id'];point=expected.get(key)
+        if point is None or key in seen:raise ValueError('Outdoor point duplicate/unrequested')
+        seen.add(key);frames=evidence['evidence_frame_ids'];shown={o['frame_id'] for o in point['observations']}
+        if (not isinstance(evidence['disposition_reason'],str) or not evidence['disposition_reason'].strip()
+            or not isinstance(frames,list) or not frames or not set(frames)<=shown):
+            raise ValueError('Outdoor point lacks actual displayed observation')
+    return found
+
+
+def apply_point_outdoor_review(tables,request,response):
+    """Keep typed source-point exclusions separately from fixed owner assignments."""
+    validate_point_review(request,response)
+    points={p['point_id']:p for p in request['points']};updates=[]
+    for evidence in response.get('outdoor_points',[]):
+        point=points[evidence['point_id']];pid=str(point['parent_id'])
+        if pid not in tables or int(pid)!=int(request['parent_id']):raise ValueError('Outdoor point foreign parent')
+        updates.append((pid,str(point['source_row']),{**evidence,'parent_id':int(pid),
+            'source_row':int(point['source_row']),'observed_frame_ids':sorted({o['frame_id'] for o in point['observations']})}))
+    for pid,row,evidence in updates:tables[pid].setdefault('outdoor_points',{})[row]=evidence
+
+
+
+def apply_point_review(owner,locked_owner,origin,request,response,metadata):
+    labels=validate_point_review(request,response);numeric={v['entity_id']:int(k) for k,v in metadata.items()}
+    points={p['point_id']:p for p in request['points']};updates=[]
+    for key,eid in labels.items():
+        p=points[key];r=p['source_row'];v=numeric[eid]
+        if r<0 or r>=len(owner) or locked_owner[r]>0 or metadata[str(v)]['parent_id']!=p['parent_id']:
+            raise ValueError('Point review attempted protected/foreign point change')
+        updates.append((r,v))
+    # Every validation above happens before the first write.
+    for r,v in updates:owner[r]=v;origin[r]=ORIGIN['point_review']
+    return [r for r,v in updates]
+
+
+def completed_point_review(folder,batch):
+    """Reuse a validated paid reply without rebinding its historical prompt.
+
+    Current task content must be identical; only serialization metadata and
+    renderer-added views belong to the original request, not the batch plan.
+    Missing responses use the normal request path, never an inferred answer.
+    """
+    from .stage_evidence import nested_assets
+    folder=Path(folder);path=folder/'response.json'
+    if not path.exists():return None
+    binding=json.loads((folder/'request.json').read_text())
+    request=binding['request'];saved=json.loads(path.read_text())
+    if (request.get('request_sha')!=json_sha({k:v for k,v in request.items() if k!='request_sha'})
+            or saved.get('request_sha')!=request.get('request_sha')
+            or saved.get('response_sha')!=json_sha(saved.get('response'))):
+        raise ValueError('Completed point review binding changed')
+    ignored={'model','protocol_code','request_sha','views','identity_merge_evidence'}
+    if {k:v for k,v in request.items() if k not in ignored}!=batch:
+        raise ValueError('Completed point review task changed')
+    validate_point_review(request,saved['response'])
+    nested_assets(binding['images']);nested_assets(saved['call'])
+    observations=json.loads((folder/'observations.json').read_text())
+    nested_assets(observations)
+    return request,saved['response'],observations
+
+
+def retire_reviewed_empty_identities(receipt,tables,records,owner,locked,coarse_owner,
+                                     reviewed_rows,required_roots):
+    """Retire only zero-point hypotheses after their mandatory review completed.
+
+    This does not move or delete a point, or merge any surviving identities.
+    Original seeds/paid replies stay immutable. A mask whose source support has
+    several reviewed owners remains a point partition, never a majority label.
+    """
+    import copy
+    from .fine_mask_inventory import rows_of
+    owner=np.asarray(owner);locked=np.asarray(locked);coarse=np.asarray(coarse_owner)
+    metadata=receipt['metadata'];present=set(map(int,np.unique(owner[owner>0])))
+    reviewed=set(map(int,reviewed_rows));retired={};by_entity={}
+    for identity,meta in metadata.items():
+        value=int(identity)
+        if value in present or meta.get('disposition')=='exclude_outdoor':continue
+        if not by_entity:
+            for m in records:by_entity.setdefault(receipt['labels'][mask_key(m)],[]).append(m)
+        roots=set(map(int,required_roots.get(str(identity),required_roots.get(value,[]))))
+        if not roots or not roots<=reviewed:
+            raise ValueError('Empty identity lacks completed root review: '+str(identity))
+        if (any(r<0 or r>=len(owner) for r in roots)
+                or np.any(locked[list(roots)]!=owner[list(roots)])
+                or np.any(owner[list(roots)]<=0) or np.any(locked==value)):
+            raise ValueError('Empty identity root review lacks retained point locks')
+        masks=by_entity.get(meta['entity_id'],[])
+        if not masks:raise ValueError('Empty identity has no measured mask evidence')
+        source=np.unique(np.concatenate([rows_of(m) for m in masks]))
+        pid=int(meta['parent_id'])
+        if (not roots<=set(map(int,source)) or np.any(owner[source]<=0)
+                or np.any(coarse[source]!=pid)):
+            raise ValueError('Retired identity point support is incomplete or foreign')
+        destinations={}
+        for target in np.unique(owner[source]):
+            target_meta=metadata.get(str(int(target)))
+            if target_meta is None or int(target_meta['parent_id'])!=pid:
+                raise ValueError('Retired identity point owner crosses parent')
+            destinations[str(int(target))]=int(np.count_nonzero(owner[source]==target))
+        retired[str(identity)]={
+            'entity_id':meta['entity_id'],'parent_id':pid,'name':meta.get('name',''),
+            'reason':'zero_points_after_completed_GPT_root_review',
+            'reviewed_source_rows':sorted(roots),'measured_support_points':len(source),
+            'support_owner_point_counts':destinations,
+            'seed_mask_keys':sorted(k for k,e in tables[str(pid)].get('labels',{}).items()
+                                    if e==meta['entity_id']),
+            'support_mask_keys':sorted(mask_key(m) for m in masks)}
+    active={k:copy.deepcopy(v) for k,v in metadata.items() if k not in retired}
+    from .fine_point_growth import validate_completed_owner
+    validate_completed_owner(owner,locked,coarse,active)
+    return active,{'retired':retired,'original_identity_count':len(metadata),
+        'active_identity_count':len(active),'point_count_unchanged':True,
+        'surviving_ids_unchanged':True}
+
+
+def merge_point_identities(receipt,tables,drafts,groups,owner,locked,coarse_owner):
+    """Relabel approved whole identities; preserve source geometry and parent."""
+    import copy
+    from .fine_mask_review import resolve_merge_decisions,apply_identity_merges
+    groups=resolve_merge_decisions(groups)
+    ts,ds,aliases=apply_identity_merges(tables,drafts,groups)
+    r=copy.deepcopy(receipt);numeric={v['entity_id']:int(k) for k,v in r['metadata'].items()}
+    mapping={numeric[e]:numeric[target] for e,target in aliases.items()}
+    result=np.asarray(owner).copy();locks=np.asarray(locked).copy();coarse=np.asarray(coarse_owner)
+    for old,new in mapping.items():
+        if old==new:continue
+        pid=int(r['metadata'][str(old)]['parent_id'])
+        if pid!=int(r['metadata'][str(new)]['parent_id']) or np.any(coarse[result==old]!=pid):
+            raise ValueError('Point identity merge crosses coarse parent')
+        result[np.asarray(owner)==old]=new;locks[np.asarray(locked)==old]=new
+    r['metadata']={k:v for k,v in r['metadata'].items() if mapping.get(int(k),int(k))==int(k)}
+    r['labels']={k:aliases.get(e,e) for k,e in r['labels'].items()}
+    r['table_sha']=json_sha(ts);r['assignment_sha']=json_sha(ds)
+    r.pop('receipt_sha',None);r['receipt_sha']=json_sha(r)
+    return r,ts,ds,result,locks,mapping,groups
+
+
+def materialize_reviewed_identities(out,inventory,tables,drafts,receipt,owner,locked,
+                                     coarse_owner,reviewed_rows,required_roots,merge_context=None):
+    """Write derived final identities; never rewrite original labels or calls.
+
+    Point-level replacements are materialized in support files for every affected
+    mask, including the original seed masks. Split masks keep separate support
+    records pointing at the same unchanged original contour.
+    """
+    import copy
+    from .fine_mask_inventory import rows_of,write_npz,validate_inventory
+    from .stage_evidence import nested_assets
+    from .gpt_vision import atomic_json
+    out=Path(out);marker=out/'point_review/identity_finalization.json'
+    active,audit=retire_reviewed_empty_identities(receipt,tables,inventory.get('masks',[]),
+        owner,locked,coarse_owner,reviewed_rows,required_roots)
+    if not audit['retired'] and not merge_context:return active,audit
+    if merge_context:audit['identity_merges']=merge_context
+    binding={'receipt_sha':json_sha(receipt),'tables_sha':json_sha(tables),
+        'drafts_sha':json_sha(drafts),'inventory_sha':inventory['inventory_sha'],
+        'points':asset(out/'completed_point_owner.npz'),'audit':audit}
+    if marker.exists():
+        saved=json.loads(marker.read_text())
+        if saved.get('binding')!=binding:raise ValueError('Reviewed identity finalization changed on resume')
+        nested_assets(saved['assets']);return active,audit
+    dest=out/'reviewed';dest.mkdir(exist_ok=True)
+    retired_entities={v['entity_id'] for v in audit['retired'].values()}
+    records=[];replacement={};all_labels={}
+    for m in inventory['masks']:
+        key=mask_key(m);eid=receipt['labels'][key]
+        if eid not in retired_entities:
+            records.append(copy.deepcopy(m));all_labels[key]=eid;replacement[key]=[(key,eid)]
+            continue
+        with np.load(m['support']['path'],allow_pickle=False) as z:
+            support={k:z[k].copy() for k in z.files}
+        source=rows_of(m);parts=[]
+        for target in sorted(map(int,np.unique(owner[source]))):
+            target_eid=active[str(target)]['entity_id'];selected=owner[source]==target
+            raw_selected=owner[support['raw_source_rows']]==target
+            piece={}
+            for k,v in support.items():
+                if k in {'source_rows','source_row_ids'}:piece[k]=v[selected]
+                elif k in {'raw_row_ids','raw_source_rows','pixel_index'}:piece[k]=v[raw_selected]
+                else:raise ValueError('Unsupported reviewed mask support array: '+k)
+            item=copy.deepcopy(m)
+            # Even a single-owner replacement has an explicit derived address.
+            item['mask_uid']=m['mask_uid']+'_reviewed_'+str(target)
+            item['original_mask_key']=key;item['assignment_basis']='completed_point_review'
+            path=dest/'mask_support'/(json_sha([key,target])+'.npz')
+            write_npz(path,**piece);item['support']=asset(path)
+            item['source_count']=int(np.count_nonzero(selected))
+            newkey=mask_key(item);records.append(item);all_labels[newkey]=target_eid
+            parts.append((newkey,target_eid))
+        replacement[key]=parts
+    inv=copy.deepcopy(inventory);inv['masks']=records
+    for frame in inv.get('frames',{}).values():
+        if 'mask_keys' in frame:
+            frame['mask_keys']=[newkey for key in frame['mask_keys']
+                                for newkey,_ in replacement.get(key,[(key,None)])]
+    inv.pop('inventory_sha',None);inv['inventory_sha']=json_sha(inv)
+    validate_inventory(inv,coarse_owner)
+    final_tables=copy.deepcopy(tables);final_drafts=copy.deepcopy(drafts)
+    for pid,table in final_tables.items():
+        old_entities=[e['entity_id'] for e in table['entities']]
+        table['entities']=[e for e in table['entities'] if e['entity_id'] not in retired_entities]
+        table['labels']={nk:ne for k,e in table['labels'].items()
+                         for nk,ne in replacement.get(k,[(k,e)])}
+        draft=final_drafts[pid]
+        draft['labels']={nk:ne for k,e in draft['labels'].items()
+                         for nk,ne in replacement.get(k,[(k,e)])}
+        for field in ('seed_keys','review_keys','weak_keys','supplemental_anchor_keys'):
+            if field in draft:
+                draft[field]=[nk for k in draft[field] for nk,_ in replacement.get(k,[(k,None)])]
+        for field in ('confidence','candidates','source_constraints'):
+            if field in draft:
+                draft[field]={k:v for k,v in draft[field].items()
+                              if receipt['labels'].get(k) not in retired_entities}
+        allowed={e['entity_id'] for e in table['entities']}
+        for confidence in draft.get('confidence',{}).values():
+            for field in ('identity_scores','distances_m'):
+                if field in confidence:
+                    confidence[field]=[v for e,v in zip(old_entities,confidence[field]) if e in allowed]
+        if 'candidates' in draft:
+            draft['candidates']={k:[e for e in values if e in allowed]
+                                 for k,values in draft['candidates'].items()}
+        # These are matching-time constraints, not final reviewed identities.
+        draft.pop('raw_equivalence_groups',None)
+    final_receipt=copy.deepcopy(receipt)
+    final_receipt.update(metadata=active,labels=all_labels,inventory_sha=inv['inventory_sha'],
+        table_sha=json_sha(final_tables),assignment_sha=json_sha(final_drafts))
+    final_receipt.pop('receipt_sha',None);final_receipt['receipt_sha']=json_sha(final_receipt)
+    for name,value in [('inventory.json',inv),('seed_tables.json',final_tables),
+                        ('assignments.json',final_drafts),('mask_assignment_receipt.json',final_receipt)]:
+        atomic_json(dest/name,value)
+    assets=[asset(p) for p in sorted(dest.rglob('*')) if p.is_file()]
+    atomic_json(marker,{'status':'complete','binding':binding,**audit,'assets':assets,
+        'original_paid_evidence_unchanged':True,'source_points_deleted':0})
+    return active,audit
