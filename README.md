@@ -12,10 +12,10 @@ It prepares isolated environments, verified model assets, AQ3D, and local model 
 
 ## Build a scene
 
-Run in Ubuntu-D. Supply the raw scan directory and a new output directory:
+Run in Linux or WSL2 from the repository root. Supply a supported RGB-D input directory and a new output directory:
 
 ```bash
-/home/lewisliu/RealSG/run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
+bash run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
 ```
 
 For N valid frames, the default stride is `s=min(8,max(1,N//500))`. The last frame of each complete stride group is selected, with no separate holdout. Examples: 1200 → 600 frames, 900 → all frames, 1500 → 500 frames, and 8000 → 1000 frames. All frames are used when N < 500; the maximum stride is 8. New builds reject legacy stride/holdout overrides, while resumed builds retain their frozen frame sequence. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration. No handwritten manifest, execution policy, or extra Python wrapper is required.
@@ -23,6 +23,23 @@ For N valid frames, the default stride is `s=min(8,max(1,N//500))`. The last fra
 Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, and text embeddings are part of the main pipeline. Configuration is read from the private `.gpt-vision.local.json` file. New scans incur GPT API charges. A valid model abstention is recorded separately from a failed request; failures cannot be presented as completed products.
 
 New builds use a fixed MV3DIS region-growing threshold of `0.6`, with no command-line override. This value follows the coarse-level visual acceptance choice and may create more initial fragments; quality across scenes still requires validation. The execution policy records the actual threshold, and existing runs retain their frozen policy.
+
+## Supported input formats and dataset adaptation
+
+The construction entry point accepts calibrated RGB-D frames in the layouts below. It does **not** automatically recognize and convert arbitrary dataset-native downloads. A flat directory is one supported layout; file-manager sorting has no effect on frame pairing.
+
+| Layout | Required files |
+| --- | --- |
+| Flat RGB-D | `_info.txt`, `frame-000000.color.png` (or JPG), `frame-000000.depth.png` (or PGM), and `frame-000000.pose.txt`, repeated with matching numeric frame IDs |
+| Organized RGB-D | `color/` (or `rgb/`), `depth/`, and `pose/` with matching numeric stems, plus `_info.txt` or a supported `calibration.json` |
+| Exported ScanNet | `sceneXXXX_XX.txt` and `exported/color/`, `exported/depth/`, `exported/pose/` with matching numeric stems |
+| 3RScan sequence | A scene root containing `sequence/_info.txt` and flat RGB-D/pose frame files |
+
+Every input must define pinhole camera intrinsics, RGB/depth registration, an explicit depth scale, uint16 optical-axis depth, and rigid camera-to-world pose matrices. The current source backend requires identity RGB/depth extrinsics; unregistered sensors need an explicit adapter. For organized RGB-D, `calibration.json` must provide the supported `scannet_sg_info_text` calibration fields, not an arbitrary dataset-specific JSON schema. Confidence images may be retained alongside the frames, but they do not replace depth or pose files.
+
+**ARKitScenes RAW downloads require preparation before construction.** Apple's timestamp-named RGB/depth folders, per-frame `.pincam` intrinsics, and `lowres_wide.traj` are not directly accepted by `--input`. An adapter must synchronize those assets, convert the pose convention, handle varying intrinsics, and produce a supported calibrated layout. Renaming images alone is insufficient. Similarly, a ScanNet `.sens` file or an unsupported MultiScan download must be decoded/adapted before it can enter the main pipeline. Ground-truth annotations are not required for construction.
+
+The graph-building pipeline is shared after input adaptation; dataset-native decoding is a separate preparation step. See [Setup and usage](docs/REALSG_SETUP.md) for the input contract.
 
 ## Enter an API key when starting a queue
 
