@@ -96,7 +96,12 @@ def find_queue(processes, requested=None):
         if (pid != os.getpid() and any(Path(x).name == 'run_realsg_queue.py' for x in args)
                 and '--watch' not in args and '--watch-pid' not in args
                 and scene_arguments(args) and (requested is None or pid == requested)):
-            matches.append((pid, scene_arguments(args)))
+            scenes = scene_arguments(args)
+            if '--local-work-root' in args and not os.environ.get('WSL_DISTRO_NAME'):
+                from .local_workspace import native_scene_paths
+                root = args[args.index('--local-work-root') + 1]
+                scenes = [(inp, native_scene_paths(root, out)[1]) for inp, out in scenes]
+            matches.append((pid, scenes))
     if len(matches) != 1:
         raise ValueError('No matching running queue found' if not matches else 'Multiple queues found; select one with --watch-pid PID')
     return matches[0]
@@ -153,6 +158,10 @@ class SceneReader:
 
     @staticmethod
     def read(out, reader):
+        # Retained native binding reports completion after SSD slot cleanup.
+        state = read_json(out.parent / 'workspace.json')
+        if state.get('work') == str(out) and state.get('phase') == 'archived':
+            return {'packaged': True, 'stages': []}
         product = read_json(out / 'product.json')
         from .product_format import published_product
         if product and published_product(out, product):

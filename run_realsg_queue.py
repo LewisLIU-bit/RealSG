@@ -255,8 +255,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
-    parser.add_argument('--local-work-root', help='Sequential WSL ext4 workspace under processed')
-    parser.add_argument('--archive-root', help='Verified final product archive on E drive')
+    parser.add_argument('--local-work-root', help='SSD checkpoint root; native Ubuntu runs without root, WSL retains its ext4 bind workflow')
+    parser.add_argument('--archive-root', help='Final product collection; completed SSD builds are archived automatically')
     parser.add_argument('--resume', action='store_true', help='Resume frozen runs; new scans start normally')
     parser.add_argument('--ask-api-key', action='store_true',
                         help='Prompt once for a hidden API key; pass only to this queue and its workers, never save it')
@@ -287,12 +287,13 @@ def main(argv=None):
 def dispatch_queue(args, scenes):
     """Run either queue mode inside the same temporary credential scope."""
     if args.local_work_root:
-        from realsg.local_workspace import run_serial
+        from realsg.local_workspace import run_serial, run_native_serial
         def run_one(one):
             return run_staggered(one, force_resume=True, min_memory_gb=args.min_free_memory_gb,
                 min_gpu_gb=args.min_free_gpu_gb, poll_seconds=args.resource_poll_seconds, max_active=1)
-        return run_serial(scenes, repo=REPO, work_root=Path(args.local_work_root).resolve(),
-            archive_root=Path(args.archive_root).resolve(), run_one=run_one, packaged=packaged_scene)
+        runner = run_serial if os.environ.get('WSL_DISTRO_NAME') else run_native_serial
+        return runner(scenes, repo=REPO, work_root=Path(args.local_work_root).expanduser().resolve(),
+            archive_root=Path(args.archive_root).expanduser().resolve(), run_one=run_one, packaged=packaged_scene)
     cap = args.max_active_scenes if args.max_active_scenes is not None else 'auto'
     print(f'queue: {len(scenes)} scene(s); max active={cap}; RAM/VRAM admission enabled', flush=True)
     print('queue: stage RAM/VRAM budgets control overlap; earlier scenes have priority; failures are isolated; no queue log/PID/temp files', flush=True)

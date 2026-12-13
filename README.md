@@ -159,8 +159,24 @@ Resolve the cause of these errors before continuing; do not delete records or by
 - `Previous paid dispatch has no response receipt; refusing duplicate payment`: a request was recorded as dispatched, but no verifiable response receipt is available. The service may already have charged for it, so execution stops to avoid an uninformed duplicate payment. Inspect response caches or service records before deciding how to retry; `--resume` alone does not necessarily resolve this state.
 - Missing/corrupt caches or mismatched inputs/configuration: locate the affected stage from the error and preserve the original evidence before repair. Do not delete completion markers, alter SHAs, or fabricate success to continue. Rebuilding experiments after algorithm changes uses `prepare_fine_restart.py` as described above; that is separate from ordinary checkpoint recovery.
 
-## WSL workspaces and E-drive archiving
+## SSD workspaces and automatic product archiving
 
-Providing both `--local-work-root /home/lewisliu/datasets/scannet-sg-processed/active` and `--archive-root /mnt/e/RealSG/scannet-sg-processed` to `run_realsg_queue.py` enables strictly sequential execution. Continue specifying scenes with `--scene INPUT OUTPUT`; execution still uses the official `run_realsg.sh`. For existing frozen tasks, construction is bound to a WSL ext4 copy, preserving absolute paths and cache validation. Packaging finishes on ext4; visualization commands point to the final E-drive product. The local product is validated once. After a successful copy, it is published to E: without rehashing every archived file, and the scene workspace is released. Failures retain ext4 checkpoints and stop this queue mode. The next scene starts only after validation and successful archiving. Repeat the original command after interruption to recover.
+Give the queue both --local-work-root (SSD checkpoints) and --archive-root (final products). Each --scene INPUT OUTPUT uses the final archive scene path as OUTPUT. The queue runs scenes sequentially, packages on the SSD, automatically copies each completed product to the archive, then releases its SSD scene data. Raw inputs and decoded caches remain reusable. A failure retains the SSD checkpoint and stops this mode; repeat the same command to resume. An interrupted archive copy resumes publication without rebuilding the graph. Different existing products are never overwritten.
 
-Admission estimates disk needs from existing point counts, frame counts, and migration size, retaining a 20 GiB reserve. This is an estimate, not a guarantee of peak usage for unseen scenes. Allocated but released blocks in a nonsparse WSL virtual disk can be reused by later scenes. Queues without these workspace/archive options retain their existing behavior.
+On native Ubuntu, writable mounted SSDs including NTFS are supported without sudo, bind mounts, or tmux. For example:
+
+```bash
+python -B run_realsg_queue.py \
+  --ask-api-key \
+  --input-cache-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/decoded" \
+  --local-work-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/runs" \
+  --archive-root "/media/lewisliu/新加卷/lewisliu/RealSG/products" \
+  --scene "/media/lewisliu/新加卷1/lewisliu/RealSG/inputs/arkitscenes/41048190" \
+          "/media/lewisliu/新加卷/lewisliu/RealSG/products/41048190"
+```
+
+Replace these machine-specific paths with your own mounted disks. Keep work, archive, raw inputs, and the repository separate. A second terminal can use python -B run_realsg_queue.py --watch --interval 10; it finds the active SSD workspace automatically.
+
+On WSL, the same options retain the existing ext4 bind-mount workflow: for example --local-work-root /home/lewisliu/datasets/scannet-sg-processed/active and --archive-root /mnt/e/RealSG/scannet-sg-processed. Existing frozen tasks preserve absolute paths through the bind mount. WSL disk admission estimates frame/point needs and retains a 20 GiB reserve. Native Ubuntu checks a 20 GiB work-disk reserve; this is not a guarantee of peak usage for unseen scenes.
+
+Publication validates the completed local product and uses successful copying as the archive receipt, without another full hash pass over the mechanical disk.

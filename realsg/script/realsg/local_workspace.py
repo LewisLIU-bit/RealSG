@@ -1,4 +1,4 @@
-"""Sequential WSL ext4 workspaces and E-drive product publication."""
+"""Sequential SSD workspaces with automatic final-product archiving."""
 from __future__ import annotations
 import fcntl
 import hashlib
@@ -142,7 +142,8 @@ def copy_verified(source,target,*,verify=True):
         if verify:
             expected[relative]=value.hexdigest()
             if digest(partial)!=expected[relative]:raise ValueError('Copy hash mismatch: '+relative)
-        try:shutil.copystat(path,partial)
+        try:
+            if verify:shutil.copystat(path,partial)
         except OSError as error:
             import errno
             from .frontend_export import _drvfs_windows_path
@@ -519,3 +520,109 @@ def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged):
             finally:workspace.close()
     finally:lock.close()
     return failure
+
+
+def native_scene_paths(work_root, destination):
+    """Stable SSD checkpoint location; the public output remains the archive."""
+    destination = Path(destination).resolve()
+    key = destination.name + '_' + hashlib.sha256(str(destination).encode()).hexdigest()[:12]
+    local = Path(work_root).resolve() / key
+    return local, local / 'scene'
+
+
+def _separate_paths(left, right):
+    return not (left.is_relative_to(right) or right.is_relative_to(left))
+
+
+def _native_storage_check(work_root, archive_root):
+    free = shutil.disk_usage(work_root).free
+    event('space_check', work_available_gib=round(free/GIB, 2),
+          archive_available_gib=round(shutil.disk_usage(archive_root).free/GIB, 2),
+          reserve_gib=20)
+    if free < 20*GIB:
+        raise OSError('Less than 20 GiB free on the work disk; checkpoint retained')
+
+
+def run_native_serial(scenes, *, repo, work_root, archive_root, run_one, packaged):
+    """Run on a writable data SSD, then publish to HDD; never mount as root."""
+    repo, work_root, archive_root = map(lambda p: Path(p).resolve(),
+                                       (repo, work_root, archive_root))
+    if not _separate_paths(work_root, archive_root):
+        raise ValueError('Work and archive directories must be separate')
+    for root in (work_root, archive_root):
+        if not _separate_paths(root, repo):
+            raise ValueError('Work and archive directories must be outside the repository')
+    for inp, destination in scenes:
+        if destination == archive_root or not destination.is_relative_to(archive_root):
+            raise ValueError('Scene OUTPUT must be a scene directory under --archive-root')
+        if not _separate_paths(inp, work_root) or not _separate_paths(inp, archive_root):
+            raise ValueError('Raw input, work and archive directories must be separate')
+    work_root.mkdir(parents=True, exist_ok=True)
+    archive_root.mkdir(parents=True, exist_ok=True)
+    lock = (work_root / '.workspace.lock').open('a+')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        for index, (inp, destination) in enumerate(scenes):
+            local, slot = native_scene_paths(work_root, destination)
+            state = local / 'workspace.json'
+            binding = {'input': str(inp), 'output': str(destination), 'work': str(slot)}
+            for path in (local, slot, state):
+                if path.is_symlink():
+                    raise ValueError('Symbolic native workspace')
+            if state.exists():
+                prior = json.loads(state.read_text())
+                if any(prior.get(k) != v for k, v in binding.items()):
+                    raise ValueError('Foreign native workspace; checkpoint retained')
+            elif local.exists() and any(local.iterdir()):
+                raise ValueError('Unbound nonempty native workspace')
+            if (not slot.exists() or (state.exists() and prior.get('phase') == 'archived')) and published_copy_receipt(destination):
+                if slot.exists():remove_directory(slot)
+                event('already_archived', destination=str(destination))
+                continue
+            if not slot.exists() and (destination / 'product.json').is_file():
+                if packaged(destination):
+                    event('already_archived', destination=str(destination))
+                    continue
+            if destination.exists() and not (destination / 'product.json').is_file():
+                raise FileExistsError('Unfinished/foreign archive output; retain it: ' + str(destination))
+            local.mkdir(exist_ok=True)
+
+            def mark(phase):
+                temp = state.with_suffix('.tmp')
+                temp.write_text(json.dumps({**binding, 'phase': phase}) + '\n')
+                os.replace(temp, state)
+
+            _native_storage_check(work_root, archive_root)
+            event('scene', index=index+1, total=len(scenes), scene=inp.name,
+                  output=str(destination), physical_work=str(slot))
+            mark('running')
+            try:
+                if not packaged(slot):
+                    old = os.environ.get('REALSG_ARCHIVE_DESTINATION')
+                    os.environ['REALSG_ARCHIVE_DESTINATION'] = str(destination)
+                    try:
+                        code = run_one([(inp, slot)])
+                    finally:
+                        if old is None:
+                            os.environ.pop('REALSG_ARCHIVE_DESTINATION', None)
+                        else:
+                            os.environ['REALSG_ARCHIVE_DESTINATION'] = old
+                    if code:
+                        mark('failed_checkpoint')
+                        event('failure_isolated', scene=inp.name, exit_code=code,
+                              checkpoint=str(slot), output=str(destination))
+                        return code
+                    if not packaged(slot):
+                        raise ValueError('Worker exited without a complete product; checkpoint retained')
+                mark('archiving')
+                archive_product(slot, destination)
+                mark('archived')
+                remove_directory(slot)
+                event('archived', destination=str(destination))
+            except Exception as error:
+                event('failed', scene=inp.name, error_type=type(error).__name__,
+                      error=str(error), checkpoint=str(slot))
+                return 1
+    finally:
+        lock.close()
+    return 0
