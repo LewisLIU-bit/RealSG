@@ -39,3 +39,23 @@ For an accepted coarse product, `--reuse-preprocessing-from CACHE --reuse-coarse
 ## Verification and products
 
 All project test suites, experiment scripts, temporary files, and validation logs are kept outside this repository under the datasets research_records directory. Do not create a tests directory or temporary validation files inside RealSG. Passing engineering checks does not establish scene segmentation quality. Final products contain data and portable viewer instructions; implementation code, weights, credentials, and build history are not delivered with each scene. See [Pipeline](PIPELINE.md), [Product format](PRODUCT_FORMAT.md), [Relations](SCENE_RELATIONS.md), and [Viewer](INTERACTIVE_VIEWER.md).
+
+## Native ARKitScenes, ScanNet and MultiScan inputs
+
+The official scene and queue entry points automatically detect and adapt one native scene before capture freezing. See the README's dataset-native input table for required files, commands, encoding limits, and cache behavior. No separate conversion script is required.
+
+Use --input-cache-root /absolute/path/to/cache/decoded to store prepared RGB-D outside the repository. The queue inherits this location for all scenes. The default is REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache. Pass the original raw input path and retain the same cache location when resuming.
+
+ARKitScenes accepts extracted sensor folders or individual official sensor ZIPs beside lowres_wide.traj. It matches RGB/depth to poses within 5 ms, supports adjacent rounded-millisecond intrinsic filenames as in Apple's loader, inverts official world-to-camera poses, and rectifies to the first eligible intrinsics. Confidence is optional and is not used as a depth filter.
+
+ScanNet accepts a .sens file directly or a scene folder with exactly one .sens file. Version 4 RGB JPEG/PNG/raw and uint16 depth zlib/raw are decoded one frame at a time. Invalid poses are excluded and counted. Non-identity extrinsics and unsupported OCCI compression fail rather than guessing registration.
+
+MultiScan accepts matching JSON metadata, JSONL camera records, MP4 video, and depth.zlib files. It checks frame counts, timestamps, encoding, and units, decodes raw-deflate depth into an external temporary file, rectifies varying intrinsics, and converts OpenGL camera axes to OpenCV. A fixed proper world rotation maps x->x, y->z, z->-y for a z-up world. Cross-scan alignment files are never read.
+
+All adapters keep native sources unchanged. Completion records bind the source files and every decoded output; complete caches are verified before reuse. Incomplete staging can be rebuilt or published after interruption. A completed cache with changed sources or damaged outputs is rejected. Preparation locks prevent concurrent writes to the same cache. Ground-truth labels/meshes are not read. Archive member paths and CRCs are validated during ARKitScenes extraction.
+
+Add --prepare-inputs-only to run_realsg.sh to stop after adaptation and input-cache checks, before model configuration/inference or paid requests. This does not create a product. --check-inputs remains the broader capture/policy preparation mode and is not equivalent to a completed graph.
+
+On native Ubuntu, decoded inputs and direct run output may use a writable mounted data SSD. The --local-work-root/--archive-root pair selects the separate WSL ext4 bind-mount workflow and must not be used for an unprivileged native Ubuntu NTFS workspace. Copy a successfully packaged scene to the archive disk after the queue succeeds; retain the SSD checkpoint on failure.
+
+Format references: Apple's ARKitScenes download_data.py and tenFpsDataLoader.py, ScanNet's SensReader/python/SensorData.py, and MultiScan's docs/staging_file_format.md and server/scripts/depth_decode.py. Dataset download permissions and original licenses continue to apply.

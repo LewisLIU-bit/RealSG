@@ -53,7 +53,8 @@ def run_pipeline(command, env):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--input", required=True, help="Supported RGB-D scene folder")
+    ap.add_argument("--input", required=True, help="Calibrated RGB-D, ARKitScenes RAW folder, ScanNet .sens/folder, or MultiScan RAW folder")
+    ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
     ap.add_argument("--stride", type=int, default=None, help="Legacy explicit stride; default uses stride <=8, at least 500 frames or all if fewer")
     ap.add_argument("--holdout-count", type=int, default=0)
@@ -73,6 +74,7 @@ def main(argv=None):
     ap.add_argument('--coarse-history', help='Retained construction_history.tar.gz for that product')
     ap.add_argument("--depth-visibility-mode",choices=["legacy","occlusion-aware"],default="occlusion-aware",help="Named depth-vote comparison; production default ignores foreground occlusion")
     ap.add_argument("--reuse-amg-from",help="Verified image/model-identical AMG pool, independent of depth votes")
+    ap.add_argument("--prepare-inputs-only", action="store_true", help="Decode/verify the input cache and stop before build configuration or model/API work")
     ap.add_argument("--check-inputs", action="store_true")
     ap.add_argument("--resume", action="store_true",
                     help="Resume from frozen inputs in an existing product directory")
@@ -99,6 +101,21 @@ def main(argv=None):
             raise FileNotFoundError("Resume product directory not found: " + str(out))
     elif out.exists():
         raise FileExistsError("Fresh output required: " + str(out))
+
+    sys.path.insert(0, str(SCRIPT))
+    from realsg.native_inputs import adapt_input
+    original_input = str(Path(args.input).expanduser().resolve(strict=True))
+    prepared_input = adapt_input(args.input, args.input_cache_root)
+    if args.prepare_inputs_only:
+        print(json.dumps({"stage": "input_adaptation", "status": "ready",
+                          "original_input": original_input, "prepared_input": str(prepared_input)}), flush=True)
+        return
+    input_binding_path = out / "construction/input/native_source.json"
+    input_binding = {"original_input": original_input, "prepared_input": str(prepared_input)}
+    if args.resume and input_binding_path.is_file():
+        if json.loads(input_binding_path.read_text()) != input_binding:
+            raise ValueError("Resume native source/cache path differs from the frozen run")
+    args.input = str(prepared_input)
 
     target_prompt = ROOT / "realsg/script/realsg/config/region_target_prompt.txt"
     name_policy = ROOT / "realsg/script/realsg/config/name_consensus_policy.json"
@@ -158,6 +175,8 @@ def main(argv=None):
         manifest, sampling_path = prepare_capture(
             args.input, internal, frame_stride=args.stride,
             holdout_count=args.holdout_count)
+        if original_input != str(prepared_input):
+            input_binding_path.write_text(json.dumps(input_binding, indent=2) + "\n")
         sampling = Path(sampling_path)
         capture = json.loads(manifest.read_text(encoding="utf-8"))
         sampling_value = json.loads(sampling.read_text(encoding="utf-8"))

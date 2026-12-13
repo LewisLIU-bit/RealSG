@@ -24,22 +24,41 @@ Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, 
 
 New builds use a fixed MV3DIS region-growing threshold of `0.6`, with no command-line override. This value follows the coarse-level visual acceptance choice and may create more initial fragments; quality across scenes still requires validation. The execution policy records the actual threshold, and existing runs retain their frozen policy.
 
-## Supported input formats and dataset adaptation
+## Dataset-native inputs and automatic adaptation
 
-The construction entry point accepts calibrated RGB-D frames in the layouts below. It does **not** automatically recognize and convert arbitrary dataset-native downloads. A flat directory is one supported layout; file-manager sorting has no effect on frame pairing.
+The same scene and queue entry points accept native ARKitScenes, ScanNet, and MultiScan sensor data. Pass one scene, not the dataset root. RealSG detects the layout, prepares a calibrated RGB-D cache, and then runs the shared graph-building pipeline. Existing calibrated flat, organized, exported ScanNet, and 3RScan sequence inputs still pass through directly; file-manager sorting does not matter.
 
-| Layout | Required files |
-| --- | --- |
-| Flat RGB-D | `_info.txt`, `frame-000000.color.png` (or JPG), `frame-000000.depth.png` (or PGM), and `frame-000000.pose.txt`, repeated with matching numeric frame IDs |
-| Organized RGB-D | `color/` (or `rgb/`), `depth/`, and `pose/` with matching numeric stems, plus `_info.txt` or a supported `calibration.json` |
-| Exported ScanNet | `sceneXXXX_XX.txt` and `exported/color/`, `exported/depth/`, `exported/pose/` with matching numeric stems |
-| 3RScan sequence | A scene root containing `sequence/_info.txt` and flat RGB-D/pose frame files |
+| Dataset | Accepted native scene input | Adaptation |
+| --- | --- | --- |
+| ARKitScenes | Scene folder containing `lowres_wide.traj` and `lowres_wide`, `lowres_depth`, `lowres_wide_intrinsics` as extracted folders or their official ZIP files; `confidence` folder/ZIP is optional | Synchronize timestamps within 5 ms, convert official world-to-camera poses to camera-to-world, and rectify per-frame intrinsics to the first eligible frame |
+| ScanNet | A version-4 `.sens` file, or a scene folder containing exactly one `.sens` file | Stream-decode RGB, uint16 depth, poses, camera intrinsics, and depth scale |
+| MultiScan | Scene folder containing matching `SCENE.json`, `SCENE.jsonl`, `SCENE.mp4`, and `SCENE.depth.zlib` | Decode video and raw-deflate depth, validate frame counts, rectify per-frame intrinsics, and convert camera/world axes |
 
-Every input must define pinhole camera intrinsics, RGB/depth registration, an explicit depth scale, uint16 optical-axis depth, and rigid camera-to-world pose matrices. The current source backend requires identity RGB/depth extrinsics; unregistered sensors need an explicit adapter. For organized RGB-D, `calibration.json` must provide the supported `scannet_sg_info_text` calibration fields, not an arbitrary dataset-specific JSON schema. Confidence images may be retained alongside the frames, but they do not replace depth or pose files.
+Download these assets from the dataset publishers first; graph construction does not automatically download datasets or accept license terms. A mesh or annotations alone cannot supply the required RGB-D trajectory. Labels, meshes, and cross-scan alignment files are not used by the native adapters. An outer scene ZIP/TAR must be extracted first; ARKitScenes' individual sensor ZIPs can remain compressed.
 
-**ARKitScenes RAW downloads require preparation before construction.** Apple's timestamp-named RGB/depth folders, per-frame `.pincam` intrinsics, and `lowres_wide.traj` are not directly accepted by `--input`. An adapter must synchronize those assets, convert the pose convention, handle varying intrinsics, and produce a supported calibrated layout. Renaming images alone is insufficient. Similarly, a ScanNet `.sens` file or an unsupported MultiScan download must be decoded/adapted before it can enter the main pipeline. Ground-truth annotations are not required for construction.
+Choose a persistent cache outside the repository. It holds decoded sensor frames, source bindings, recovery records, and temporary extraction/depth data. Native sources remain unchanged. For example:
 
-The graph-building pipeline is shared after input adaptation; dataset-native decoding is a separate preparation step. See [Setup and usage](docs/REALSG_SETUP.md) for the input contract.
+```bash
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/arkitscenes/41048190 --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/41048190
+
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/scannet/sceneXXXX_XX/sceneXXXX_XX.sens --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/sceneXXXX_XX
+
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/multiscan/scene_XXXXX_XX --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/scene_XXXXX_XX
+```
+
+Queues accept the same raw scene paths and share one decoded-input cache:
+
+```bash
+realsg/.runtime/main/bin/python run_realsg_queue.py --ask-api-key --input-cache-root /data/lewisliu/RealSG/cache/decoded --scene /path/to/native_scene /path/to/run_output
+```
+
+Without `--input-cache-root`, the adapter uses `REALSG_INPUT_CACHE_ROOT` or `~/datasets/realsg_input_cache`. Keep the cache path stable for resume. Repeat the original scene command with `--resume`, or repeat the queue command: complete decoded inputs are checked and reused, while interrupted conversion is recovered before construction. Changed sources or damaged completed caches are rejected; do not delete provenance or change hashes to bypass the check.
+
+To prepare/validate input only, add `--prepare-inputs-only` to the scene command. It stops before GPT configuration, model inference, or paid requests and does not create a graph product. Ordinary pipeline frame sampling runs after adaptation; adapters decode all valid native samples. Budget space for decoded RGB/depth frames in addition to the original archives/video; this can substantially exceed the download size. Progress is reported under `input_adaptation`.
+
+Supported native encodings are ScanNet SENS v4 JPEG/PNG/raw RGB and zlib/raw uint16 depth, and MultiScan H.264 with float16-meter or uint16-millimeter raw-deflate depth. Unsupported compression, non-identity sensor extrinsics needing registration, or inconsistent calibration fail explicitly. All prepared inputs require pinhole intrinsics, registered RGB/depth, uint16 optical-axis depth, an explicit scale, and rigid camera-to-world poses. RGB rectification uses bilinear sampling; depth uses nearest-neighbor sampling without synthesized depth values. Confidence does not replace depth or poses.
+
+See [Setup and usage](docs/REALSG_SETUP.md) for the input contract and [Pipeline](docs/PIPELINE.md) for subsequent construction.
 
 ## Enter an API key when starting a queue
 

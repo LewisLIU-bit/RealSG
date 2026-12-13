@@ -84,7 +84,7 @@ def resources_ready(min_memory_gb, min_gpu_gb):
 
 
 def scene_command(input_path, output_path, force_resume=False):
-    if not input_path.is_dir():
+    if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
     if output_path.exists() and not output_path.is_dir():
         raise NotADirectoryError(str(output_path))
@@ -253,6 +253,7 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
     parser.add_argument('--local-work-root', help='Sequential WSL ext4 workspace under processed')
     parser.add_argument('--archive-root', help='Verified final product archive on E drive')
@@ -269,6 +270,8 @@ def main(argv=None):
     if args.local_work_root and args.archive_root:
         from realsg.local_workspace import ensure_archive_mount
         ensure_archive_mount(args.archive_root)
+    if args.input_cache_root:
+        os.environ['REALSG_INPUT_CACHE_ROOT'] = str(Path(args.input_cache_root).expanduser().resolve())
     scenes = [(Path(a).expanduser().resolve(), Path(b).expanduser().resolve()) for a, b in args.scene]
     if len({out for _, out in scenes}) != len(scenes):
         parser.error('Each scene must have a distinct output directory')
