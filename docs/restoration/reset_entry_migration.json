@@ -1,7 +1,0 @@
-{
-  "path": "/home/lewisliu/RealSG/run_scannet_sg.sh",
-  "sha256_before": "e4fc0ba1f997e225b096d7c68309d3005bbcb5a227b8d0b25a095d8fac23ae23",
-  "reason": "Legacy RAM/Florence benchmark-oriented default replaced by direct RealSG current CLI; upstream original project retained separately",
-  "path_after": "/home/lewisliu/RealSG/run_realsg.sh",
-  "sha256_after": "7c05685d09b7893173401fc0dc647adbd5696e8f2f41e44ea1f626e1a7b34f8f"
-}

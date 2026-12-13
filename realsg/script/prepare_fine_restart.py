@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Plan or prepare a fine-stage restart; never launch a scene or call GPT."""
+from __future__ import annotations
+import argparse,json,shutil,sys,tempfile
+sys.dont_write_bytecode = True
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'realsg/script'))
+from realsg.run_lock import acquire_build_lock
+from realsg.stage_evidence import asset
+from realsg.gpt_vision import atomic_json
+
+PHASES=('seeds','match','review','point_grow','point_review','export')
+FILES={
+ 'seeds':{'seeds','seed_tables.json'},
+ 'match':{'parent_assignments','joint_evidence','assignment_drafts.json','matching_audit.json'},
+ 'review':{'review','assignments.json'},
+ 'point_grow':{'point_growth','point_growth_draft.npz','point_growth_audit.json','mask_assignment_receipt.json'},
+ 'point_review':{'point_review','reviewed','completed_point_owner.npz'},
+ 'export':{'retained','retained_coarse','retained_coarse_objects','outdoor_exclusion.json',
+   'final_support','visual_features','fine_owner.npy','completion.json','hierarchy.json','hierarchy.npz',
+   'instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json'},
+}
+
+
+def plan_restart(build,phase):
+    build=Path(build).resolve(strict=True);hier=build/'hierarchy'
+    if phase not in PHASES:raise ValueError('Unknown restart stage')
+    from realsg.cache_contract import verify_completed_outputs
+    required='seeds' if phase in {'seeds','match'} else PHASES[PHASES.index(phase)-1]
+    proof=hier/(required+'_completion.json')
+    if phase!='seeds':
+        if not proof.is_file():raise ValueError('Completed preceding stage required: '+required)
+        record=json.loads(proof.read_text())
+        if record.get('status')!='complete':raise ValueError('Incomplete preceding stage: '+required)
+        verify_completed_outputs(record)
+    paths=[]
+    for current in PHASES[PHASES.index(phase):]:
+        names=FILES[current]|{current+'_binding.json',current+'_completion.json','runtime_'+current}
+        paths.extend(hier/name for name in names if (hier/name).exists())
+        for suffix in ('.json','_failure.json','_preflight.json','.stdout.log','.stderr.log'):
+            p=build/'execution'/('fine_'+current+suffix)
+            if p.exists():paths.append(p)
+    for name in ('relations','completion.json'):
+        if (build/name).exists():paths.append(build/name)
+    paths.extend(p for p in (build/'execution').glob('scene_relations*') if p.is_file())
+    for path in paths:
+        if path.is_symlink() or not path.resolve().is_relative_to(build):
+            raise ValueError('Unsafe restart target: '+str(path))
+    return build,sorted(set(paths))
+
+
+def prepare(build,phase,apply=False):
+    build=Path(build).resolve(strict=True)
+    lock=acquire_build_lock(build)
+    try:
+        build,paths=plan_restart(build,phase)
+        result={'stage':phase,'build':str(build),'action':'prepared' if apply else 'plan',
+            'preserved':['source/AMG/coarse data','pair_features','paid replies in restart archive']+
+                (['fine seeds'] if phase!='seeds' else []),
+            'invalidate':[str(p.relative_to(build)) for p in paths],'scene_started':False}
+        if not apply:return result
+        base=Path('/home/lewisliu/datasets/research_records/fine_restarts');base.mkdir(exist_ok=True,parents=True)
+        archive=Path(tempfile.mkdtemp(prefix=build.parents[1].name+'_'+phase+'_',dir=base))
+        atomic_json(archive/'plan.json',result)
+        moved=[]
+        try:
+            for source in paths:
+                target=archive/source.relative_to(build);target.parent.mkdir(exist_ok=True,parents=True)
+                shutil.move(str(source),str(target));moved.append((source,target))
+        except BaseException:
+            for source,target in reversed(moved):
+                source.parent.mkdir(exist_ok=True,parents=True);shutil.move(str(target),str(source))
+            raise
+        result['archive']=str(archive);atomic_json(archive/'prepared.json',result)
+        return result
+    finally:lock.close()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build',required=True);parser.add_argument('--from-stage',choices=PHASES,required=True)
+    parser.add_argument('--apply',action='store_true',help='Archive affected derivatives; default only prints the plan')
+    args=parser.parse_args();print(json.dumps(prepare(args.build,args.from_stage,args.apply),ensure_ascii=False,indent=2))
+
+if __name__=='__main__':main()

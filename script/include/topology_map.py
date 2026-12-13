@@ -49,7 +49,8 @@ class ObjectNode(Node):
         visual_embedding: np.ndarray,
         text_embedding: np.ndarray,
         shape: Union[Cylinder, OrientedBox],
-        position: np.ndarray
+        position: np.ndarray,
+        box_center: Optional[np.ndarray] = None
     ):
         super().__init__(id)
         self.name = name    
@@ -58,6 +59,9 @@ class ObjectNode(Node):
         self.shape = shape
         # The following position is global and is only used for testing!!!
         self.position = position
+        offset = getattr(shape, "center_offset", None)
+        self.box_center = (np.asarray(box_center) if box_center is not None else
+                           np.asarray(position) + (np.asarray(offset) if offset is not None else 0))
 
     def update_visual_embedding(self, visual_embedding: np.ndarray):
         self.visual_embedding = (visual_embedding + self.visual_embedding) / 2
@@ -85,7 +89,8 @@ class ObjectNode(Node):
             visual_embedding=np.array(data['visual_embedding']),
             text_embedding=np.array(data['text_embedding']),
             shape=shape,
-            position=np.array(data['position'])
+            position=np.array(data['position']),
+            box_center=np.asarray(data['box_center']) if 'box_center' in data else None
         )
         
 
@@ -121,13 +126,22 @@ class Edge:
         target_id: str,
         distance: float,
         direction: np.ndarray,  # 3D vector representing direction
-        description: str
+        description: str,
+        relations=None,
+        metrics=None,
+        evidence_frame_ids=None
     ):
         self.source_id = source_id
         self.target_id = target_id
         self.distance = distance
         self.direction = direction
         self.description = description
+        if relations is not None:
+            self.relations = list(relations)
+        if metrics is not None:
+            self.metrics = dict(metrics)
+        if evidence_frame_ids is not None:
+            self.evidence_frame_ids = list(evidence_frame_ids)
 
     def update_spatial_info(self, distance: float, direction: np.ndarray):
         self.distance = distance
@@ -143,7 +157,10 @@ class Edge:
             target_id=data['target_id'],
             distance=data['distance'],
             direction=np.array(data['direction']),
-            description=data['description']
+            description=data['description'],
+            relations=data.get('relations'),
+            metrics=data.get('metrics'),
+            evidence_frame_ids=data.get('evidence_frame_ids')
         )
 
 
@@ -218,18 +235,7 @@ class TopologyMap:
         self.object_nodes = ObjectNodesHashTable()
         self.free_space_nodes = FreespaceNodesHashTable()
         self.edge_hypotheses: Dict[str, TopologyMapHypothesis] = {}
-        # Part embeddings belong to a distinct feature space from object embeddings.
-        self.part_nodes = {}
-        self.part_relations = []
         self.scene_graph = {}
-
-    def get_parts(self, parent_id: str, confirmed_only: bool = True):
-        return [part for part in self.part_nodes.values()
-                if str(part.get('parent_id')) == str(parent_id)
-                and (not confirmed_only or part.get('status') == 'confirmed')]
-
-    def get_entity(self, entity_id: str):
-        return self.object_nodes.get_node(str(entity_id)) or self.part_nodes.get(str(entity_id))
 
     def add_edge_hypothesis(self, edge_hypothesis: TopologyMapHypothesis):
         self.edge_hypotheses[edge_hypothesis.id] = edge_hypothesis
@@ -241,7 +247,10 @@ class TopologyMap:
         '''
         Write the topology map to a JSON string.
         '''
-        return json.dumps(self, default=lambda o: o.__dict__ if not isinstance(o, np.ndarray) else o.tolist(), indent=4)
+        data = dict(self.__dict__)
+        if not self.free_space_nodes.nodes:
+            data.pop('free_space_nodes', None)
+        return json.dumps(data, default=lambda o: o.__dict__ if not isinstance(o, np.ndarray) else o.tolist(), indent=4)
     
     def read_from_json(self, json_str: str):
         '''
@@ -256,8 +265,6 @@ class TopologyMap:
         self.object_nodes = ObjectNodesHashTable()
         self.free_space_nodes = FreespaceNodesHashTable()
         self.edge_hypotheses = {}
-        self.part_nodes = data.get('part_nodes') or {}
-        self.part_relations = data.get('part_relations') or []
         self.scene_graph = data.get('scene_graph') or {}
 
         # Handle object nodes

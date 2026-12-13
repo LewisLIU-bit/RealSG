@@ -1001,10 +1001,301 @@ def visualize_inference_results_points(results, map_ply_path, frame_ply_path, fr
     return tracking_id_colors
 
 
+def _load_comparison_rgb(rgb_path, map_cloud, bias_meter, topology_map_path=None):
+    """Require explicit pointwise correspondence; never infer it from proximity."""
+    if not os.path.isfile(rgb_path):
+        raise ValueError(f"Comparison RGB PLY not found: {rgb_path}")
+    rgb = o3d.io.read_point_cloud(str(rgb_path))
+    points = np.asarray(rgb.points).copy()
+    colors = np.asarray(rgb.colors)
+    if not len(points):
+        raise ValueError("RGB comparison requires nonempty source rows")
+    if not np.isfinite(points).all() or colors.shape != points.shape:
+        raise ValueError("Comparison PLY requires finite XYZ and genuine per-point RGB")
+    if not np.isfinite(colors).all() or (colors < 0).any() or (colors > 1).any():
+        raise ValueError("Comparison RGB must be finite and in [0, 1]")
+    points[:, 0] += bias_meter
+    instance_points = np.asarray(map_cloud.points)
+    if not np.array_equal(points, instance_points):
+        # Fine levels are exact subsets, bound by source row IDs rather than nearest neighbours.
+        from pathlib import Path
+        graph_path = Path(topology_map_path) if topology_map_path else None
+        graph = json.loads(graph_path.read_text()) if graph_path else {}
+        row_ref = graph.get("geometry_provenance", {}).get("row_mapping", "")
+        if ":" not in row_ref or graph_path is None:
+            raise ValueError("RGB XYZ rows differ and no explicit source row map was supplied")
+        relative, key = row_ref.rsplit(":", 1)
+        mapping_path = (graph_path.parent / relative).resolve(strict=True)
+        if not mapping_path.is_relative_to(graph_path.parent.resolve()):
+            raise ValueError("Source row map is outside product")
+        with np.load(mapping_path, allow_pickle=False) as data:
+            rows = data[key]
+        if (rows.ndim != 1 or rows.dtype.kind not in "iu" or len(rows) != len(instance_points)
+                or np.any(rows < 0) or np.any(rows >= len(points)) or len(np.unique(rows)) != len(rows)
+                or not np.array_equal(points[rows], instance_points)):
+            raise ValueError("Fine PLY differs from its explicit RGB source rows")
+    rgb.points = o3d.utility.Vector3dVector(points)
+    print(f"Linked RGB comparison: {len(points)} source XYZ rows; explicit level correspondence verified")
+    return rgb
+
+
+def _node_pick_callback(scene_widget, pick_positions, pick_infos, node_radius):
+    """Pick existing node centers without changing geometry or camera controls."""
+    import open3d.visualization.gui as gui
+    threshold = max(0.2, node_radius * 1.8)
+
+    def on_mouse(event):
+        if not (event.type == gui.MouseEvent.Type.BUTTON_DOWN
+                and event.is_modifier_down(gui.KeyModifier.SHIFT)
+                and event.is_button_down(gui.MouseButton.LEFT)):
+            return gui.Widget.EventCallbackResult.IGNORED
+        x, y = int(event.x - scene_widget.frame.x), int(event.y - scene_widget.frame.y)
+        width, height = int(scene_widget.frame.width), int(scene_widget.frame.height)
+        if not (0 <= x < width and 0 <= y < height):
+            return gui.Widget.EventCallbackResult.HANDLED
+
+        def on_depth(depth_image):
+            depth = np.asarray(depth_image)[y, x]
+            if not np.isfinite(depth) or depth >= 1.0:
+                print("No geometry under cursor.")
+                return
+            world = scene_widget.scene.camera.unproject(x, y, depth, width, height)
+            distances = np.linalg.norm(pick_positions - np.asarray(world), axis=1)
+            nearest = int(np.argmin(distances))
+            if distances[nearest] <= threshold:
+                info = pick_infos[nearest]
+                print(f"Picked node: {info['name']} (node id: {info['id']})")
+            else:
+                print(f"Clicked point is not close to a node center (nearest distance: {distances[nearest]:.3f}m)")
+
+        scene_widget.scene.scene.render_to_depth_image(on_depth)
+        return gui.Widget.EventCallbackResult.HANDLED
+
+    return on_mouse
+
+
+def _visualize_linked_rgb(rgb_cloud, map_cloud, geometries, screenshot_path,
+                          view_front, view_lookat, view_zoom, sync_log_path,
+                          map_ply_path, rgb_path, topology_map_path, enable_picking=False,
+                          pick_positions=None, pick_infos=None, node_radius=0.1):
+    """Use the existing Open3D renderer with two equal, bidirectionally linked views."""
+    import hashlib
+    import time
+    from pathlib import Path
+    import open3d.visualization.gui as gui
+    import open3d.visualization.rendering as rendering
+
+    if screenshot_path and (Path(screenshot_path).exists() or Path(str(screenshot_path) + ".json").exists()):
+        raise FileExistsError("Linked screenshot/receipt already exists; choose a new output path")
+    if sync_log_path and Path(sync_log_path).exists():
+        raise FileExistsError("Camera log already exists; choose a new output path")
+    app = gui.Application.instance
+    app.initialize()
+    window = app.create_window("RealSG | RGB + segmentation (linked cameras)", 1600, 900)
+    widgets = [gui.SceneWidget(), gui.SceneWidget()]
+    labels = [gui.Label("Original RGB"), gui.Label("Segmentation + topology")]
+    point_material = rendering.MaterialRecord()
+    # Legacy basic view lights estimated point normals. Its unlit GUI equivalent
+    # was the reason --show_rgb looked like picking even with picking disabled.
+    point_material.shader = "defaultUnlit" if enable_picking else "defaultLit"
+    point_material.point_size = 1.5
+    point_material.base_roughness = 1.0
+    rgb_material = rendering.MaterialRecord()
+    rgb_material.shader = "defaultUnlit"
+    rgb_material.point_size = 1.5
+    mesh_material = rendering.MaterialRecord()
+    mesh_material.shader = "defaultLit"
+    line_material = rendering.MaterialRecord()
+    line_material.shader = "unlitLine"
+    line_material.line_width = 2.0
+    for widget, label in zip(widgets, labels):
+        widget.scene = rendering.Open3DScene(window.renderer)
+        widget.scene.set_background(np.array([1., 1., 1., 1.]))
+        if not enable_picking:
+            # Match the basic viewer's plain white background and direct colors.
+            widget.scene.view.set_post_processing(False)
+        # Open3D's optional interactive LOD would hide points; keep every row.
+        widget.enable_scene_caching(False)
+        window.add_child(widget)
+        window.add_child(label)
+    widgets[0].scene.add_geometry("original_rgb", rgb_cloud, rgb_material, False)
+    for i, geom in enumerate(geometries):
+        material = (point_material if isinstance(geom, o3d.geometry.PointCloud) else
+                    line_material if isinstance(geom, o3d.geometry.LineSet) else mesh_material)
+        widgets[1].scene.add_geometry(f"existing_geometry_{i}", geom, material, False)
+
+    bounds = map_cloud.get_axis_aligned_bounding_box()
+    center = np.asarray(map_cloud.get_center() if view_lookat is None else view_lookat, dtype=float)
+    front = np.asarray([0.15, -0.85, 0.5] if view_front is None else view_front, dtype=float)
+    zoom = 0.65 if view_zoom is None else float(view_zoom)
+    if not np.isfinite(center).all() or not np.isfinite(front).all() or np.linalg.norm(front) < 1e-8:
+        raise ValueError("Initial camera center/front must be finite and front nonzero")
+    if not np.isfinite(zoom) or zoom <= 0:
+        raise ValueError("View zoom must be positive and finite")
+    front /= np.linalg.norm(front)
+    if not enable_picking:
+        # Point normals are unoriented, as in the legacy visualizer. Illuminate
+        # both sides instead of making back-facing measured surfaces black.
+        instance_scene = widgets[1].scene.scene
+        instance_scene.enable_sun_light(False)
+        instance_scene.set_indirect_light_intensity(45000.)
+        for index, direction in enumerate((front, -front, np.array([1., 0., 0.]), np.array([-1., 0., 0.]))):
+            instance_scene.add_directional_light(f"basic_fill_{index}", np.ones(3), direction, 50000., False)
+    up = np.array([0., 0., 1.])
+    if abs(np.dot(up, front)) > 0.99:
+        up = np.array([0., 1., 0.])
+    radius = max(float(np.linalg.norm(bounds.get_extent())) / 2, 0.1)
+    eye = center + front * (radius / np.tan(np.deg2rad(30)) * 0.65 / zoom)
+    state = {"active": 0, "last": None, "size": None, "resized": True, "syncs": 0}
+    log = open(sync_log_path, "x", encoding="utf-8") if sync_log_path else None
+
+    def camera_state(widget):
+        camera = widget.scene.camera
+        return np.concatenate([camera.get_view_matrix().ravel(),
+                               camera.get_projection_matrix().ravel(),
+                               np.asarray(widget.center_of_rotation).ravel()])
+
+    def reset_camera():
+        for widget in widgets:
+            widget.setup_camera(60., bounds, center.astype(np.float32))
+            widget.look_at(center.astype(np.float32), eye.astype(np.float32), up.astype(np.float32))
+            widget.center_of_rotation = center.astype(np.float32)
+            distance = float(np.linalg.norm(eye - center))
+            widget.scene.camera.set_projection(60., 1., max(radius * 1e-4, 0.001),
+                                               max(radius * 100, distance + radius * 4),
+                                               rendering.Camera.FovType.Vertical)
+        state["resized"] = True
+        state["last"] = None
+
+    def on_layout(context):
+        rect = window.content_rect
+        title_height = int(context.theme.font_size * 1.7)
+        gap = 4
+        width = max(1, (int(rect.width) - gap) // 2)
+        height = max(1, int(rect.height) - title_height)
+        for i in range(2):
+            x = rect.x + i * (width + gap)
+            labels[i].frame = gui.Rect(x + 6, rect.y, width - 6, title_height)
+            widgets[i].frame = gui.Rect(x, rect.y + title_height, width, height)
+        new_size = (width, height)
+        if new_size != state["size"]:
+            state["resized"] = True
+            state["size"] = new_size
+
+    picker = (_node_pick_callback(widgets[1], pick_positions, pick_infos, node_radius)
+              if enable_picking else None)
+
+    def mouse_callback(index):
+        def on_mouse(event):
+            if index == 1 and picker is not None:
+                result = picker(event)
+                if result == gui.Widget.EventCallbackResult.HANDLED:
+                    return result
+            if event.type in (gui.MouseEvent.Type.BUTTON_DOWN, gui.MouseEvent.Type.DRAG,
+                              gui.MouseEvent.Type.WHEEL):
+                state["active"] = index
+            return gui.Widget.EventCallbackResult.IGNORED
+        return on_mouse
+
+    def key_callback(index):
+        def on_key(event):
+            state["active"] = index
+            if event.type == gui.KeyEvent.Type.DOWN and event.key == gui.KeyName.R:
+                reset_camera()
+                return gui.Widget.EventCallbackResult.HANDLED
+            return gui.Widget.EventCallbackResult.IGNORED
+        return on_key
+
+    def on_tick():
+        src = state["active"]
+        if state["resized"] and state["size"]:
+            camera = widgets[src].scene.camera
+            width, height = state["size"]
+            camera.set_projection(camera.get_field_of_view(), width / height,
+                                  camera.get_near(), camera.get_far(),
+                                  camera.get_field_of_view_type())
+        current = camera_state(widgets[src])
+        changed = state["last"] is None or not np.array_equal(current, state["last"][src])
+        if not (changed or state["resized"]):
+            return False
+        target = 1 - src
+        widgets[target].scene.camera.copy_from(widgets[src].scene.camera)
+        widgets[target].center_of_rotation = np.asarray(widgets[src].center_of_rotation).copy()
+        snapshots = [camera_state(widget) for widget in widgets]
+        error = float(np.max(np.abs(snapshots[0] - snapshots[1])))
+        if error > 1e-6:
+            raise RuntimeError(f"Linked camera divergence: {error}")
+        state["last"] = snapshots
+        state["resized"] = False
+        state["syncs"] += 1
+        if log:
+            log.write(json.dumps({"time_unix": time.time(), "source": "left" if src == 0 else "right",
+                                  "max_camera_error": error, "viewport": state["size"],
+                                  "view": widgets[src].scene.camera.get_view_matrix().tolist(),
+                                  "projection": widgets[src].scene.camera.get_projection_matrix().tolist()}) + "\n")
+            log.flush()
+        for widget in widgets:
+            widget.force_redraw()
+        return True
+
+    window.set_on_layout(on_layout)
+    window.set_on_tick_event(on_tick)
+    for i, widget in enumerate(widgets):
+        widget.set_on_mouse(mouse_callback(i))
+        widget.set_on_key(key_callback(i))
+    reset_camera()
+    print("Linked views: drag/translate/wheel in either pane; R resets both; "
+          + ("Shift + Left Click on a right-pane node prints its name." if enable_picking else "basic rendering; picking disabled."), flush=True)
+    try:
+        if screenshot_path:
+            for _ in range(15):
+                app.run_one_tick()
+            on_tick()
+            width, height = state["size"]
+            images = [np.asarray(app.render_to_image(widget.scene, width, height)) for widget in widgets]
+            from PIL import Image, ImageDraw
+            preview = Image.new("RGB", (width * 2 + 4, height + 30), "white")
+            draw = ImageDraw.Draw(preview)
+            for i, arr in enumerate(images):
+                preview.paste(Image.fromarray(arr).convert("RGB"), (i * (width + 4), 30))
+                draw.text((i * (width + 4) + 8, 8), labels[i].text, fill="black")
+            preview.save(str(screenshot_path))
+            def digest(path):
+                return hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
+            receipt = {"schema": "realsg_linked_rgb_figure_v2", "time_unix": time.time(),
+                       "point_counts": {"rgb": len(rgb_cloud.points), "instances": len(map_cloud.points)}, "point_size": 1.5,
+                       "all_points_retained": True, "filtering": False, "picking": bool(enable_picking),
+                       "instance_point_shader": point_material.shader,
+                       "rgb_point_shader": rgb_material.shader,
+                       "post_processing": bool(enable_picking),
+                       "instance_lighting": ("unlit" if enable_picking else "two_sided_four_directional_fill_50000_indirect_45000"),
+                       "map_ply": {"path": str(map_ply_path), "sha256": digest(map_ply_path)},
+                       "rgb_ply": {"path": str(rgb_path), "sha256": digest(rgb_path)},
+                       "topology": {"path": str(topology_map_path), "sha256": digest(topology_map_path)},
+                       "renderer_sha256": digest(__file__),
+                       "cli_sha256": digest(Path(__file__).parents[1] / "visualize_map.py"),
+                       "view": widgets[0].scene.camera.get_view_matrix().tolist(),
+                       "projection": widgets[0].scene.camera.get_projection_matrix().tolist(),
+                       "viewport": state["size"], "max_camera_error": float(np.max(np.abs(camera_state(widgets[0]) - camera_state(widgets[1])))),
+                       "screenshot_sha256": digest(screenshot_path)}
+            Path(str(screenshot_path) + ".json").write_text(json.dumps(receipt, indent=2) + "\n")
+        else:
+            app.run()
+    finally:
+        if log:
+            log.close()
+        if screenshot_path:
+            window.close()
+            app.run_one_tick()
+    print(f"Linked camera updates: {state['syncs']}")
+
+
 def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=None, bias_meter=0.0, instance_colors=None, node_radius=0.1, show_bboxes=True, show_edges=True, hypothesis_id="default_hypothesis", enable_picking=False,
-                             show_parts=False, show_part_points=False, include_provisional_parts=False,
-                             part_radius=0.035, check_only=False, screenshot_path=None,
-                             view_front=None, view_lookat=None, view_zoom=None):
+                             check_only=False, screenshot_path=None,
+                             view_front=None, view_lookat=None, view_zoom=None,
+                             compare_rgb_path=None, sync_log_path=None, max_object_points=None,
+                             show_context_points=False, node_ids=None, parent_id=None,
+                             interactive=False, show_nodes=False):
     """
     Visualize the map PLY file with object node positions from topology map highlighted.
     
@@ -1019,10 +1310,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
         show_edges: Whether to show edges between nodes (default: True)
         hypothesis_id: ID of the hypothesis to visualize edges for (default: "default_hypothesis")
         enable_picking: Enable node picking in the same map window.
-        show_parts: Add child nodes and dashed hierarchy edges to this renderer.
-        show_part_points: Also show saved part point clouds; disabled to preserve map detail.
-        include_provisional_parts: Include unconfirmed child nodes.
-        part_radius: Radius of child nodes in world meters.
+        interactive: Use runtime overlays and relationship inspection in the legacy renderer.
         check_only: Prepare and validate the same geometry without a graphics window.
         screenshot_path: Save the same scene using a hidden legacy window.
     
@@ -1031,6 +1319,12 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     """
     if not np.isfinite(node_radius) or node_radius <= 0:
         raise ValueError("Object radius must be finite and positive")
+    if sync_log_path and not compare_rgb_path:
+        raise ValueError("--sync_log_path requires --compare_rgb_path")
+    if max_object_points is not None and max_object_points <= 0:
+        raise ValueError("Object point-count filtering requires a positive limit")
+    if show_context_points and max_object_points is None and node_ids is None and parent_id is None:
+        raise ValueError("Context display requires a point-count, node or parent selection")
     print("\nVisualizing map with object node positions...")
     
     # Load topology map if not provided
@@ -1048,12 +1342,32 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
             topology_map = TopologyMap()
             topology_map.read_from_json(f.read())
     
+    from utils.scene_inspection import inspection_selection,inspection_colors
+    selected_ids,inspection_roles=inspection_selection(topology_map_path,node_ids,parent_id) if topology_map_path else (None,{})
+    focused=node_ids is not None or parent_id is not None
+    automatic_focus_center=view_lookat is None
+    if focused:
+        show_edges=False
+        if view_lookat is None:
+            centers=[np.asarray(node.position) for key,node in topology_map.object_nodes.nodes.items() if int(key) in selected_ids]
+            view_lookat=np.mean(centers,axis=0).tolist()
+    selected_cloud = None
+    if max_object_points is not None:
+        selected_cloud = o3d.io.read_point_cloud(map_ply_path)
+        encoded = np.rint(np.asarray(selected_cloud.colors) * 255).astype(np.int64)
+        point_ids = encoded @ np.array([1, 255, 255**2], dtype=np.int64)
+        ids, counts = np.unique(point_ids, return_counts=True)
+        size_ids = {int(rid) for rid, count in zip(ids, counts) if rid > 0 and count < max_object_points}
+        selected_ids=size_ids if selected_ids is None else selected_ids & size_ids
+
     # Extract object node positions and shapes
     object_node_positions = []
     object_node_info = []
     bbox_geometries = []
     
     for node_id, node in topology_map.object_nodes.nodes.items():
+        if selected_ids is not None and int(node_id) not in selected_ids:
+            continue
         # Convert Eigen::Vector3f to numpy array
         position = np.array([node.position[0], node.position[1], node.position[2]], dtype=np.float32)
         object_node_positions.append(position)
@@ -1065,7 +1379,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
         })
         
         # Create bounding box if shape exists and show_bboxes is True
-        if show_bboxes and node.shape is not None:
+        if show_bboxes and not interactive and node.shape is not None:
             try:
                 bbox = create_bbox_from_shape(node.shape, position, bias_meter)
                 if bbox is not None:
@@ -1080,12 +1394,14 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     
     # Create edge geometries if requested
     edge_geometries = []
-    if show_edges:
+    if show_edges and not interactive:
         print("Creating edge visualizations...")
         
         # Create a map from node ID to position for edge lookup
         id_to_node_position_map = {}
         for node_id, node in topology_map.object_nodes.nodes.items():
+            if selected_ids is not None and int(node_id) not in selected_ids:
+                continue
             position = np.array([node.position[0], node.position[1], node.position[2]], dtype=np.float32)
             # Apply bias to position
             position[0] += bias_meter
@@ -1093,6 +1409,8 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
         
         # Add free space nodes to the position map
         for node_id, node in topology_map.free_space_nodes.nodes.items():
+            if selected_ids is not None:
+                continue
             position = np.array([node.position[0], node.position[1], node.position[2]], dtype=np.float32)
             # Apply bias to position
             position[0] += bias_meter
@@ -1138,7 +1456,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
         return None
     
     # Load map point cloud
-    map_cloud = o3d.io.read_point_cloud(map_ply_path)
+    map_cloud = selected_cloud if selected_cloud is not None else o3d.io.read_point_cloud(map_ply_path)
     print(f"Loaded map cloud with {len(map_cloud.points)} points")
     
     # Bias the map cloud by bias_meter meters in the x-axis
@@ -1146,9 +1464,30 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     map_cloud_points[:, 0] += bias_meter  # Add bias_meter meters to x-coordinate
     map_cloud.points = o3d.utility.Vector3dVector(map_cloud_points)
     
+    rgb_comparison = (_load_comparison_rgb(compare_rgb_path, map_cloud, bias_meter, topology_map_path)
+                      if compare_rgb_path else None)
+
     # Decode the unchanged base-255 instance encoding across all RGB channels.
     encoded = np.rint(np.asarray(map_cloud.colors) * 255).astype(np.int64)
     map_tracking_ids = encoded[:, 0] + 255 * encoded[:, 1] + 255**2 * encoded[:, 2]
+    if focused:
+        focus_points=np.asarray(map_cloud.points)[np.isin(map_tracking_ids,list(selected_ids))]
+        if not len(focus_points):raise ValueError('Selected nodes have no PLY points')
+        if view_zoom is None:
+            scene_extent=max(float(np.linalg.norm(map_cloud.get_axis_aligned_bounding_box().get_extent())),.1)
+            focus_extent=max(float(np.linalg.norm(focus_points.max(0)-focus_points.min(0))),.1)
+            # Legacy ViewControl zoom grows the field of view; GUI linked zoom grows magnification.
+            view_zoom=(min(15.,.65*scene_extent/focus_extent) if enable_picking and not interactive
+                       else max(.02,min(.65,.65*focus_extent/scene_extent)))
+        if automatic_focus_center:
+            view_lookat=((focus_points.max(0)+focus_points.min(0))/2).tolist()
+    if selected_ids is not None and not show_context_points:
+        visible_ids = {int(row['id']) for row in object_node_info}
+        selected_rows = np.flatnonzero(np.isin(map_tracking_ids, list(visible_ids)))
+        map_cloud = map_cloud.select_by_index(selected_rows.tolist())
+        # The shared RGB pane remains the full source, including for subset fine levels.
+        map_tracking_ids = map_tracking_ids[selected_rows]
+        print(f"Display only: {len(visible_ids)} objects, {len(selected_rows)} points (<{max_object_points})")
     unique_map_ids = np.unique(map_tracking_ids)
     print(f"Found {len(unique_map_ids)} unique tracking IDs in map")
     if instance_colors is None:
@@ -1158,6 +1497,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     new_map_colors = instance_colors[palette_indices] / 255.0
     new_map_colors[map_tracking_ids == 0] = np.array([0.4, 0.4, 0.4])
     new_map_colors = new_map_colors * 0.8 + 0.1
+    new_map_colors=inspection_colors(map_tracking_ids,new_map_colors,selected_ids if show_context_points else None,inspection_roles)
     tracking_id_colors = {int(i): instance_colors[int(i) % len(instance_colors)] / 255.0
                           for i in unique_map_ids}
 
@@ -1177,15 +1517,38 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     # Bias the node positions by bias_meter meters in x
     biased_node_positions = object_node_positions.copy()
     biased_node_positions[:, 0] += bias_meter
+
+    if interactive:
+        if not topology_map_path:
+            raise ValueError('Interactive relation viewing requires the product topology_map_path')
+        if check_only:
+            from utils.interactive_relation_view import load_level
+            level = load_level(topology_map_path, map_ply_path, cloud=map_cloud,
+                               point_ids=map_tracking_ids, selected_ids=selected_ids, bias=bias_meter)
+            print({'interactive': True, 'objects': len(level['nodes']),
+                   'edge_records': len(level['edges']), 'base_points': len(map_cloud.points)})
+        else:
+            from utils.interactive_relation_view import visualize_relations
+            visualize_relations(map_cloud, rgb_comparison, topology_map_path, map_ply_path,
+                                node_radius=node_radius, show_bboxes=show_bboxes,
+                                show_nodes=show_nodes, show_edges=show_edges,
+                                selected_ids=selected_ids, point_ids=map_tracking_ids, bias=bias_meter, focused=focused,
+                                allow_levels=selected_ids is None,
+                                screenshot_path=screenshot_path, view_front=view_front,
+                                view_lookat=view_lookat, view_zoom=view_zoom, sync_log_path=sync_log_path)
+        return tracking_id_colors
     
     # Create node spheres for visualization (BLUE color)
     node_spheres = []
     print(f"Creating {len(biased_node_positions)} object node spheres...")
     
     for i, (pos, info) in enumerate(zip(biased_node_positions, object_node_info)):
+        if focused and not enable_picking:continue
         sphere = o3d.geometry.TriangleMesh.create_sphere(radius=node_radius)
         sphere.translate(pos)
         sphere.paint_uniform_color([0.0, 0.0, 1.0])  # Blue for object nodes
+        if enable_picking:
+            sphere.compute_vertex_normals()
         node_spheres.append(sphere)
         
         # Print node information
@@ -1193,7 +1556,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     
     # Create free space node spheres (blue color like C++)
     free_space_spheres = []
-    if hasattr(topology_map, 'free_space_nodes') and topology_map.free_space_nodes:
+    if selected_ids is None and hasattr(topology_map, 'free_space_nodes') and topology_map.free_space_nodes:
         print(f"Creating {len(topology_map.free_space_nodes.nodes)} free space node spheres...")
         
         for node_id, node in topology_map.free_space_nodes.nodes.items():
@@ -1204,6 +1567,8 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
             sphere = o3d.geometry.TriangleMesh.create_sphere(radius=0.1)  # Larger radius for free space nodes
             sphere.translate(position)
             sphere.paint_uniform_color([0.0, 0.0, 1.0])  # Blue for free space nodes
+            if enable_picking:
+                sphere.compute_vertex_normals()
             free_space_spheres.append(sphere)
             
             print(f"  Free Space Node {node_id}: Position ({position[0]:.3f}, {position[1]:.3f}, {position[2]:.3f})")
@@ -1215,25 +1580,24 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
     if show_edges and edge_geometries:
         geometries.extend(edge_geometries)
     
-    # Append the part layer to the original scene instead of creating another viewer.
-    part_geometries, part_picks, part_stats = [], [], {}
-    if show_parts:
-        if topology_map_path is None:
-            raise ValueError("Part overlays require a saved graph path")
-        from utils.part_visualization import build_part_overlay
-        part_geometries, part_picks, part_stats = build_part_overlay(
-            topology_map_path, tracking_id_colors, part_radius, bias_meter,
-            show_part_points, include_provisional_parts)
-        if not show_edges:
-            part_geometries = [(kind, geom) for kind, geom in part_geometries if kind != 'line']
-            part_stats['part_of_links'] = 0
-        geometries.extend(geom for _, geom in part_geometries)
     print({"objects": len(node_spheres), "object_edges": len(edge_geometries),
-           "bounding_boxes": len(bbox_geometries), "base_points": len(map_cloud.points), **part_stats})
+           "bounding_boxes": len(bbox_geometries), "base_points": len(map_cloud.points)})
     if check_only:
         return tracking_id_colors
-    if screenshot_path:
-        enable_picking = False
+    if compare_rgb_path and not enable_picking:
+        from utils.legacy_rgb_view import visualize_legacy_rgb
+        visualize_legacy_rgb(rgb_comparison, map_cloud, geometries, screenshot_path,
+                             view_front, view_lookat, view_zoom, sync_log_path,
+                             focused=focused)
+        return tracking_id_colors
+    if compare_rgb_path:
+        _visualize_linked_rgb(rgb_comparison, map_cloud, geometries, screenshot_path,
+                              view_front, view_lookat, view_zoom, sync_log_path,
+                              map_ply_path, compare_rgb_path, topology_map_path,
+                              enable_picking=enable_picking,
+                              pick_positions=biased_node_positions,
+                              pick_infos=object_node_info, node_radius=node_radius)
+        return tracking_id_colors
 
     # Visualize
     print(f"Visualizing {len(geometries)} geometries...")
@@ -1254,11 +1618,7 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
             import open3d.visualization.gui as gui
             import open3d.visualization.rendering as rendering
         except ModuleNotFoundError as e:
-            print(
-                "Picking mode requested, but Open3D GUI is not available "
-                f"({e}). Falling back to legacy visualizer (no picking)."
-            )
-            enable_picking = False
+            raise RuntimeError("Picking requested but Open3D GUI is unavailable") from e
 
     if enable_picking:
         app = gui.Application.instance
@@ -1293,13 +1653,6 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
         for i, edge in enumerate(edge_geometries):
             scene_widget.scene.add_geometry(f"edge_{i}", edge, line_material)
 
-        part_line_material = rendering.MaterialRecord()
-        part_line_material.shader = "unlitLine"
-        part_line_material.line_width = 1.2
-        for index, (kind, geom) in enumerate(part_geometries):
-            material = {"mesh": mesh_material, "points": pcd_material, "line": part_line_material}[kind]
-            scene_widget.scene.add_geometry(f"part_overlay_{index}", geom, material)
-
         bounds = scene_widget.scene.bounding_box
         scene_widget.setup_camera(60.0, bounds, bounds.get_center())
 
@@ -1308,45 +1661,29 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
 
         window.set_on_layout(_on_layout)
 
-        pick_infos = object_node_info + part_picks
-        pick_positions = np.vstack([biased_node_positions] + [p["position"][None, :] for p in part_picks])
-        node_names = [info["name"] for info in pick_infos]
-        node_ids = [info["id"] for info in pick_infos]
-        pick_threshold = max(0.2, node_radius * 1.8)
-
-        def _on_mouse(event):
-            if event.type == gui.MouseEvent.Type.BUTTON_DOWN and event.is_modifier_down(gui.KeyModifier.SHIFT):
-                x = int(event.x - scene_widget.frame.x)
-                y = int(event.y - scene_widget.frame.y)
-                w = int(scene_widget.frame.width)
-                h = int(scene_widget.frame.height)
-                if x < 0 or y < 0 or x >= w or y >= h:
-                    return gui.Widget.EventCallbackResult.HANDLED
-
-                def _depth_callback(depth_image):
-                    depth = np.asarray(depth_image)[y, x]
-                    if depth >= 1.0:
-                        print("No geometry under cursor.")
-                        return
-
-                    world = scene_widget.scene.camera.unproject(x, y, depth, w, h)
-                    click_point = np.array(world, dtype=np.float32)
-                    dists = np.linalg.norm(pick_positions - click_point, axis=1)
-                    nearest_idx = int(np.argmin(dists))
-                    nearest_dist = float(dists[nearest_idx])
-
-                    if nearest_dist <= pick_threshold:
-                        print(f"Picked node: {node_names[nearest_idx]} (node id: {node_ids[nearest_idx]})")
-                    else:
-                        print(f"Clicked point is not close to a node center (nearest distance: {nearest_dist:.3f}m)")
-
-                scene_widget.scene.scene.render_to_depth_image(_depth_callback)
-                return gui.Widget.EventCallbackResult.HANDLED
-
-            return gui.Widget.EventCallbackResult.IGNORED
-
-        scene_widget.set_on_mouse(_on_mouse)
-        app.run()
+        pick_infos = object_node_info
+        pick_positions = biased_node_positions
+        scene_widget.set_on_mouse(_node_pick_callback(scene_widget, pick_positions, pick_infos, node_radius))
+        if view_front is not None or view_lookat is not None or view_zoom is not None:
+            center = np.asarray(map_cloud.get_center() if view_lookat is None else view_lookat, dtype=float)
+            front = np.asarray([0.15, -0.85, 0.5] if view_front is None else view_front, dtype=float)
+            front /= np.linalg.norm(front)
+            radius = max(float(np.linalg.norm(bounds.get_extent())) / 2, 0.1)
+            zoom = 0.65 if view_zoom is None else float(view_zoom)
+            eye = center + front * (radius / np.tan(np.deg2rad(30)) * 0.65 / zoom)
+            up = np.array([0., 0., 1.])
+            if abs(np.dot(front, up)) > 0.99:
+                up = np.array([0., 1., 0.])
+            scene_widget.look_at(center.astype(np.float32), eye.astype(np.float32), up.astype(np.float32))
+        if screenshot_path:
+            for _ in range(15):
+                app.run_one_tick()
+            image = app.render_to_image(scene_widget.scene, int(scene_widget.frame.width), int(scene_widget.frame.height))
+            o3d.io.write_image(str(screenshot_path), image)
+            window.close()
+            app.run_one_tick()
+        else:
+            app.run()
     else:
         vis = o3d.visualization.VisualizerWithKeyCallback()
         # Stop if the graphics context cannot be created.
@@ -1371,16 +1708,9 @@ def visualize_map_with_nodes(map_ply_path, topology_map_path=None, topology_map=
                 "Open3D render options are unavailable: "
                 "graphics initialization did not complete."
             )
-        render_option.point_size = 1.5
-        render_option.background_color = np.array([1.0, 1.0, 1.0])
-        render_option.mesh_show_back_face = True
-
-        if screenshot_path or view_front is not None or view_lookat is not None or view_zoom is not None:
-            view = vis.get_view_control()
-            view.set_lookat(map_cloud.get_center() if view_lookat is None else view_lookat)
-            view.set_front([0.15, -0.85, 0.5] if view_front is None else view_front)
-            view.set_up([0, 0, 1])
-            view.set_zoom(0.65 if view_zoom is None else view_zoom)
+        from utils.legacy_rgb_view import configure_legacy_view, initial_legacy_camera
+        configure_legacy_view(vis, focused=focused)
+        initial_legacy_camera(vis, map_cloud, screenshot_path, view_front, view_lookat, view_zoom)
         if screenshot_path:
             for _ in range(5):
                 vis.poll_events()
@@ -1705,7 +2035,10 @@ def create_bbox_from_shape(shape, position, bias_meter=0.0):
     """
     try:
         # Apply bias to position
-        biased_position = position.copy()
+        biased_position = np.asarray(position, dtype=float).copy()
+        offset = getattr(shape, "center_offset", None)
+        if offset is not None:
+            biased_position += np.asarray(offset, dtype=float)
         biased_position[0] += bias_meter
         
         # Check shape type by class name or type method

@@ -1,48 +1,191 @@
 # RealSG
 
-把带标定和位姿的RGB-D扫描构建为实测对象点云与ScanNet-SG原生成品。当前主链为SAM2 AMG无类别掩码、MV3DIS分割、DINOv3可见owner掩码池化、GPT逐对象命名/描述、名称归约与ScanNet-SG导出。首轮GPT场景识图和GroundingDINO具名mask融合已移出主流程。位姿修复、物理层级和跨扫描身份仍是后续研究。
+Build measured object point clouds and native ScanNet-SG products from calibrated RGB-D scans with camera poses. The pipeline uses SAM2 AMG, MV3DIS geometry segmentation, SpatialLM boundaries, GPT multiview naming, and DINOv3/SBERT features. It exports coarse and fine levels plus a coarse level without building-envelope structures. At the fine level, GPT establishes identities from up to six complementary seed views; SegMASt3R and spatial evidence associate the original AMG masks across frames, followed by point completion within each coarse parent. The pipeline does not run full-scene SAM3/GroundingDINO redetection. The public entry point includes fine association and outdoor-point removal. Offline checks do not establish segmentation quality across scenes.
 
-## 一条建图命令
+## Installation
 
-在Ubuntu-D运行，输入原始扫描目录，输出必须是新目录：
+Run the resumable installer after cloning with submodules:
+
+    bash install_realsg.sh
+
+It prepares isolated environments, verified model assets, AQ3D, and local model paths. Repeat the same command after interruption; run bash install_realsg.sh --check to validate an installation. See [Installation](docs/INSTALLATION.md) for Linux/CUDA prerequisites, private-release authentication, model licenses, and existing-environment reuse. Requirements are listed in requirements.txt and the two realsg/requirements-*.txt overlays. No GPT API key is needed during installation.
+
+## Build a scene
+
+Run in Linux or WSL2 from the repository root. Supply a supported RGB-D input directory and a new output directory:
 
 ```bash
-/home/lewisliu/RealSG/run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
+bash run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
 ```
 
-默认每3帧取1帧，留出12帧不参与生成，source体素1cm。可用`--stride`、`--holdout-count`调整采帧。支持的目录和标定见[使用与环境](docs/REALSG_SETUP.md)。无需手写manifest、policy或额外Python。
+For N valid frames, the default stride is `s=min(8,max(1,N//500))`. The last frame of each complete stride group is selected, with no separate holdout. Examples: 1200 → 600 frames, 900 → all frames, 1500 → 500 frames, and 8000 → 1000 frames. All frames are used when N < 500; the maximum stride is 8. New builds reject legacy stride/holdout overrides, while resumed builds retain their frozen frame sequence. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration. No handwritten manifest, execution policy, or extra Python wrapper is required.
 
-逐对象GPT区域识别、名称校准、DINOv3视觉向量和文本向量导出均在主流程里。配置使用项目已有`.gpt-vision.local.json`；新扫描会产生GPT调用费用。模型成功弃权与请求失败分别记录，失败不能被包装成成功成品。
+Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, and text embeddings are part of the main pipeline. Configuration is read from the private `.gpt-vision.local.json` file. New scans incur GPT API charges. A valid model abstention is recorded separately from a failed request; failures cannot be presented as completed products.
 
-## 单扫描建图与跨扫描匹配
+New builds use a fixed MV3DIS region-growing threshold of `0.6`, with no command-line override. This value follows the coarse-level visual acceptance choice and may create more initial fragments; quality across scenes still requires validation. The execution policy records the actual threshold, and existing runs retain their frozen policy.
 
-两条流程分开维护。单扫描入口只构建一个扫描的点云和 `topology_map.json`，不会运行或导入匹配算法。跨扫描代码集中在 `scannet/script/matching/`，读取已完成的单扫描成品和共享 `ScanBundle` 契约，独立输出匹配证据或候选；它不回写单扫描点云或拓扑图。当前匹配脚本属于研究/诊断工具，候选不代表已确认身份。
+## Dataset-native inputs and automatic adaptation
 
-- `scannet/script/matching/tools/run_static_alignment.py`：静态扫描对的几何/特征基线。
-- `scannet/script/matching/tools/run_multiscan_evidence.py`：多扫描视角证据调度。
-- `scannet/script/matching/tools/associate_scan_objects.py`、`associate_multiscan_objects.py`：根据已冻结证据生成关联候选。
-- `scannet/script/matching/tools/patch_evidence.py`：提取/核验局部视觉证据并计算扫描对证据。
-- `matching/` 下的其余模块：特征适配、视图预算、部分指派和候选聚合。
-- 共享接口留在 `realsg/graph_contract.py` 与 `realsg/scan_bundle.py`；单扫导出负责提供可读的图和扫描包，匹配侧只消费它们。
+The same scene and queue entry points accept native ARKitScenes, ScanNet, and MultiScan sensor data. Pass one scene, not the dataset root. RealSG detects the layout, prepares a calibrated RGB-D cache, and then runs the shared graph-building pipeline. Existing calibrated flat, organized, exported ScanNet, and 3RScan sequence inputs still pass through directly; file-manager sorting does not matter.
 
-## 成品与查看
+| Dataset | Accepted native scene input | Adaptation |
+| --- | --- | --- |
+| ARKitScenes | Scene folder containing `lowres_wide.traj` and `lowres_wide`, `lowres_depth`, `lowres_wide_intrinsics` as extracted folders or their official ZIP files; `confidence` folder/ZIP is optional | Synchronize timestamps within 5 ms, convert official world-to-camera poses to camera-to-world, and rectify per-frame intrinsics to the first eligible frame |
+| ScanNet | A version-4 `.sens` file, or a scene folder containing exactly one `.sens` file | Stream-decode RGB, uint16 depth, poses, camera intrinsics, and depth scale |
+| MultiScan | Scene folder containing matching `SCENE.json`, `SCENE.jsonl`, `SCENE.mp4`, and `SCENE.depth.zlib` | Decode video and raw-deflate depth, validate frame counts, rectify per-frame intrinsics, and convert camera/world axes |
 
-`OUTPUT/`顶层只包含自然色`source_rgb.ply`、当前粒度实例ID色`instance_cloud.ply`、对应`topology_map.json`、`visualization_config.json`、`VISUALIZE.md`、`product.json`及一个`construction/`。RGB点云在建图中自动生成。`construction/`只收本场景实际消费的build帧、source、GPT缓存与回答、掩码、分割归属/trace、目标请求图与回答、语义/特征及必要参数。执行代码仅记录路径和哈希，不打包代码、运行环境、模型权重或密钥。`run_scene.py`是现有算法模块的统一调度入口；用户只运行上面一条命令，不需要额外写或下载代码。
+Download these assets from the dataset publishers first; graph construction does not automatically download datasets or accept license terms. A mesh or annotations alone cannot supply the required RGB-D trajectory. Labels, meshes, and cross-scan alignment files are not used by the native adapters. An outer scene ZIP/TAR must be extracted first; ARKitScenes' individual sensor ZIPs can remain compressed.
+
+Choose a persistent cache outside the repository. It holds decoded sensor frames, source bindings, recovery records, and temporary extraction/depth data. Native sources remain unchanged. For example:
+
+```bash
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/arkitscenes/41048190 --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/41048190
+
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/scannet/sceneXXXX_XX/sceneXXXX_XX.sens --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/sceneXXXX_XX
+
+bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/multiscan/scene_XXXXX_XX --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/scene_XXXXX_XX
+```
+
+Queues accept the same raw scene paths and share one decoded-input cache:
+
+```bash
+realsg/.runtime/main/bin/python run_realsg_queue.py --input-cache-root /data/lewisliu/RealSG/cache/decoded --scene /path/to/native_scene /path/to/run_output
+```
+
+Without `--input-cache-root`, the adapter uses `REALSG_INPUT_CACHE_ROOT` or `~/datasets/realsg_input_cache`. Keep the cache path stable for resume. Repeat the original scene command with `--resume`, or repeat the queue command: complete decoded inputs are checked and reused, while interrupted conversion is recovered before construction. Changed sources or damaged completed caches are rejected; do not delete provenance or change hashes to bypass the check.
+
+To prepare/validate input only, add `--prepare-inputs-only` to the scene command. It stops before GPT configuration, model inference, or paid requests and does not create a graph product. Ordinary pipeline frame sampling runs after adaptation; adapters decode all valid native samples. Budget space for decoded RGB/depth frames in addition to the original archives/video; this can substantially exceed the download size. Progress is reported under `input_adaptation`.
+
+Supported native encodings are ScanNet SENS v4 JPEG/PNG/raw RGB and zlib/raw uint16 depth, and MultiScan H.264 with float16-meter or uint16-millimeter raw-deflate depth. Unsupported compression, non-identity sensor extrinsics needing registration, or inconsistent calibration fail explicitly. All prepared inputs require pinhole intrinsics, registered RGB/depth, uint16 optical-axis depth, an explicit scale, and rigid camera-to-world poses. RGB rectification uses bilinear sampling; depth uses nearest-neighbor sampling without synthesized depth values. Confidence does not replace depth or poses.
+
+See [Setup and usage](docs/REALSG_SETUP.md) for the input contract and [Pipeline](docs/PIPELINE.md) for subsequent construction.
+
+## Configure the vision API once
+
+Create `.gpt-vision.local.json` in the repository root. Set the service URL, model, and path to a separate private file containing only the API key. RealSG reads this configuration automatically for ordinary scene and queue commands; no key prompt or API-key command-line option is needed.
+
+Example `.gpt-vision.local.json`:
+
+```json
+{
+  "base_url": "https://api.example.com/v1",
+  "model": "your-vision-model",
+  "api_key_file": ".local-secrets/api_key.txt",
+  "protocol": "chat_completions",
+  "response_format": "prompt_json",
+  "image_detail": "high",
+  "max_output_tokens": 4096,
+  "chat_token_parameter": "max_completion_tokens",
+  "timeout_seconds": 180
+}
+```
+
+Create `.local-secrets/api_key.txt` with the API key on one line. Keep both files private: `.gpt-vision.local.json` and `.local-secrets/` are ignored by Git. Never paste a real key into README, a command line, or a tracked file.
+
+## Reuse AMG and geometry segmentation for experiments
+
+Use `realsg/script/run_cached_experiment.py` in Ubuntu-D. Compute preprocessing once and retain the cache. This command stops after segmentation and does not call GPT:
+
+```bash
+cd /home/lewisliu/RealSG
+PY=/home/lewisliu/miniconda3/envs/scannet-sg/bin/python
+SCAN=/absolute/path/to/scan
+CACHE=/home/lewisliu/datasets/realsg_preprocessing_cache/scan_name
+$PY realsg/script/run_cached_experiment.py prepare --input "$SCAN" --cache "$CACHE"
+```
+
+For each experiment, choose a new output directory to reuse the source, normals, superpoints, AMG masks, and MV3DIS segmentation:
+
+```bash
+$PY realsg/script/run_cached_experiment.py run --input "$SCAN" --cache "$CACHE" --output /absolute/path/to/experiment_01
+```
+
+Repeat an interrupted `prepare` command to resume automatically. For an interrupted experiment, add `--resume` to `run`. The tool supports `--stop-after` and experiment options from the public entry point. `--dry-run` prints the command without executing it; `verify --cache "$CACHE"` only validates the cache. Execution always uses the official `run_realsg.sh` entry point.
+
+The terminal uses the queue's fixed multiline panel to display the stage/substep, percentage, completed/total counts, and resource waits. Cache validation, linking, and sealing also report measured counts. A value of 100% means only that the current substep is complete. Redirected output contains lifecycle events; experiment-import and computation progress is saved in `construction/build/execution/*.stdout.progress.jsonl`. `verify` prints a compact result by default; add `--json` for the full inventory.
+
+An existing run root or build directory can also be supplied as `--cache` if the complete `construction/build` tree and raw inputs are retained. A packaged product whose build directory has been removed cannot restore the full raw/AMG cache. After a dedicated cache writes `preprocessing_cache.json`, it cannot be used as a product output directory. Experiments use read-only links, and packaging cleanup does not delete the cache. Keep the cache and original inputs at their existing paths.
+
+Reuse validates frame order, calibration, RGB/depth/poses, source/raw row mappings, models, third-party source, SOR/depth/boundary/mirror policies, and the growth threshold. Changed data or policies are rejected. This repository's Python source SHA records the generating version; routine code edits no longer require a manually maintained list of old hashes. Reusing completed caches preserves their original results. Applying a new algorithm requires an explicit rebuild of affected stages. For the fine level, preview with `realsg/script/prepare_fine_restart.py --build BUILD --from-stage match`; add `--apply` to archive downstream derivatives while retaining seeds and pair caches. This does not launch a scene. The preprocessing cache contains geometry segmentation before GPT; naming, merging, and fine processing still run for the current experiment.
+
+## Products and visualization
+
+The top level of `OUTPUT/` contains shared natural-color `source_rgb.ply`, `instance_cloud_coarse.ply`/`topology_map_coarse.json`, `instance_cloud_fine.ply`/`topology_map_fine.json`, `hierarchy.json`, visualization configuration/instructions, and a product index. The full coarse level, coarse objects without building-envelope structures, and fine level are retained. Fine objects inherit the complete coarse-object point domain; walls, floors, and ceilings are excluded using the existing name rules. `construction/` retains final source/ownership/masks, semantics and features for both levels, calibrated RGB-D data, and concise method descriptions. GPT requests/responses, review images, historical mask fragments, and build configuration are archived separately under research_records. File verification has a single inventory; required stable entry points retain their own filenames. See [Product format](docs/PRODUCT_FORMAT.md).
+
+Fine processing runs within each final coarse parent: `fine_seeds` establishes K identities jointly from GPT seed views and assigns all minimal masks → `fine_match` reuses SegMASt3R frame pairs with camera-group similarity and relative 3D distance → `fine_review` prioritizes scene-wide review, adds anchors, and reassociates masks → `fine_point_grow` completes points by shortest paths on the same-parent surface graph with fixed identities → `fine_point_review` records and reviews geometry completion → `fine_export`. New policies freeze `association_mode=joint_camera_metric`; existing frozen runs retain their original branch. Occlusion may make an instance disconnected. Association and growth do not cross parents, invent identities, or merge instances. Unreviewed weak evidence is assigned using same-parent spatial inference and recorded explicitly. Seed-view selection and review budgets are governed by the frozen run policy; seed frames are tracked separately from additional review frames. Conflicts in exact raw measurements cannot pass silently. GPT-confirmed outdoor identities, masks, or valid point evidence are removed consistently from source/coarse/fine/RGB/raw data and final masks. Indoor points retain complete, exclusive ownership. Legacy modes retain their own strict mask and point-evidence review rules.
+
+Structural names use wall/floor/ceiling, optionally followed by with / made of, to remain compatible with the existing name filter. Mirror detection uses a separate DAM integration: detection and multiview geometry validation remove only verified behind-mirror depth before graph construction. Unverified depth is retained, with no extra GPT requests. The depth consistency tolerance is `max(0.12 m, 0.05 × projected depth)`; foreground occlusion does not vote by default. SOR uses 50 neighbors and a 2.0 standard-deviation ratio. Mirror performance still requires real-scene validation.
 
 ```bash
 RESULT=/absolute/path/to/product
-env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true /home/lewisliu/miniconda3/envs/scannet-sg/bin/python /home/lewisliu/RealSG/script/visualize_map.py --map_ply_path "$RESULT/instance_cloud.ply" --topology_map_path "$RESULT/topology_map.json" --show_bboxes --show_rgb
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET XDG_SESSION_TYPE=x11 LIBGL_ALWAYS_SOFTWARE=true /home/lewisliu/miniconda3/envs/scannet-sg/bin/python /home/lewisliu/RealSG/script/visualize_map.py --map_ply_path "$RESULT/instance_cloud_coarse.ply" --topology_map_path "$RESULT/topology_map_coarse.json" --show_bboxes --show_rgb
 ```
 
-`--show_rgb`增加左RGB联动栏；只有显式加`--enable_picking`才走picking路线。
+To view fine objects, replace `coarse` with `fine` in both filenames, or use the generated commands in the product's `VISUALIZE.md`. `--show_rgb` adds a synchronized full-source RGB view. The opt-in picking route requires `--enable_picking` explicitly.
 
-## 当前结果与代码
+## Results and code organization
 
-A3新环境扫描0988ea78工程完成：131构建帧、784211点、48区域、47预测名、26内部严格支持名；用户认为本场景质量不足、墙面过多，不作为质量通过证据。精简成品位于`/home/lewisliu/datasets/realsg-products/3rscan_0988ea78/0988ea78-eb32-2e61-80ee-e4a44170bce9/`。当前只有一个几何粒度，predicted/reliable不是两种粒度；墙面包含策略与未来对象/部件层级分别设计。多扫将按environment/scan相同目录组织，真实匹配完成才增加场景根匹配文件。本轮整理既有成品，不换数据或重跑模型。
+Keep all project tests, experimental scripts, temporary validation files, and logs outside this repository under datasets/research_records. The implementation repository contains production code and usage documentation.
 
-- `scannet/script/run_scene.py`：唯一建图CLI；内部阶段`realsg/stages/`，配置`realsg/config/`。
-- `script/visualize_map.py`：原生可视化。
-- `codex/data/`：数据集专用工具；`tools/`：封存、数学检查与通用展示。
-- [主建议报告](SCENE_GRAPH_IMPROVEMENT_PROPOSAL.html)：目标、数学、接口、实验顺序与论文来源；[结论索引](docs/RESEARCH_CLAIM_INDEX.md)定位有效结果。
+Existing frozen products retain their original algorithms and frame selection; code edits do not rewrite them automatically. CPU synthetic-contract, packaging, and native-reader checks establish engineering consistency, not segmentation quality. Multiple scans are organized by environment/scan; cross-scan matches are added only after matching has been performed.
 
-旧版本脚本与零散报告已从工作目录移至`/home/lewisliu/datasets/research_records/repository_cleanup_20261108/retired`。原始数据和冻结成品不改写。
+- `realsg/script/run_scene.py`: the single graph-construction CLI; stages are in `realsg/script/realsg/stages/` and configuration in `realsg/script/realsg/config/`.
+- `script/visualize_map.py`: native visualization.
+- `realsg/script/thirdparty/`: third-party source trees. The local SAM2 weight is stored in the existing `sam2/` directory and excluded from version control.
+- `realsg/script/run_cached_experiment.py`: reusable preprocessing caches.
+- `realsg/script/prepare_fine_restart.py`: explicit fine-stage restarts.
+- [Pipeline](docs/PIPELINE.md): construction stages, identity constraints, relations, and checkpoint behavior.
+
+The `run_realsg_queue.py` queue coordinates RAM/VRAM using stage budgets. A scene no longer has to reach targets before the next launcher can start. Launchers validate inputs; once an earlier scene first registers with the resource broker, the next launcher may start. Actual computation requires a resource lease, preventing later scenes from bypassing earlier input validation to take the initial resources. Active targets recognition may overlap the first heavy computation while retaining memory budget for API work. Other heavy computation remains subject to admission, with priority for earlier scenes. An exclusive first-worker attempt that exceeds the estimate does not guarantee freedom from OOM. Scene failures are isolated; interrupting the queue preserves checkpoints. No extra queue log or PID files are created.
+
+Monitor an existing queue with `python run_realsg_queue.py --watch`. It discovers the running queue and refreshes a fixed display every 5 seconds. With multiple queues, select one using `--watch-pid PID`; `--once` prints a single snapshot. Ctrl+C closes the monitor only and does not signal the build. The display includes all scenes, current stages, process-tree RAM, elapsed stage time including waits, and the latest measurable substep. A substep at 100% does not mean the stage is complete. Waiting stages remain visible through preflight records even before a worker exists. Slow output-disk reads retain the last snapshot while other scenes continue refreshing. Monitoring creates no log/PID files and does not rehash large products.
+
+## Stopping, force termination, and checkpoint recovery
+
+Recovery continues from the last saved checkpoint that passes validation, not from the exact interrupted instruction. Completed caches can be reused; unsaved work may need to be repeated. **Automatic recovery after force termination is not guaranteed. Even a normal stop may interrupt a GPT request before its response is saved.**
+
+| Stop method | Current behavior and risks |
+| --- | --- |
+| Press `Ctrl+C` once in the terminal running the queue, or send `SIGTERM` to a verified queue process | Recommended. The queue stops launching further scenes and asks the pipeline and stage processes to exit. Processes that exceed the shutdown timeout are forcibly terminated. Wait for the command to exit before resuming. |
+| `kill -9`, Task Manager force termination, `wsl --shutdown`, or power loss | Normal shutdown handling is bypassed and incomplete files may remain. Killing only the outer queue may leave child processes computing or writing files. Do not treat this as a safe pause. |
+
+`--watch` / `--watch-pid` are read-only monitors. Pressing `Ctrl+C` in a monitor window closes only the monitor, not graph construction. Closing a window is not a substitute for the normal stop procedure above.
+
+To resume:
+
+1. **Confirm the old task has stopped.** After force termination, check the relevant queue, pipeline, and stage child processes before reopening the same output directory. Do not terminate all Python processes indiscriminately.
+2. **Retain raw inputs, outputs, checkpoints, and workspaces.** For a queue that computes in WSL and archives to E:, retain the original `--local-work-root` and `--archive-root` paths and confirm the archive drive is accessible. Do not clean or move an unfinished workspace.
+3. **Repeat the original launch command.** The queue automatically resumes frozen runs; `--resume` can also be specified explicitly. Retain every scene and other option from the original queue command. The queue loads the saved private API configuration automatically. For a scene launched directly with `run_realsg.sh`, add `--resume`.
+
+For example, resume a single-scene queue from PowerShell as follows. Replace the input/output placeholders with the original paths. For a multiscene queue, retain all original `--scene INPUT OUTPUT` pairs and any workspace/archive options:
+
+```powershell
+wsl -d Ubuntu-D -- /home/lewisliu/miniconda3/envs/scannet-sg/bin/python /home/lewisliu/RealSG/run_realsg_queue.py --resume --scene /absolute/path/to/scan /absolute/path/to/output
+```
+
+Resolve the cause of these errors before continuing; do not delete records or bypass validation:
+
+- `Another pipeline owns this output`: a process still holds the output lock. Inspect the old process tree; if the original job is only suspended, continue that job. The kernel releases the lock when the owning processes exit and the associated file descriptors close. A leftover `.pipeline.lock` file alone does not mean a job is running; deleting it cannot safely release a live lock.
+- `Previous paid dispatch has no response receipt; refusing duplicate payment`: a request was recorded as dispatched, but no verifiable response receipt is available. The service may already have charged for it, so execution stops to avoid an uninformed duplicate payment. Inspect response caches or service records before deciding how to retry; `--resume` alone does not necessarily resolve this state.
+- Missing/corrupt caches or mismatched inputs/configuration: locate the affected stage from the error and preserve the original evidence before repair. Do not delete completion markers, alter SHAs, or fabricate success to continue. Rebuilding experiments after algorithm changes uses `prepare_fine_restart.py` as described above; that is separate from ordinary checkpoint recovery.
+
+## SSD workspaces and automatic product archiving
+
+Give the queue both --local-work-root (SSD checkpoints) and --archive-root (final products). Each --scene INPUT OUTPUT uses the final archive scene path as OUTPUT. The queue runs scenes sequentially, packages on the SSD, automatically copies each completed product to the archive, then releases its SSD scene data. Raw inputs and decoded caches remain reusable. A failure retains the SSD checkpoint and stops this mode; repeat the same command to resume. An interrupted archive copy resumes publication without rebuilding the graph. Different existing products are never overwritten.
+
+On native Ubuntu, writable mounted SSDs including NTFS are supported without sudo, bind mounts, or tmux. For example:
+
+```bash
+python -B run_realsg_queue.py \
+  --input-cache-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/decoded" \
+  --local-work-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/runs" \
+  --archive-root "/media/lewisliu/新加卷/lewisliu/RealSG/products" \
+  --scene "/media/lewisliu/新加卷1/lewisliu/RealSG/inputs/arkitscenes/41048190" \
+          "/media/lewisliu/新加卷/lewisliu/RealSG/products/41048190"
+```
+
+Replace these machine-specific paths with your own mounted disks. Keep work, archive, raw inputs, and the repository separate. A second terminal can use python -B run_realsg_queue.py --watch --interval 10; it finds the active SSD workspace automatically.
+
+On WSL, the same options retain the existing ext4 bind-mount workflow: for example --local-work-root /home/lewisliu/datasets/scannet-sg-processed/active and --archive-root /mnt/e/RealSG/scannet-sg-processed. Existing frozen tasks preserve absolute paths through the bind mount. WSL disk admission estimates frame/point needs and retains a 20 GiB reserve. Native Ubuntu checks a 20 GiB work-disk reserve; this is not a guarantee of peak usage for unseen scenes.
+
+Publication validates the completed local product and uses successful copying as the archive receipt, without another full hash pass over the mechanical disk.

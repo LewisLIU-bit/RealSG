@@ -1,0 +1,371 @@
+"""Transient resource admission; no on-disk queue state or model-policy changes."""
+import json
+import os
+from pathlib import Path
+import socket
+import threading
+import time
+import subprocess
+import math
+
+# Initial estimates, GiB. These are scheduling estimates, not hard memory limits.
+# Exact raw-pixel support is materialized across all frames by plan and coarse
+# finalizers. They are memory-heavy even when no GPU/model/API work is active.
+# 574/648-frame overlap exhausted 16 GiB RAM + 4 GiB swap (2026-11-30);
+# budget these phases like segmentation, not like an API-only planner.
+# Fine export retains its parent arrays while a nested DINO worker runs;
+# reserve the combined tree, including its GPU, rather than a PLY writer alone.
+BASE = {'source':(4,2),'normals':(2,0),'superpoints':(3,0),
+        'amg':(5,5),'segmentation':(8,4),'plan':(8,0),'dino_visual':(3,3),
+        'targets':(2,0),'attributes':(8,2),'consensus':(2,0),
+        'semantic_growth':(8,2),'final_object_refinement':(8,2),
+        'fine_seeds':(5,0),'fine_match':(7,6),'fine_review':(7,6),
+        'fine_point_grow':(2,0),'fine_point_review':(2,0),
+        'fine_partition':(5,1),'fine_consensus':(4,1),'fine_joint':(2,0),
+        'fine_assembly':(4,1),'fine_export':(10,3),'scene_relations':(3,0),'product':(3,0)}
+
+
+# Only targets is a verified API/image-transport worker. Mixed local/model
+# phases (including semantic_growth, consensus and fine assembly) stay heavy.
+API_STAGES = frozenset({'targets'})
+
+def estimate(stage, frames=300):
+    ram,gpu=BASE.get(stage,(3,1))
+    scale=max(.5,min(4.,float(frames)/400))
+    return ram*scale,gpu
+
+
+def snapshot():
+    ram=None
+    with open('/proc/meminfo') as stream:
+        for line in stream:
+            if line.startswith('MemAvailable:'):ram=int(line.split()[1])/1024**2;break
+    if ram is None:raise RuntimeError('Cannot read available RAM')
+    gpu=None
+    try:
+        r=subprocess.run(['nvidia-smi','--query-gpu=memory.free','--format=csv,noheader,nounits'],
+                         capture_output=True,text=True,check=True,timeout=3)
+        values=[float(x)/1024 for x in r.stdout.splitlines() if x.strip()]
+        if values:gpu=min(values)
+    except (OSError,ValueError,subprocess.SubprocessError):pass
+    return ram,gpu
+
+
+def total_capacity():
+    """Physical ceilings distinguish an impossible request from a busy device."""
+    ram = None
+    with open('/proc/meminfo') as stream:
+        for line in stream:
+            if line.startswith('MemTotal:'):
+                ram = int(line.split()[1]) / 1024**2
+                break
+    gpu = None
+    try:
+        result = subprocess.run(['nvidia-smi', '--query-gpu=memory.total',
+            '--format=csv,noheader,nounits'], capture_output=True, text=True,
+            check=True, timeout=3)
+        values = [float(x) / 1024 for x in result.stdout.splitlines() if x.strip()]
+        if values:
+            gpu = min(values)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return ram, gpu
+
+
+def process_ram(pid):
+    parents={};rss={}
+    for p in Path('/proc').iterdir():
+        if not p.name.isdigit():continue
+        try:
+            text=(p/'stat').read_text();parts=text[text.rfind(')')+2:].split()
+            parents[int(p.name)]=int(parts[1]);rss[int(p.name)]=int(parts[21])*os.sysconf('SC_PAGE_SIZE')/1024**3
+        except (OSError,ValueError,IndexError):pass
+    chosen={pid};changed=True
+    while changed:
+        extra={p for p,parent in parents.items() if parent in chosen}-chosen
+        chosen|=extra;changed=bool(extra)
+    return sum(rss.get(p,0) for p in chosen)
+
+
+def gpu_by_tree(roots):
+    try:
+        r=subprocess.run(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory',
+            '--format=csv,noheader,nounits'],text=True,capture_output=True,check=True,timeout=3)
+        usage={int(a.strip()):float(b.strip())/1024 for a,b in
+               (line.split(',') for line in r.stdout.splitlines() if line.strip())}
+    except (OSError,ValueError,subprocess.SubprocessError):return {}
+    result={pid:usage.get(pid,0) for pid in roots}
+    for pid,gib in usage.items():
+        ancestor=pid;seen=set()
+        while ancestor>1 and ancestor not in seen:
+            seen.add(ancestor)
+            if ancestor in result:
+                if ancestor!=pid:result[ancestor]+=gib
+                break
+            try:
+                stat=Path('/proc',str(ancestor),'stat').read_text()
+                ancestor=int(stat[stat.rfind(')')+2:].split()[1])
+            except (OSError,ValueError,IndexError):break
+    return result
+
+
+class Budget:
+    def __init__(self, reserve_ram=2.,reserve_gpu=1.):
+        self.reserve_ram=reserve_ram;self.reserve_gpu=reserve_gpu
+        self.leases={};self.peaks={}
+    def request(self,stage,frames):
+        scale=max(.5,min(4.,frames/400))
+        ram,gpu=estimate(stage,frames)
+        learned=self.peaks.get(stage,(0,0))
+        return max(ram,learned[0]*scale),max(gpu,learned[1])
+    def decision(self,stage,frames,free,observed=None,gpus=None):
+        observed=observed or {};ram,gpu=self.request(stage,frames)
+        owners={};gpu_owners={}
+        for lease in self.leases.values():
+            owners[lease['pid']]=owners.get(lease['pid'],0)+lease['ram']
+            gpu_owners[lease['pid']]=gpu_owners.get(lease['pid'],0)+lease['gpu']
+        pending_ram=sum(max(0,v-observed.get(p,0)) for p,v in owners.items())
+        pending_gpu=sum(max(0,v-(gpus or {}).get(p,0)) for p,v in gpu_owners.items())
+        reason=None
+        if any(lease.get('exclusive') for lease in self.leases.values()):reason='exclusive_worker_running'
+        elif free is None or not math.isfinite(free[0]):reason='memory_telemetry_unavailable'
+        elif free[0]-pending_ram-ram<self.reserve_ram:reason='insufficient_ram'
+        elif gpu and (free[1] is None or not math.isfinite(free[1])):reason='gpu_telemetry_unavailable'
+        elif gpu and free[1]-pending_gpu-gpu<self.reserve_gpu:reason='insufficient_vram'
+        return {'reason':reason,'required_ram_gb':ram,'required_gpu_gb':gpu,
+            'available_ram_gb':free[0] if free is not None else None,
+            'available_gpu_gb':free[1] if free is not None else None,
+            'reserved_ram_gb':pending_ram,'reserved_gpu_gb':pending_gpu,
+            'keep_free_ram_gb':self.reserve_ram,'keep_free_gpu_gb':self.reserve_gpu,
+            'active_leases':len(self.leases)}
+
+    def solo_decision(self,stage,frames,free,observed=None,gpus=None):
+        # Estimates gate heavy-worker overlap. Already admitted API workers keep
+        # their unconsumed reservation but do not make the compute slot busy.
+        # Runtime allocation remains authoritative for the first heavy worker.
+        decision=self.decision(stage,frames,free,observed,gpus)
+        heavy_active=any(x['stage'] not in API_STAGES for x in self.leases.values())
+        if (heavy_active or (stage in API_STAGES and self.leases)
+                or decision['reason'] not in {'insufficient_ram','insufficient_vram'}):
+            return decision
+        if free is None or not math.isfinite(free[0]) or free[0]<=0:
+            return {**decision,'reason':'memory_telemetry_unavailable'}
+        # Existing API tasks must retain room to finish; their observed memory
+        # is already excluded from MemAvailable, so reserve only the remainder.
+        if self.leases and free[0]<=decision['reserved_ram_gb']+self.reserve_ram:
+            return decision
+        gpu=decision['required_gpu_gb']
+        if gpu and (free[1] is None or not math.isfinite(free[1])):
+            return {**decision,'reason':'gpu_telemetry_unavailable'}
+        if gpu and free[1]<=0:
+            return {**decision,'reason':'insufficient_vram'}
+        return {**decision,'reason':None,'keep_free_ram_gb':0.0,
+                'keep_free_gpu_gb':0.0,'exclusive':True,
+                'admission_basis':'api_overlap_first_compute' if self.leases else 'idle_queue_first_worker',
+                'estimate_exceeds_available':(
+                    decision['required_ram_gb']>free[0] or
+                    bool(gpu and gpu>free[1]))}
+
+    def admit(self,key,stage,frames,pid,free,observed=None,gpus=None,exclusive=False):
+        decision=(self.solo_decision if exclusive else self.decision)(stage,frames,free,observed,gpus)
+        if decision['reason'] is not None:return False
+        if exclusive and not decision.get('exclusive'):return False
+        ram,gpu=decision['required_ram_gb'],decision['required_gpu_gb']
+        self.leases[key]={'stage':stage,'frames':frames,'pid':pid,'ram':ram,'gpu':gpu,'peak_ram':0.,'peak_gpu':0.,'exclusive':exclusive}
+        return True
+    def observe(self,observed,gpus=None):
+        # Multiple concurrent stages of one scan cannot be attributed separately;
+        # only a sole stage yields an attributable, conservative process-tree peak.
+        for key,lease in self.leases.items():
+            if sum(x['pid']==lease['pid'] for x in self.leases.values())==1:
+                lease['peak_ram']=max(lease['peak_ram'],observed.get(lease['pid'],0))
+                lease['peak_gpu']=max(lease['peak_gpu'],(gpus or {}).get(lease['pid'],0))
+    def release(self,key):
+        lease=self.leases.pop(key,None)
+        if lease and (lease['peak_ram'] or lease['peak_gpu']):
+            scale=max(.5,min(4.,lease['frames']/400))
+            old=self.peaks.get(lease['stage'],(0,0))
+            self.peaks[lease['stage']]=(max(old[0],lease['peak_ram']*1.3/scale),max(old[1],lease['peak_gpu']*1.3))
+
+
+class ResourceBroker:
+    def __init__(self,reserve_ram=2.,reserve_gpu=1.,sampler=snapshot,capacity_sampler=total_capacity,
+                 idle_timeout_s=120.,heartbeat_s=1.):
+        self.budget=Budget(reserve_ram,reserve_gpu);self.sampler=sampler
+        self.address='\0realsg-resources-'+str(os.getpid())+'-'+str(time.monotonic_ns())
+        self.server=socket.socket(socket.AF_UNIX);self.server.bind(self.address);self.server.listen()
+        self.server.settimeout(.2);self.clients={};self.pending=[];self.stop=threading.Event()
+        self.capacity=None;self.capacity_sampler=capacity_sampler;self.idle_timeout_s=idle_timeout_s
+        self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
+        self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
+    @property
+    def env_address(self):return '@'+self.address[1:]
+    def run(self):
+        try:
+            self._run()
+        except Exception as error:
+            self.error=repr(error)
+        finally:
+            # A dead broker must wake waiting clients instead of leaving a live
+            # socket owned by a thread which can no longer make decisions.
+            for conn in list(self.clients):
+                self._drop(conn)
+            self.server.close()
+
+    def check_health(self):
+        if not self.thread.is_alive() and not self.stop.is_set():
+            raise RuntimeError('Resource coordinator failed: '+str(self.error))
+
+    def _drop(self,conn):
+        self.budget.release(conn);self.clients.pop(conn,None)
+        if conn in self.pending:self.pending.remove(conn)
+        self.last_messages.pop(conn,None);self.idle_since.pop(conn,None)
+        conn.close()
+
+    def _run(self):
+        import select
+        free=None;observed={};gpus={};next_sample=0
+        while not self.stop.is_set():
+            conn=None
+            try:
+                conn,_=self.server.accept();conn.settimeout(.5)
+                data=b''
+                while not data.endswith(b'\n') and len(data)<4096:
+                    part=conn.recv(4096)
+                    if not part:break
+                    data+=part
+                req=json.loads(data)
+                if not isinstance(req,dict) or not isinstance(req.get('stage'),str) or not isinstance(req.get('frames'),int) or req['frames']<1 or not isinstance(req.get('pid'),int) or not isinstance(req.get('scene_order',0),int) or req.get('scene_order',0)<0:
+                    raise ValueError('Malformed resource request')
+                self.clients[conn]=req;self.pending.append(conn)
+                self.registered_scenes.add(req.get('scene_order',0))
+            except socket.timeout:
+                if conn is not None:conn.close()
+            except (OSError,ValueError):
+                if self.stop.is_set():break
+                if conn is not None:conn.close()
+            for conn in list(self.clients):
+                try:
+                    if select.select([conn],[],[],0)[0]:
+                        conn.recv(64)
+                        self._drop(conn)
+                except OSError:
+                    self._drop(conn)
+            if self.clients and time.monotonic()>=next_sample:
+                if self.capacity is None:self.capacity=self.capacity_sampler()
+                try:free=self.sampler()
+                except (OSError,RuntimeError):free=None
+                observed={pid:process_ram(pid) for pid in {r['pid'] for r in self.clients.values()}}
+                gpus=gpu_by_tree(observed);self.budget.observe(observed,gpus);next_sample=time.monotonic()+1
+            self.grant_pending(free,observed,gpus)
+
+    def _waiting(self,conn,decision,now):
+        req=self.clients[conn]
+        decision=dict(decision)
+        # A scheduling estimate above physical capacity is not proof that
+        # the worker cannot run. Let the first worker attempt it exclusively.
+        fatal=False
+        if hasattr(self,'idle_since'):
+            if self.budget.leases:self.idle_since.pop(conn,None)
+            else:
+                since=self.idle_since.setdefault(conn,now)
+                decision['idle_wait_s']=round(now-since,1)
+                if now-since>=self.idle_timeout_s:
+                    decision['blocked_reason']=decision['reason']
+                    decision['reason']='no_active_worker_can_release_resources';fatal=True
+        payload={'status':'resource_error' if fatal else 'waiting_resources',
+                 'stage':req['stage'],**decision}
+        if not hasattr(self,'last_messages'):return fatal
+        last=self.last_messages.get(conn)
+        if fatal or last is None or now-last>=self.heartbeat_s:
+            try:
+                conn.sendall((json.dumps(payload)+'\n').encode())
+                self.last_messages[conn]=now
+            except OSError:self._drop(conn)
+        if fatal and conn in self.clients:self._drop(conn)
+        return fatal
+
+    def grant_pending(self,free,observed=None,gpus=None):
+        # Earlier scenes retain priority; blocked younger requests still receive
+        # diagnostic heartbeats so silence is never mistaken for useful work.
+        ordered=sorted(self.pending,key=lambda conn:self.clients[conn].get('scene_order',0))
+        blocker=None;now=time.monotonic()
+        for conn in ordered:
+            if conn not in self.clients:continue
+            req=self.clients[conn]
+            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
+            if blocker is not None:
+                decision['blocked_reason']=decision['reason']
+                decision['reason']='earlier_scene_priority'
+                decision['blocking_stage']=blocker['stage']
+                decision['blocking_scene_order']=blocker.get('scene_order',0)
+            if blocker is None:
+                decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus)
+            if decision['reason'] is not None:
+                self._waiting(conn,decision,now)
+                blocker=blocker or req
+                continue
+            if self.budget.admit(conn,req['stage'],req['frames'],req['pid'],free,observed,gpus,exclusive=decision.get('exclusive',False)):
+                try:
+                    if decision.get('exclusive'):
+                        conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],
+                            'mode':'exclusive',**decision})+chr(10)).encode())
+                    conn.sendall(b'go'+bytes([10]));self.pending.remove(conn)
+                    if hasattr(self,'idle_since'):self.idle_since.pop(conn,None)
+                except OSError:
+                    if hasattr(self,'last_messages'):self._drop(conn)
+                    else:
+                        self.budget.release(conn);self.clients.pop(conn,None)
+                        self.pending.remove(conn);conn.close()
+
+    def has_registered_scene(self,index):
+        return index in self.registered_scenes
+
+    def has_waiting(self):
+        return bool(self.pending)
+
+    def close(self):
+        self.stop.set();self.thread.join(timeout=8)
+        for conn in list(self.clients):self._drop(conn)
+        self.server.close()
+
+
+class ResourceLease:
+    def __init__(self,stage,address,frames=300,cancelled=lambda:False,scene_order=None,
+                 heartbeat_timeout_s=15.):
+        self.stage=stage;self.address=address;self.frames=frames;self.cancelled=cancelled;self.conn=None
+        self.heartbeat_timeout_s=heartbeat_timeout_s
+        self.scene_order=int(os.environ.get('REALSG_SCENE_ORDER','0')) if scene_order is None else scene_order
+    def __enter__(self):
+        self.conn=socket.socket(socket.AF_UNIX);self.conn.settimeout(.5)
+        try:
+            self.conn.connect('\0'+self.address[1:])
+            self.conn.sendall((json.dumps({'stage':self.stage,'frames':self.frames,'pid':os.getpid(),'scene_order':self.scene_order})+'\n').encode())
+            last_message=time.monotonic();buffer=b'';last_display=None
+            while True:
+                if self.cancelled():raise RuntimeError('Cancelled while waiting for resource budget')
+                try:
+                    data=self.conn.recv(16384)
+                    if not data:raise RuntimeError('Resource coordinator disconnected')
+                    last_message=time.monotonic();buffer+=data
+                    while b'\n' in buffer:
+                        line,buffer=buffer.split(b'\n',1)
+                        if line==b'go':return self
+                        payload=json.loads(line)
+                        if payload.get('status')=='resource_admitted':
+                            print(json.dumps(payload),flush=True)
+                            continue
+                        if payload.get('status')=='resource_error':
+                            raise RuntimeError('Resource admission failed: '+json.dumps(payload,ensure_ascii=False))
+                        if payload.get('status')!='waiting_resources':
+                            raise RuntimeError('Invalid resource coordinator response')
+                        display_key=(payload.get('reason'),payload.get('blocking_stage'))
+                        if display_key!=last_display:
+                            print(json.dumps(payload),flush=True);last_display=display_key
+                except socket.timeout:
+                    if time.monotonic()-last_message>self.heartbeat_timeout_s:
+                        raise RuntimeError('Resource coordinator heartbeat timed out; no worker was started')
+        except BaseException:self.conn.close();self.conn=None;raise
+    def __exit__(self,*args):
+        if self.conn:
+            self.conn.close();self.conn=None

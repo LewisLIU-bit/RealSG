@@ -44,13 +44,18 @@ class OrientedBox:
     length: float  # x-dimension
     width: float   # y-dimension
     height: float  # z-dimension
-    orientation: Orientation 
+    orientation: Orientation
+    center_offset: Optional[List[float]] = None  # world-axis displacement from node centroid
 
     def __post_init__(self):
         if self.length <= 0 or self.width <= 0 or self.height <= 0:
             raise ValueError("Box dimensions must be positive")
+        if self.center_offset is not None:
+            offset = np.asarray(self.center_offset, dtype=float)
+            if offset.shape != (3,) or not np.isfinite(offset).all():
+                raise ValueError("Box center offset must be a finite 3-vector")
 
     @classmethod
     def from_dict(cls, data):
-        return cls(data['length'], data['width'], data['height'], Orientation(data['orientation']['x'], data['orientation']['y'], data['orientation']['z'], data['orientation']['w']))
+        return cls(data['length'], data['width'], data['height'], Orientation(data['orientation']['x'], data['orientation']['y'], data['orientation']['z'], data['orientation']['w']), center_offset=data.get('center_offset'))
 

@@ -67,6 +67,8 @@ struct Cylinder : public Shape {
 struct OrientedBox : public Shape {
     float length, width, height;
     Orientation orientation;
+    Vector3f center_offset{0, 0, 0}; // world axes, relative to node.position
+    bool has_center_offset = false;
 
     OrientedBox(float l, float w, float h, Orientation o)
         : length(l), width(w), height(h), orientation(o) {}
@@ -74,12 +76,14 @@ struct OrientedBox : public Shape {
     ShapeType type() const override { return ShapeType::ORIENTED_BOX; }
 
     json to_json() const override {
-        return {
+        json result = {
             {"length", length},
             {"width", width},
             {"height", height},
             {"orientation", {{"x", orientation.x}, {"y", orientation.y}, {"z", orientation.z}, {"w", orientation.w}}}
         };
+        if (has_center_offset) result["center_offset"] = {center_offset[0], center_offset[1], center_offset[2]};
+        return result;
     }
 
     static OrientedBox from_json(const json& j) {
@@ -87,7 +91,15 @@ struct OrientedBox : public Shape {
             j["orientation"]["x"], j["orientation"]["y"],
             j["orientation"]["z"], j["orientation"]["w"]
         };
-        return OrientedBox(j.at("length"), j.at("width"), j.at("height"), o);
+        OrientedBox result(j.at("length"), j.at("width"), j.at("height"), o);
+        if (j.contains("center_offset")) {
+            auto v = j.at("center_offset");
+            if (!v.is_array() || v.size() != 3) throw std::invalid_argument("Invalid box center offset");
+            result.center_offset = Vector3f(v[0], v[1], v[2]);
+            if (!result.center_offset.allFinite()) throw std::invalid_argument("Nonfinite box center offset");
+            result.has_center_offset = true;
+        }
+        return result;
     }
 };
 
@@ -115,9 +127,11 @@ struct ObjectNode : public Node {
     VectorXf visual_embedding;
     VectorXf text_embedding;
     std::shared_ptr<Shape> shape;
+    Vector3f box_center{0, 0, 0};
+    bool has_box_center = false;
 
     json to_json() const override {
-        return {
+        json result = {
             {"id", id},
             {"name", name},
             {"visual_embedding", std::vector<float>(visual_embedding.data(), visual_embedding.data() + visual_embedding.size())},
@@ -125,6 +139,8 @@ struct ObjectNode : public Node {
             {"shape", shape->to_json()},
             {"position", {position[0], position[1], position[2]}}
         };
+        if (has_box_center) result["box_center"] = {box_center[0], box_center[1], box_center[2]};
+        return result;
     }
 
     static ObjectNode from_json(const json& j) {
@@ -142,6 +158,13 @@ struct ObjectNode : public Node {
 
         auto pos = j.at("position");
         node.position = Vector3f(pos[0], pos[1], pos[2]);
+        if (j.contains("box_center")) {
+            auto center = j.at("box_center");
+            if (!center.is_array() || center.size() != 3) throw std::invalid_argument("Invalid box center");
+            node.box_center = Vector3f(center[0], center[1], center[2]);
+            if (!node.box_center.allFinite()) throw std::invalid_argument("Nonfinite box center");
+            node.has_box_center = true;
+        }
         return node;
     }
 };
@@ -174,15 +197,18 @@ struct Edge {
     float distance;
     Vector3f direction;
     std::string description;
+    json relation_fields = json::object();
 
     json to_json() const {
-        return {
+        json result = relation_fields;
+        result.update({
             {"source_id", source_id},
             {"target_id", target_id},
             {"distance", distance},
             {"direction", {direction[0], direction[1], direction[2]}},
             {"description", description}
-        };
+        });
+        return result;
     }
 
     static Edge from_json(const json& j) {
@@ -193,6 +219,9 @@ struct Edge {
         auto dir = j.at("direction");
         e.direction = Vector3f(dir[0], dir[1], dir[2]);
         e.description = j.at("description");
+        for (const auto& key : {"relations", "metrics", "evidence_frame_ids"}) {
+            if (j.contains(key)) e.relation_fields[key] = j.at(key);
+        }
         return e;
     }
 };
@@ -214,7 +243,9 @@ struct TopologyMapHypothesis {
     static TopologyMapHypothesis from_json(const json& j) {
         TopologyMapHypothesis h;
         h.id = j.at("id");
-        h.confidence = j.at("confidence");
+        // Older maps carry a global scalar; relation maps explicitly leave
+        // this uncalibrated and retain evidence on individual edges.
+        h.confidence = j.value("confidence", 0.0f);
         for (auto& [eid, edge_data] : j.at("edges").items()) {
             h.edges[eid] = Edge::from_json(edge_data);
         }
@@ -234,7 +265,9 @@ struct TopologyMap {
         for (const auto& [id, node] : free_space_nodes) free["nodes"][id] = node.to_json();
         for (const auto& [id, hyp] : edge_hypotheses) hypo[id] = hyp.to_json();
 
-        return {{"object_nodes", obj}, {"free_space_nodes", free}, {"edge_hypotheses", hypo}};
+        json result = {{"object_nodes", obj}, {"edge_hypotheses", hypo}};
+        if (!free_space_nodes.empty()) result["free_space_nodes"] = free;
+        return result;
     }
 
     void from_json(const json& j) {
@@ -258,8 +291,6 @@ struct TopologyMap {
                 free_space_nodes[id] = FreeSpaceNode::from_json(node_data);
             }
             std::cout << "Loaded " << free_space_nodes.size() << " free space nodes" << std::endl;
-        } else {
-            std::cout << "No free space nodes found in the json file" << std::endl;
         }
 
         // Check if edge_hypotheses exists

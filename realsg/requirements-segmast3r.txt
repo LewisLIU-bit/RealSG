@@ -1,0 +1,4 @@
+# Overlay for a venv created with --system-site-packages from the main environment.
+# Install this overlay with --no-deps; do not replace the main hub package.
+# The current adapter expects torch 2.14.0+cu130 at runtime.
+huggingface-hub==0.25.2

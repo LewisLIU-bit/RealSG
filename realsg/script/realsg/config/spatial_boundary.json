@@ -1,0 +1,22 @@
+{
+  "schema": "realsg_spatial_boundary_config_v1",
+  "python": "/home/lewisliu/models/spatiallm/runtime/bin/python",
+  "repository": "/home/lewisliu/models/spatiallm/source",
+  "repository_revision": "8913c44d84a450c53e9340b13317f8cf7144a738",
+  "model_path": "/home/lewisliu/models/spatiallm/checkpoint",
+  "model_repository": "manycore-research/SpatialLM1.1-Qwen-0.5B",
+  "model_revision": "b3ae9ad7a8689bc130a242c7f922a8cc290c1b59",
+  "up_axis": "+z",
+  "seed": 42,
+  "max_new_tokens": 4096,
+  "attention_backend": "torch_sdpa_varlen_equivalent",
+  "margin_m": 0.2,
+  "reference_depth_reliability": {
+    "visibility_mode": "legacy",
+    "min_support": 2,
+    "min_consistent_fraction": 0.5,
+    "absolute_depth_m": 0.08,
+    "relative_depth_m": 0.03,
+    "retain_unvoted": true
+  }
+}

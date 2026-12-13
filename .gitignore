@@ -16,15 +16,13 @@ build_read_and_visualize_map/
 test/
 # RealSG local assets and legacy build outputs
 .venv-vlpart/
-checkpoints/
-scannet/build-realsg/
+realsg/build-realsg/
 # Legacy CMake build directory remains ignored.
-scannet/build-partaware/
-scannet/script/thirdparty/OP3DSG/
-scannet/script/thirdparty/VLPart/
-scannet/script/thirdparty/detectron2/
+realsg/build-partaware/
+realsg/script/thirdparty/OP3DSG/
+realsg/script/thirdparty/VLPart/
+realsg/script/thirdparty/detectron2/
 __pycache__/
-!scannet/CMakeLists.txt
 
 # Generated artifacts are stored outside the source project.
 validation/
@@ -32,20 +30,61 @@ results/
 outputs/
 .idea/
 code_backups/
-scannet/script/qwen_tools/configs/
+realsg/script/qwen_tools/configs/
 
 # Required main-flow prompts, name policy and calibration are source files.
-!scannet/script/realsg/config/*.txt
-!scannet/script/realsg/config/*.json
-!codex/setup/gpt_vision.example.json
+!realsg/script/realsg/config/*.txt
+!realsg/script/realsg/config/*.json
 
 .venv-yoloe/
 .venv-completion/
-scannet/script/thirdparty/PoinTr/
+realsg/script/thirdparty/PoinTr/
 
 .local-secrets/
 .gpt-vision.local.json
-scannet/script/thirdparty/SAM3/
+# Personal credentials belong outside version control, including common exports.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+realsg/script/thirdparty/SAM3/
 
 # Isolated inference runtimes; never vendor installed environments.
-.runtime/
+/realsg/.runtime/
+
+# Local pretrained weights stay alongside their third-party implementation.
+*.pt
+*.ckpt
+*.safetensors
+realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
+
+# Tests and temporary validation work live outside this repository.
+/tests/
+/tests_*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.pyc
+*.pyo
+*.tmp
+*.temp
+
+# Public installation dependency lists.
+!/requirements.txt
+!/realsg/requirements-segmast3r.txt
+!/realsg/requirements-spatiallm.txt
+/.realsg-local.json
+/.realsg-local.json.tmp
+/realsg/script/thirdparty/DAM/
+/realsg/script/thirdparty/SpatialLM/
+/realsg/script/thirdparty/dinov3/
+/realsg/script/thirdparty/minilm/
+# Downloaded model weights and local execution artifacts.
+*.bin
+*.so
+*.o
+*.a
+*.log
+*.pid
+*.bak
