@@ -64,23 +64,23 @@ See [Setup and usage](docs/REALSG_SETUP.md) for the input contract and [Pipeline
 
 Create `.gpt-vision.local.json` in the repository root. Set the service URL, model, and path to a separate private file containing only the API key. RealSG reads this configuration automatically for ordinary scene and queue commands; no key prompt or API-key command-line option is needed.
 
-Example `.gpt-vision.local.json`:
+Example `.gpt-vision.local.json` for Kakou API:
 
 ```json
 {
-  "base_url": "https://api.example.com/v1",
-  "model": "your-vision-model",
-  "api_key_file": ".local-secrets/api_key.txt",
-  "protocol": "chat_completions",
+  "base_url": "https://api.kakouai.com/v1",
+  "model": "gpt-6.1-sol",
+  "protocol": "responses",
+  "stream": true,
   "response_format": "prompt_json",
   "image_detail": "high",
   "max_output_tokens": 4096,
-  "chat_token_parameter": "max_completion_tokens",
-  "timeout_seconds": 180
+  "timeout_seconds": 180,
+  "api_key_file": ".local-secrets/kakou_api_key.txt"
 }
 ```
 
-Create `.local-secrets/api_key.txt` with the API key on one line. Keep both files private: `.gpt-vision.local.json` and `.local-secrets/` are ignored by Git. Never paste a real key into README, a command line, or a tracked file.
+Create `.local-secrets/kakou_api_key.txt` with the API key on one line. Keep both files private: `.gpt-vision.local.json` and `.local-secrets/` are ignored by Git. Never paste a real key into README, a command line, or a tracked file. Replace the model ID with one enabled for your Kakou API account if needed.
 
 ## Reuse AMG and geometry segmentation for experiments
 
