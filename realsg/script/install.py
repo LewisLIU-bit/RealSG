@@ -220,18 +220,41 @@ class Installer:
     def ensure_venv(self, python, base, overlay=False):
         if python.exists():
             self.python_check(python, 'import sys; assert (3,10)<=sys.version_info[:2]<=(3,12)')
-            return
-        self.run([base, '-B', '-m', 'venv', *(['--system-site-packages'] if overlay else []), python.parent.parent])
+        else:
+            self.run([base, '-B', '-m', 'venv', *(['--system-site-packages'] if overlay else []), python.parent.parent])
+        if overlay:
+            # A venv made from another venv does not inherit its site-packages.
+            purelib = self.python_check(base, 'import sysconfig; print(sysconfig.get_path("purelib"))').strip()
+            self.python_check(python, 'import sysconfig; from pathlib import Path; '
+                              'p=Path(sysconfig.get_path("purelib"))/"realsg_main_dependencies.pth"; '
+                              'p.write_text(' + repr('import site; site.addsitedir(' + repr(purelib) + ')' + chr(10)) + ')')
+
+    def restore_missing_source(self, folder):
+        # A valid HEAD/.git can coexist with an empty or partial worktree.
+        tree = self.run(['git', '-C', folder, 'ls-tree', '-r', '-z', 'HEAD'], capture=True)
+        missing = []
+        for item in tree.split(chr(0)):
+            if not item:
+                continue
+            metadata, relative = item.split(chr(9), 1)
+            if metadata.split()[1] == 'blob' and not os.path.lexists(folder / relative):
+                missing.append(relative)
+        for offset in range(0, len(missing), 64):
+            self.run(['git', '-C', folder, 'restore', '--source=HEAD', '--worktree',
+                      '--ignore-skip-worktree-bits', '--', *missing[offset:offset + 64]])
+        if missing:
+            event('sources', 'restored', source=str(folder), files=len(missing))
 
     def sources(self):
         for rel, revision in self.manifest['submodules'].items():
             if not (ROOT / rel / '.git').exists():
                 if self.args.offline:
                     raise InstallError('Missing offline source: ' + rel)
-                self.run(['git', 'submodule', 'update', '--init', '--recursive', '--', rel])
+                self.run(['git', 'submodule', 'update', '--init', '--checkout', '--', rel])
             actual = self.run(['git', '-C', str(ROOT / rel), 'rev-parse', 'HEAD'], capture=True).strip()
             if actual != revision:
                 raise InstallError('Third-party checkout differs from its pinned gitlink: ' + rel)
+            self.restore_missing_source(ROOT / rel)
         for name, spec in self.manifest['sources'].items():
             folder = ROOT / 'realsg/script/thirdparty' / name
             if not (folder / '.git').exists():
@@ -249,9 +272,20 @@ class Installer:
                     raise InstallError('Wrong offline source revision: ' + name)
                 self.run(['git', '-C', str(folder), 'fetch', '--depth', '1', 'origin', spec['revision']])
                 self.run(['git', '-C', str(folder), 'checkout', '--detach', spec['revision']])
+            self.restore_missing_source(folder)
             dirty = self.run(['git', '-C', str(folder), 'status', '--porcelain', '--untracked-files=no'], capture=True).strip()
             if dirty:
                 raise InstallError('Upstream source has local changes: ' + str(folder))
+
+        seg = json.loads((CONFIG / 'segmast3r_model.json').read_text())
+        marker = '/realsg/script/thirdparty/segmast3r/'
+        for row in seg['code_assets']:
+            path = ROOT / 'realsg/script/thirdparty/segmast3r' / row['path'].split(marker, 1)[1]
+            if not path.is_file() or digest(path) != row['sha256']:
+                raise InstallError('Missing or modified pinned SegMASt3R source: ' + str(path))
+        for relative in ('sam2/sam2/__init__.py', 'aq3d_segmentator/csrc/CMakeLists.txt'):
+            if not (ROOT / 'realsg/script/thirdparty' / relative).is_file():
+                raise InstallError('Required third-party source missing: ' + relative)
 
     def main_environment(self):
         if self.args.main_python:
@@ -350,6 +384,23 @@ class Installer:
         self.python_check(self.main, 'import sys; sys.path.insert(0,' + repr(str(self.records / 'build/aq3d')) + '); import torch,libsegmentator; assert callable(libsegmentator.segment_point)')
         return True
 
+    def compile_rope2d(self):
+        command = [self.main, '-B', ROOT / 'realsg/script/build_rope2d.py',
+                   '--records', self.records, '--jobs', str(self.args.jobs)]
+        if self.args.offline:
+            command.append('--offline')
+        self.run(command)
+        # Assert that the overlay resolves the extension on a fresh interpreter.
+        self.rope2d_ok()
+
+    def rope2d_ok(self):
+        self.run([self.seg, '-B', ROOT / 'realsg/script/build_rope2d.py',
+                  '--records', self.records, '--check'])
+        expected = str(self.records / 'build/rope2d/lib')
+        self.python_check(self.seg, 'import torch,curope; from pathlib import Path; '
+                          'assert Path(curope.__file__).parent==Path(' + repr(expected) + '); print(curope.__file__)')
+        return True
+
     def configure(self):
         output = self.records / 'configuration'
         seg = json.loads((CONFIG / 'segmast3r_model.json').read_text())
@@ -394,6 +445,7 @@ class Installer:
         spatial = json.loads(Path(paths['spatial_boundary_config']).read_text())
         self.run([spatial['python'], '-B', '-c', 'import sys; sys.path.insert(0,' + repr(spatial['repository']) + '); import spatiallm,transformers,torch,torch_scatter; import spconv.pytorch; assert transformers.__version__=="4.46.1"; assert torch.cuda.is_available()'], env=env)
         self.run([paths['main_python'], '-B', '-c', 'import sys; sys.path.insert(0,' + repr(paths['aq3d_build']) + '); import torch,libsegmentator; assert callable(libsegmentator.segment_point)'], env=env)
+        self.rope2d_ok()
         event('check', 'complete', paid_requests=0)
 
     def verify_installed_assets(self, paths):
@@ -413,7 +465,7 @@ class Installer:
         if not (3, 10) <= sys.version_info[:2] <= (3, 12):
             raise InstallError('Use Python 3.10, 3.11 or 3.12')
         if self.args.plan:
-            event('plan', 'complete', stages=['sources', 'main/SegMASt3R environments', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
+            event('plan', 'complete', stages=['sources', 'main/SegMASt3R environments', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'RoPE2D CUDA build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
             return
         self.records.mkdir(parents=True, exist_ok=True)
         (self.records / 'tmp').mkdir(exist_ok=True)
@@ -446,10 +498,16 @@ class Installer:
                 if (self.records / 'state.json').is_file():
                     self.state = json.loads((self.records / 'state.json').read_text())
                 self.sources()
+                if self.main.exists() and self.seg.exists():
+                    self.ensure_venv(self.seg, self.main, overlay=True)
                 self.step('main_environment', [digest(ROOT / 'requirements.txt'), digest(ROOT / 'realsg/requirements-segmast3r.txt'), str(self.main)], self.main_environment, self.main_ok)
                 self.step('spatial_environment', [digest(ROOT / 'realsg/requirements-spatiallm.txt'), str(self.spatial)], self.spatial_environment, self.spatial_ok)
                 self.model_assets()
                 self.step('aq3d', [str(self.main), digest(ROOT / 'realsg/script/thirdparty/aq3d_segmentator/csrc/CMakeLists.txt')], self.compile_aq3d, self.aq3d_ok)
+                self.ensure_venv(self.seg, self.main, overlay=True)
+                gpu = self.python_check(self.main, 'import torch,json; print(json.dumps({"torch":str(torch.__version__),"devices":[torch.cuda.get_device_capability(i) for i in range(torch.cuda.device_count())]}))').strip()
+                self.step('rope2d', [digest(ROOT / 'realsg/script/build_rope2d.py'), gpu, str(self.main)],
+                          self.compile_rope2d, self.rope2d_ok)
                 self.configure()
                 self.check()
                 event('installation', 'complete', records=str(self.records), api_key_stored=False, next_step='Set service endpoint/model in .gpt-vision.local.json; start queues with --ask-api-key')

@@ -13,22 +13,22 @@ Python 3.10-3.12 and an appropriate CUDA development toolkit are required. Set C
 
 ## Install
 
-    git clone --recurse-submodules https://github.com/LewisLIU-bit/RealSG.git
+    git clone https://github.com/LewisLIU-bit/RealSG.git
     cd RealSG
     bash install_realsg.sh
 
-The repository is currently private: GitHub access is required. Its DAM model copy is a Release asset; for an authenticated download set GH_TOKEN or GITHUB_TOKEN in your shell. The token is consumed in memory and never written into installation configuration or logs. Alternatively, obtain the official DAM latest.pth and pass its location:
+The repository is public. Its DAM model copy is a Release asset; if an authenticated download is required, set GH_TOKEN or GITHUB_TOKEN in your shell. The token is consumed in memory and never written into installation configuration or logs. Alternatively, obtain the official DAM latest.pth and pass its location:
 
     bash install_realsg.sh --dam-checkpoint /absolute/path/to/latest.pth
 
 The installer performs these steps:
 
-1. Initializes pinned third-party sources and clones pinned DAM/SpatialLM sources into the existing realsg/script/thirdparty directory. Modified source checkouts are not overwritten.
+1. Initializes pinned third-party sources and clones pinned DAM/SpatialLM sources into the existing realsg/script/thirdparty directory. Missing tracked files are restored at the pinned revision; existing modified files are not overwritten. Required source files are verified before environment setup. Unused legacy submodules are not recursively initialized.
 2. Creates main, SegMASt3R and SpatialLM Python environments under realsg/.runtime.
 3. Downloads 26 required model/config/tokenizer assets, approximately 7.30 GB total, and validates their pinned byte sizes and SHA256 values. Existing valid files are reused; partial downloads resume.
-4. Builds AQ3D against the selected interpreter outside the repository and validates its import.
+4. Builds AQ3D and the SegMASt3R RoPE2D CUDA extension outside the repository. RoPE2D targets detected GPU architectures, uses a compiler matching the PyTorch CUDA version, and is checked against a PyTorch reference for forward and backward operations, including nondefault CUDA streams. If a matching system compiler is unavailable, the main environment receives NVIDIA CUDA 13.0 compiler packages; the host toolkit and driver are unchanged.
 5. Generates local model paths and relocated model-lock files without editing source code or historical run receipts.
-6. Checks model identities, imports, the compiled extension and CUDA availability. No scene is started and no GPT request is sent.
+6. Checks model identities, imports, both compiled extensions and CUDA availability. RoPE2D fallback is treated as an incomplete installation. No scene is started and no GPT request is sent.
 
 Temporary downloads, logs, CMake output and installation state go under ~/datasets/research_records/realsg_installation. Model weights remain in the existing third-party tree by default. Runtime environments and local installation configuration are ignored by Git. Allow additional disk space for Python/CUDA packages and interrupted-download copies; the model download size alone is not a disk-space estimate.
 
@@ -65,3 +65,13 @@ SegMASt3R and its underlying weights/datasets include non-commercial conditions;
 The retained legacy GroundingDINO rescue route is not part of default new construction. Its optional model and compatibility patch must be installed separately when replaying that historical route.
 
 The package lists record the selected inference environments. The installer validates engineering prerequisites, not segmentation quality across all GPU models/scenes. See REALSG_SETUP.md for supported inputs and the README for stopping/resuming. All project tests and temporary validation artifacts remain outside the implementation repository.
+
+## Proxy and RoPE2D recovery
+
+A desktop proxy setting may not be inherited by terminal Python downloads. Set http_proxy and https_proxy in the terminal to the HTTP or mixed port actually shown by your proxy client, then repeat the installer. Keep API keys and proxy credentials out of tracked files.
+
+For an existing installation, repeat the installer after updating RealSG. Valid environments and model files are reused; missing tracked sources and the SegMASt3R environment overlay are repaired. To build only RoPE2D, use the same external records directory printed by the installer:
+
+    realsg/.runtime/main/bin/python -B realsg/script/build_rope2d.py --records /absolute/path/to/installation_records --jobs 2
+
+The helper registers the compiled extension with the main interpreter; the SegMASt3R overlay inherits that registration. A fresh installer check verifies that MASt3R selects cuRoPE2D. Build artifacts stay under research_records, and pinned third-party source files are unchanged. A compiled extension must be rebuilt after changing PyTorch, Python, GPU architecture, or its external build path.
