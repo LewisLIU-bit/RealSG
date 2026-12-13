@@ -177,11 +177,11 @@ On native Ubuntu, writable mounted SSDs including NTFS are supported without sud
 
 ```bash
 python -B run_realsg_queue.py \
-  --input-cache-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/decoded" \
-  --local-work-root "/media/lewisliu/新加卷1/lewisliu/RealSG/cache/runs" \
-  --archive-root "/media/lewisliu/新加卷/lewisliu/RealSG/products" \
-  --scene "/media/lewisliu/新加卷1/lewisliu/RealSG/inputs/arkitscenes/41048190" \
-          "/media/lewisliu/新加卷/lewisliu/RealSG/products/41048190"
+  --input-cache-root "/data/lewisliu/RealSG/cache/decoded" \
+  --local-work-root "/data/lewisliu/RealSG/cache/runs" \
+  --archive-root "/data/lewisliu/RealSG/products" \
+  --scene "/data/lewisliu/RealSG/inputs/arkitscenes/41048190" \
+          "/data/lewisliu/RealSG/products/41048190"
 ```
 
 Replace these machine-specific paths with your own mounted disks. Keep work, archive, raw inputs, and the repository separate. A second terminal can use python -B run_realsg_queue.py --watch --interval 10; it finds the active SSD workspace automatically.
