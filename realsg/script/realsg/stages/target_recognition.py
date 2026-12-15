@@ -9,7 +9,7 @@ S=Path(__file__).resolve().parents[2];sys.path.insert(0,str(S))
 from realsg.stage_evidence import asset,save,nested_assets,json_transport_text,complete
 from realsg.frontend_contract import json_sha
 from realsg.region_attribute_reduction import parse_target_response,canonical_name
-from realsg.gpt_vision import Settings,read_sse_response,atomic_json
+from realsg.gpt_vision import Settings,read_sse_response,atomic_json,transport_failed
 
 SAFE_TARGET_PROMPT = '''Identify the physical category of the isolated highlighted target in this image.
 Use a concise common English singular noun when the target is recognizable. If it is not
@@ -197,6 +197,8 @@ def _call_remote_with_wait(settings,images,prompt):
  root.mkdir(parents=True,exist_ok=True);path=root/'state.json'
  state=json.loads(path.read_text()) if path.exists() else {'request_key':key,'failures':0,'status':'new'}
  if state.get('request_key')!=key:raise ValueError('Transport recovery request changed')
+ if state.get('status') == 'stream_retry_exhausted':
+  raise RuntimeError('Responses stream retry already exhausted for this request')
  while True:
   _wait_transport(state,path)
   atomic_json(path,{**state,'status':'dispatching','next_retry_unix':0})
@@ -206,15 +208,24 @@ def _call_remote_with_wait(settings,images,prompt):
    if not temporary_transport_failure(exc):raise
    failure={'error_type':type(exc).__name__,'error':settings.redact(str(exc))}
   else:
-   if not temporary_transport_failure(raw):
+   if transport_failed({'response':raw}):
+    stream_failures = state.get('stream_failures', 0) + 1
+    if stream_failures > 1:
+     atomic_json(path, {**state, 'status':'stream_retry_exhausted',
+         'stream_failures':stream_failures, 'next_retry_unix':0, 'response':raw})
+     raise RuntimeError('Responses stream remained invalid after one retry: ' + raw['error'])
+    failure = {'response':raw}
+    state = {**state, 'stream_failures':stream_failures}
+   elif not temporary_transport_failure(raw):
     if state['failures']:
      atomic_json(path,{**state,'status':'recovered','next_retry_unix':0})
      print(json.dumps({'phase_group':'gpt','operation':'transport_recovery','status':'recovered',
           'request_key':key,'failures':state['failures']}),flush=True)
     return raw
-   failure={'response':raw}
+   else:
+    failure={'response':raw}
   count=state['failures']+1;delay=_transport_delay(count)
-  state={'request_key':key,'failures':count,'status':'waiting','next_retry_unix':time.time()+delay}
+  state={**state,'request_key':key,'failures':count,'status':'waiting','next_retry_unix':time.time()+delay}
   atomic_json(root/('failure_%08d.json'%count),{'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
        **state,**failure})
   atomic_json(path,state)

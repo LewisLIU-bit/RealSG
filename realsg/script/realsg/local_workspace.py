@@ -359,6 +359,23 @@ def backing_capacity():
     return min(home.free,host.free+reusable),host.free,reusable
 
 
+def _matched_checkpoint(build):
+    """Only discount completed matching work for an intact local checkpoint."""
+    try:
+        record=json.loads((build/'execution/fine_match.json').read_text())
+        if record['exit_code']!=0:return False
+        outputs={Path(r['path']).name:r for r in record['outputs']}
+        for name in ('matching_audit.json','match_completion.json','assignment_drafts.json'):
+            item=outputs[name];path=build/'hierarchy'/name
+            if path.stat().st_size!=item['size'] or path.is_symlink():return False
+            digest=hashlib.sha256()
+            with path.open('rb') as fh:
+                for data in iter(lambda:fh.read(1024**2),b''):digest.update(data)
+            if digest.hexdigest()!=item['sha256']:return False
+        return json.loads((build/'hierarchy/match_completion.json').read_text())['status']=='complete'
+    except (OSError,ValueError,KeyError,TypeError):return False
+
+
 def storage_budget(output,copy_needed=True):
     files=tree_files(output);copy_bytes=sum(p.stat().st_size for p in files.values()) if copy_needed else 0
     manifest=output/'construction/input/capture_manifest.json'
@@ -367,10 +384,12 @@ def storage_budget(output,copy_needed=True):
     if points_file.is_file():
         import numpy as np
         points=len(np.load(points_file,mmap_mode='r',allow_pickle=False))
-    estimate=max(80*GIB,points*frames*40+20*GIB)
+    # Already materialized frame-by-point evidence is accounted for in disk usage.
+    matched=not copy_needed and _matched_checkpoint(output/'construction/build')
+    estimate=max(80*GIB,(0 if matched else points*frames*40)+20*GIB)
     free,host,reusable=backing_capacity()
     required=copy_bytes+estimate+20*GIB
-    event('space_check',copy_gib=round(copy_bytes/GIB,2),compute_estimate_gib=round(estimate/GIB,2),
+    event('space_check',matching_complete=matched,copy_gib=round(copy_bytes/GIB,2),compute_estimate_gib=round(estimate/GIB,2),
           host_available_gib=round(host/GIB,2),reusable_ext4_gib=round(reusable/GIB,2),required_gib=round(required/GIB,2))
     if required>free:raise OSError('Insufficient host D disk space; no worker started')
 
@@ -480,7 +499,20 @@ def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged):
             local_manifest=work_root/expected_key/'scene/construction/input/capture_manifest.json'
             if not (out/'construction/input/capture_manifest.json').is_file() and not local_manifest.is_file():
                 subprocess.run(['bash',str(repo/'run_realsg.sh'),'--input',str(inp),'--output',str(out),'--check-inputs'],check=True)
-            foreign=[p for p in work_root.iterdir() if p.is_dir() and p.name!=expected_key and (p/'workspace.json').exists()]
+            # Failed, unmounted slots remain available for an explicit resume.
+            # Unknown, active and interrupted slots still block the next scene.
+            foreign=[]
+            for slot in work_root.iterdir():
+                if slot.name==expected_key or not (slot/'workspace.json').is_file():continue
+                state=json.loads((slot/'workspace.json').read_text())
+                prior_out=Path(state['output'])
+                prior_key=prior_out.name+'_'+hashlib.sha256(str(prior_out).encode()).hexdigest()[:12]
+                if (state.get('phase')=='failed_checkpoint' and prior_out.is_absolute()
+                        and slot.name==prior_key and not slot.is_symlink() and prior_out!=out
+                        and not os.path.ismount(prior_out/'construction')
+                        and (slot/'scene/construction/input/capture_manifest.json').is_file()):
+                    continue
+                foreign.append(slot)
             if foreign:
                 event('blocked',reason='Earlier scene retains a workspace; resume it first',checkpoint=str(foreign[0]))
                 return failure or 1
@@ -507,7 +539,7 @@ def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged):
                         workspace.mark('failed_checkpoint')
                         event('failure_isolated',scene=inp.name,exit_code=code,
                               checkpoint=str(workspace.slot),filesystem='ext4')
-                        return code
+                        continue
                 archive_product(workspace.product,destination,replace_work=destination==out)
                 if destination!=out:
                     # Original path contains a copied frozen work tree; product

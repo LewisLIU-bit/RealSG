@@ -64,7 +64,7 @@ See [Setup and usage](docs/REALSG_SETUP.md) for the input contract and [Pipeline
 
 Create `.gpt-vision.local.json` in the repository root. Set the service URL, model, and path to a separate private file containing only the API key. RealSG reads this configuration automatically for ordinary scene and queue commands; no key prompt or API-key command-line option is needed.
 
-Example `.gpt-vision.local.json` for Kakou API:
+Example `.gpt-vision.local.json`:
 
 ```json
 {
@@ -80,7 +80,7 @@ Example `.gpt-vision.local.json` for Kakou API:
 }
 ```
 
-Create `.local-secrets/kakou_api_key.txt` with the API key on one line. Keep both files private: `.gpt-vision.local.json` and `.local-secrets/` are ignored by Git. Never paste a real key into README, a command line, or a tracked file. Replace the model ID with one enabled for your Kakou API account if needed.
+Create `.local-secrets/kakou_api_key.txt` with the API key on one line. Keep both files private: `.gpt-vision.local.json` and `.local-secrets/` are ignored by Git. Never paste a real key into README, a command line, or a tracked file.
 
 ## Reuse AMG and geometry segmentation for experiments
 
@@ -111,6 +111,8 @@ Reuse validates frame order, calibration, RGB/depth/poses, source/raw row mappin
 ## Products and visualization
 
 The top level of `OUTPUT/` contains shared natural-color `source_rgb.ply`, `instance_cloud_coarse.ply`/`topology_map_coarse.json`, `instance_cloud_fine.ply`/`topology_map_fine.json`, `hierarchy.json`, visualization configuration/instructions, and a product index. The full coarse level, coarse objects without building-envelope structures, and fine level are retained. Fine objects inherit the complete coarse-object point domain; walls, floors, and ceilings are excluded using the existing name rules. `construction/` retains final source/ownership/masks, semantics and features for both levels, calibrated RGB-D data, and concise method descriptions. GPT requests/responses, review images, historical mask fragments, and build configuration are archived separately under research_records. File verification has a single inventory; required stable entry points retain their own filenames. See [Product format](docs/PRODUCT_FORMAT.md).
+
+Before coarse parents freeze, `semantic_growth` checks for extensive 3D interleaving. A pair needs at least 48 shared 4 cm cells with at least three samples per node in each, at least 15% coverage of the smaller occupied cell set, and spatial spread beyond a narrow seam. These are scheduling criteria, not merge decisions. Up to eight disjoint pairs per scan are reviewed. A positive vote requires confirmation from different camera groups (at most 16 additional model judgments, excluding transport retries). The prompt explicitly keeps wall decorations and floor attachments separate from the supporting surface, even when flush. No name blacklist decides these cases. Uncertain or conflicting reviews preserve both nodes. An accepted pair forms one whole coarse parent without moving individual points; the fine pass then uses that parent. The candidate plan and review decisions are recorded under `semantic_growth/recognition/` in the active build. Completed coarse checkpoints are reused on resume.
 
 Fine processing runs within each final coarse parent: `fine_seeds` establishes K identities jointly from GPT seed views and assigns all minimal masks → `fine_match` reuses SegMASt3R frame pairs with camera-group similarity and relative 3D distance → `fine_review` prioritizes scene-wide review, adds anchors, and reassociates masks → `fine_point_grow` completes points by shortest paths on the same-parent surface graph with fixed identities → `fine_point_review` records and reviews geometry completion → `fine_export`. New policies freeze `association_mode=joint_camera_metric`; existing frozen runs retain their original branch. Occlusion may make an instance disconnected. Association and growth do not cross parents, invent identities, or merge instances. Unreviewed weak evidence is assigned using same-parent spatial inference and recorded explicitly. Seed-view selection and review budgets are governed by the frozen run policy; seed frames are tracked separately from additional review frames. Conflicts in exact raw measurements cannot pass silently. GPT-confirmed outdoor identities, masks, or valid point evidence are removed consistently from source/coarse/fine/RGB/raw data and final masks. Indoor points retain complete, exclusive ownership. Legacy modes retain their own strict mask and point-evidence review rules.
 
@@ -171,7 +173,7 @@ Resolve the cause of these errors before continuing; do not delete records or by
 
 ## SSD workspaces and automatic product archiving
 
-Give the queue both --local-work-root (SSD checkpoints) and --archive-root (final products). Each --scene INPUT OUTPUT uses the final archive scene path as OUTPUT. The queue runs scenes sequentially, packages on the SSD, automatically copies each completed product to the archive, then releases its SSD scene data. Raw inputs and decoded caches remain reusable. A failure retains the SSD checkpoint and stops this mode; repeat the same command to resume. An interrupted archive copy resumes publication without rebuilding the graph. Different existing products are never overwritten.
+Give the queue both --local-work-root (SSD checkpoints) and --archive-root (final products). Each --scene INPUT OUTPUT uses the final archive scene path as OUTPUT. The queue runs scenes sequentially, packages on the SSD, automatically copies each completed product to the archive, then releases its SSD scene data. Raw inputs and decoded caches remain reusable. On WSL, a failed scene worker leaves its unmounted checkpoint on the SSD and the queue proceeds to the next scene if there is enough space. The queue still reports a nonzero exit status. Interrupts, unresolved mounts, storage errors and unsafe workspace states stop the queue. Native Ubuntu stops on a scene failure. Repeat the same command to resume unfinished scenes. An interrupted archive copy resumes publication without rebuilding the graph. Different existing products are never overwritten.
 
 On native Ubuntu, writable mounted SSDs including NTFS are supported without sudo, bind mounts, or tmux. For example:
 
