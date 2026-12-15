@@ -222,6 +222,21 @@ def remove_interrupted_tree(target):
             time.sleep(.2 * (attempt + 1))
 
 
+def ensure_segmentation_file_limit(frame_count):
+    """MV3DIS keeps a mask mmap per frame plus scratch arrays and worker I/O."""
+    import resource
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    needed = frame_count + 256
+    if soft == resource.RLIM_INFINITY or soft >= needed:
+        return
+    if hard != resource.RLIM_INFINITY and hard < needed:
+        raise RuntimeError(f"MV3DIS needs an open-file limit of at least {needed} for "
+                           f"{frame_count} frames. Raise the launcher's hard limit ({hard}) and resume.")
+    resource.setrlimit(resource.RLIMIT_NOFILE, (needed, hard))
+    print(json.dumps({"stage": "segmentation", "open_files_before": soft,
+                      "open_files_after": needed, "frames": frame_count}), flush=True)
+
+
 def recover_interrupted_segmentation(name, out, records, outputs, expected):
     """Discard only a bound, unfinished segmentation workspace under build lock.
 
@@ -248,7 +263,8 @@ def recover_interrupted_segmentation(name, out, records, outputs, expected):
         raise ValueError("Interrupted segmentation inputs/code changed; preserve files and explicitly restart segmentation")
     if any(Path(path).exists() for path in outputs) or (target / "run_receipt.json").exists():
         raise ValueError("Unreceipted segmentation has final artifacts; preserving files")
-    allowed_files = {"geometry_input_manifest.json", "frozen_run_policy.json"}
+    allowed_files = {"geometry_input_manifest.json", "frozen_run_policy.json",
+                     "color_superpoints.json", "refined_superpoints.npy"}
     entries = list(target.iterdir())
     for entry in entries:
         if entry.is_symlink():
@@ -1059,6 +1075,8 @@ def main():
                 '; prepare an explicit restart; never edit source SHA allowlists')
         else:
             recover_interrupted_normals(name, out, records, outputs, expected)
+            if name == "segmentation":
+                ensure_segmentation_file_limit(len(capture["frames"]))
             recover_interrupted_segmentation(name, out, records, outputs, expected)
             recover_interrupted_plan(name, out, records, outputs, expected)
             recover_interrupted_dino(name, out, records, outputs, expected)
