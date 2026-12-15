@@ -16,6 +16,7 @@ scikit-learn==1.7.2
 requests==2.34.2
 openai==3.16.2
 tqdm==4.70.0
+natsort==8.4.0
 einops==0.8.2
 timm==1.0.31
 yacs==0.1.8

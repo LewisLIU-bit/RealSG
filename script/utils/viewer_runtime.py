@@ -4,15 +4,33 @@ import os
 import sys
 
 
-def ensure_tk_runtime():
+def runtime_root():
+    return Path(os.environ.get('REALSG_VIEWER_TK_RUNTIME', Path.home()/'.cache/realsg-viewer/tk')).expanduser().resolve()
+
+
+def runtime_ready(root):
+    lib = root/'usr/lib/x86_64-linux-gnu'
+    share = root/'usr/share/tcltk'
+    return (all(path.is_file() for path in (lib/'libtcl8.6.so', lib/'libtk8.6.so',
+                                            share/'tcl8.6/init.tcl', share/'tk8.6/tk.tcl'))
+            and b'libXft.so' in (lib/'libtk8.6.so').read_bytes())
+
+
+def needs_private_tk():
     if sys.platform != 'linux' or os.environ.get('REALSG_VIEWER_TK_READY'):
+        return False
+    # A venv can inherit _tkinter and its shared libraries from a conda base.
+    candidates = (Path(prefix) / 'lib/libtk8.6.so' for prefix in (sys.prefix, sys.base_prefix))
+    conda_tk = next((path for path in candidates if path.is_file()), None)
+    return conda_tk is not None and b'libXft.so' not in conda_tk.read_bytes()
+
+
+def ensure_tk_runtime():
+    if not needs_private_tk():
         return
-    conda_tk = Path(sys.prefix) / 'lib/libtk8.6.so'
-    if not conda_tk.is_file() or b'libXft.so' in conda_tk.read_bytes():
-        return
-    root = Path(os.environ.get('REALSG_VIEWER_TK_RUNTIME', Path.home()/'.cache/realsg-viewer/tk'))
+    root = runtime_root()
     libraries = [root/'usr/lib/x86_64-linux-gnu'/name for name in ('libtcl8.6.so', 'libtk8.6.so')]
-    if not all(p.is_file() for p in libraries):
+    if not runtime_ready(root):
         raise RuntimeError('This conda Tk cannot render the viewer text. Run: '
                            + sys.executable + ' ' + str(Path(__file__).parents[1]/'prepare_viewer_runtime.py'))
     env = dict(os.environ)
@@ -41,7 +59,7 @@ def configure_panel_fonts(root):
     families = font.families(root)
     family = next((f for f in ('Microsoft YaHei', 'Noto Sans CJK SC', 'DejaVu Sans') if f in families), None)
     if family is None:
-        raise RuntimeError('Viewer requires scalable Tk fonts; use script/prepare_viewer_runtime.py')
+        raise RuntimeError('Install fonts-dejavu-core or fonts-noto-cjk and run script/prepare_viewer_runtime.py')
     for name in ('TkDefaultFont', 'TkTextFont', 'TkMenuFont', 'TkHeadingFont', 'TkFixedFont'):
         font.nametofont(name, root).configure(family=family, size=10)
     root.option_add('*Font', (family, 10))

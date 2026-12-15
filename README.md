@@ -4,11 +4,11 @@ Build measured object point clouds and native ScanNet-SG products from calibrate
 
 ## Installation
 
-Run the resumable installer after cloning with submodules:
+After cloning, run the resumable installer from the repository root. It initializes the required submodules.
 
     bash install_realsg.sh
 
-It prepares isolated environments, verified model assets, AQ3D, and local model paths. Repeat the same command after interruption; run bash install_realsg.sh --check to validate an installation. See [Installation](docs/INSTALLATION.md) for Linux/CUDA prerequisites, private-release authentication, model licenses, and existing-environment reuse. Requirements are listed in requirements.txt and the two realsg/requirements-*.txt overlays. No GPT API key is needed during installation.
+It prepares isolated environments, verified model assets, AQ3D, RoPE2D and local model paths. Setup also checks MV3DIS, compiles the C++ reader with Eigen, tests vision client initialization offline and prepares the interactive viewer. Repeat the command after interruption. Run `bash install_realsg.sh --check` to validate an installation without downloads. Add `--no-viewer` to both commands for compute-only hosts. See [Installation](docs/INSTALLATION.md) for Linux/CUDA prerequisites, private-release authentication, model licenses, and existing-environment reuse. Requirements are listed in requirements.txt and the two realsg/requirements-*.txt overlays. No GPT API key is needed during installation.
 
 ## Build a scene
 

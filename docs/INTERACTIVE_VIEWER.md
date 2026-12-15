@@ -37,10 +37,11 @@ Each object pair has one visible connection; details retain directed predicates,
 
 ## Local Tk runtime
 
-If the installed conda Tk lacks scalable fonts, the entry point uses the private Xft-enabled runtime under `~/.cache/realsg-viewer/tk`. It does not replace system or conda libraries. Prepare this runtime if required:
+If the installed conda Tk lacks scalable fonts, the entry point uses the private Xft-enabled runtime under `~/.cache/realsg-viewer/tk`. It does not replace system or conda libraries. Setup prepares this runtime automatically, including for virtual environments based on Conda. To prepare or verify it separately, run these commands from the repository root:
 
 ```bash
-python script/prepare_viewer_runtime.py
+realsg/.runtime/main/bin/python -B script/prepare_viewer_runtime.py
+realsg/.runtime/main/bin/python -B script/prepare_viewer_runtime.py --check
 ```
 
-Preparation downloads and extracts Ubuntu Tcl/Tk packages into the user cache without sudo. Normal viewer startup does not download software. Screenshots capture the point-cloud viewports, with state and camera synchronization JSON saved separately.
+Preparation downloads Ubuntu Tcl/Tk packages only when needed. Set `REALSG_VIEWER_TK_RUNTIME` to use a custom cache directory. The check loads Tk and verifies the panel font when DISPLAY is set. Normal viewer startup does not download software. Screenshots capture the point-cloud viewports, with state and camera synchronization JSON saved separately.

@@ -250,7 +250,7 @@ def _native_python_readback(stage):
         sys.path.pop(0)
 
 
-def _native_cpp_readback(stage):
+def _build_native_reader(work):
     root = Path(__file__).resolve().parents[3]
     code = '''#include "topology_map.h"
 int main(int argc,char**argv) {
@@ -265,21 +265,29 @@ int main(int argc,char**argv) {
  return 0;
 }
 '''
+    src = Path(work) / "read.cpp"
+    binary = Path(work) / "read"
+    src.write_text(code)
+    includes = [root / "include", Path("/usr/include/eigen3"),
+                Path(sys.prefix) / "include/eigen3", root / "realsg/.runtime/eigen3"]
+    build = subprocess.run(["g++", "-std=c++17", "-O0",
+                            *("-I" + str(path) for path in includes), str(src), "-o", str(binary)],
+                           text=True, capture_output=True)
+    if build.returncode:
+        raise ContractError("Native C++ checker build failed: " + build.stderr[-2000:])
+    return binary, hashlib.sha256(code.encode()).hexdigest()
+
+
+def _native_cpp_readback(stage):
+    root = Path(__file__).resolve().parents[3]
     with tempfile.TemporaryDirectory(prefix="realsg-native-reader-") as work:
-        src = Path(work) / "read.cpp"
-        binary = Path(work) / "read"
-        src.write_text(code)
-        build = subprocess.run(["g++", "-std=c++17", "-O0", "-I" + str(root / "include"),
-                                "-I/usr/include/eigen3", str(src), "-o", str(binary)],
-                               text=True, capture_output=True)
-        if build.returncode:
-            raise ContractError("Native C++ checker build failed: " + build.stderr[-2000:])
+        binary, source_hash = _build_native_reader(work)
         run = subprocess.run([str(binary), str(stage / "topology_map.json")],
                              text=True, capture_output=True)
         if run.returncode:
             raise ContractError("Native C++ readback failed: " + run.stderr[-2000:])
     return {"status": "passed", "reader": str(root / "include/topology_map.h"),
-            "source_sha256": hashlib.sha256(code.encode()).hexdigest(),
+            "source_sha256": source_hash,
             "vector_dimensions": "native_reader_accepts_empty_or_actual_dimensions"}
 
 

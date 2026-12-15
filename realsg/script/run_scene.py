@@ -285,7 +285,8 @@ def main(argv=None):
             ap.error('Coarse recovery requires --reuse-preprocessing-from for the measured source/AMG cache')
         command.extend(['--reuse-coarse-product', str(Path(args.reuse_coarse_product).resolve()),
                         '--coarse-history', str(Path(args.coarse_history).resolve())])
-    env = {**os.environ, "PYTHONPATH": str(SCRIPT), "PYTHONUNBUFFERED": "1",
+    from realsg.proxy_env import child_environment
+    env = {**child_environment(), "PYTHONPATH": str(SCRIPT), "PYTHONUNBUFFERED": "1",
            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
     return_code = run_pipeline(command, env)
     if return_code:

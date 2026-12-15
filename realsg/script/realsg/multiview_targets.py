@@ -499,13 +499,20 @@ def transient_remote_failure(response):
 def retryable_region(prior):
     from .stages.target_recognition import _is_content_policy_violation
     if prior.get('query_state')!='failed' or len(prior.get('attempt_refs',[]))>=6:return False
-    for attempt in prior.get('attempt_refs',[]):
+    attempts=prior.get('attempt_refs',[])
+    for index,attempt in enumerate(attempts):
         if attempt.get('state')=='invalid_response':return True
         path=Path(attempt.get('call',{}).get('path',''))
         if not path.is_file():continue
         record=json.loads(path.read_text())
         if transient_remote_failure(record.get('response')):return True
         text=str(record.get('error',''));kind=record.get('error_type','')
+        # A proxy scheme error occurs during client construction, before dispatch.
+        # Never let an older proxy failure override a later non-retryable error.
+        if (index==len(attempts)-1 and attempt.get('state')=='failed'
+                and 'response' not in record and kind=='ValueError'
+                and text.startswith('Unknown scheme for proxy URL ')):
+            return True
         if (_is_content_policy_violation(text)
                 or kind in {'APIConnectionError','APITimeoutError','ConnectError','ConnectTimeout','ReadTimeout','RemoteProtocolError'}
                 or text.lower() in {'connection error.','connection error','request timed out.','request timed out'}):return True
@@ -644,6 +651,9 @@ def run(plan_path,policy_path,output):
     if preflight_errors:
         atomic_json(out/'transport_preflight_failures.json',preflight_errors)
         raise ValueError('Target transport preflight failed before any new API calls: '+json.dumps(preflight_errors))
+    # Catch invalid local proxy settings once, before consuming region attempts.
+    if pending:
+        settings.client().close()
     with ThreadPoolExecutor(max_workers=int(policy.get('target_requests_concurrency',3))) as pool:
         futures={pool.submit(process,q):q['target_uid'] for q in pending}
         for future in as_completed(futures):

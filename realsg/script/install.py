@@ -15,11 +15,14 @@ import signal
 import subprocess
 import sys
 import time
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 
 sys.dont_write_bytecode = True
+from realsg.proxy_env import child_environment
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / 'realsg/script/realsg/config'
 
@@ -57,6 +60,7 @@ def redact(text):
             text = text.replace(os.environ[key], '[REDACTED]')
     text = re.sub(r'(https?://[^\s?]+)\?\S+', r'\1?[REDACTED]', text)
     text = re.sub(r'(https?://)[^\s/@]+:[^\s/@]+@', r'\1[REDACTED]@', text)
+    text = re.sub(r'(?i)(socks[45]?h?://)[^/\s]*@', r'\1[REDACTED]@', text)
     return re.sub(r'\b(?:sk-[\w-]{12,}|gh[pousr]_[\w]{15,}|github_pat_[\w_]{15,})', '[REDACTED]', text)
 
 def event(operation, status, **values):
@@ -161,7 +165,7 @@ class Installer:
         self.seg = self.runtime / 'segmast3r/bin/python'
         self.spatial = Path(args.spatial_python).expanduser().absolute() if args.spatial_python else self.runtime / 'spatiallm/bin/python'
         self.state, self.log = {}, None
-        self.env = {**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(self.records / 'tmp'),
+        self.env = {**child_environment(), 'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(self.records / 'tmp'),
                     'PIP_CACHE_DIR': str(self.records / 'pip-cache'), 'HF_HOME': str(self.records / 'huggingface'),
                     'MAX_JOBS': str(args.jobs)}
 
@@ -289,7 +293,7 @@ class Installer:
 
     def main_environment(self):
         if self.args.main_python:
-            self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,transformers,sentence_transformers,timm,iopath')
+            self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,transformers,sentence_transformers,timm,iopath,natsort')
         else:
             self.ensure_venv(self.main, sys.executable)
             self.run([self.main, '-B', '-m', 'pip', 'install', '--upgrade', 'pip', 'setuptools', 'wheel'])
@@ -307,7 +311,7 @@ class Installer:
         self.run([self.seg, '-B', '-m', 'pip', 'install', '--no-deps', '-r', ROOT / 'realsg/requirements-segmast3r.txt'])
 
     def main_ok(self):
-        self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath; assert str(torch.__version__)=="2.14.0+cu130"')
+        self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath,natsort; assert str(torch.__version__)=="2.14.0+cu130"')
         self.python_check(self.seg, 'import huggingface_hub,torch; assert huggingface_hub.__version__=="0.25.2"; assert str(torch.__version__)=="2.14.0+cu130"')
         return True
 
@@ -426,11 +430,70 @@ class Installer:
             atomic_json(private, json.loads((CONFIG / 'gpt_vision.example.json').read_text()))
             private.chmod(0o600)
 
-    def check(self):
+    def native_reader(self, python, *, install):
+        """Use system/venv Eigen first. Keep fallback headers local to this checkout."""
+        prefix = Path(self.python_check(python, 'import sys; print(sys.prefix)').strip())
+        local = self.runtime / 'eigen3'
+        roots = [Path('/usr/include/eigen3'), prefix / 'include/eigen3', local]
+        if install and not self.args.offline and not any((p / 'Eigen/Dense').is_file() for p in roots):
+            if local.exists():
+                raise InstallError(f'Incomplete Eigen directory: {local}. Install libeigen3-dev or repair the directory.')
+            if not shutil.which('apt-get') or not shutil.which('dpkg-deb'):
+                raise InstallError('Install Eigen headers (Ubuntu: libeigen3-dev) before running setup.')
+            self.runtime.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=self.runtime) as tmp:
+                work = Path(tmp)
+                self.run(['apt-get', 'download', 'libeigen3-dev'], cwd=work)
+                packages = list(work.glob('libeigen3-dev_*.deb'))
+                if len(packages) != 1:
+                    raise InstallError('Expected one libeigen3-dev package')
+                self.run(['dpkg-deb', '-x', packages[0], work / 'unpacked'])
+                usr = work / 'unpacked/usr'
+                headers = usr / 'include/eigen3'
+                if not (headers / 'Eigen/Dense').is_file():
+                    raise InstallError('Missing Eigen/Dense in libeigen3-dev package')
+                shutil.copyfile(usr / 'share/doc/libeigen3-dev/copyright', headers / 'copyright')
+                headers.rename(local)
+            event('eigen', 'installed', directory=str(local))
+        try:
+            self.run([python, '-B', '-c',
+                      'import tempfile; from realsg.frontend_export import _build_native_reader; '
+                      'tmp = tempfile.TemporaryDirectory(); _build_native_reader(tmp.name); tmp.cleanup()'])
+        except InstallError as error:
+            raise InstallError('Native reader compilation failed. Check g++, libeigen3-dev and include/json. '
+                               + str(error)) from None
+        event('native_reader', 'complete')
+
+    def runtime_checks(self, python, *, install=False):
+        self.native_reader(python, install=install)
+        self.run([python, '-B', ROOT / 'realsg/script/realsg/frontends/mv3dis_run.py', '--help'], capture=True)
+        # Construct and close a client without a real credential or an HTTP request.
+        try:
+            self.python_check(python, 'from realsg.gpt_vision import Settings; '
+                              'Settings("https://example.invalid/v1", "probe", "offline").client().close()')
+        except InstallError:
+            raise InstallError('Cannot initialize the vision client. Check the OpenAI SDK and HTTP_PROXY, '
+                               'HTTPS_PROXY and ALL_PROXY. See docs/INSTALLATION.md.') from None
+        event('mv3dis_and_client', 'complete', paid_requests=0)
+        if self.args.no_viewer:
+            event('viewer', 'skipped')
+            return
+        command = [python, '-B', ROOT / 'script/prepare_viewer_runtime.py']
+        if not install or self.args.offline:
+            command.append('--check')
+        try:
+            self.run(command)
+        except InstallError as error:
+            raise InstallError('Check Tk, fonts and DISPLAY, or use --no-viewer for a compute host. '
+                               + str(error)) from None
+
+    def check(self, *, runtime_checked=False):
         installed = ROOT / '.realsg-local.json'
         if not installed.is_file():
             raise InstallError('No completed installation configuration; run bash install_realsg.sh')
         paths = json.loads(installed.read_text())['paths']
+        if not runtime_checked:
+            self.runtime_checks(paths['main_python'])
         self.verify_installed_assets(paths)
         env = {**self.env, 'REALSG_LOCAL_CONFIG': str(installed), 'PYTHONPATH': str(ROOT / 'realsg/script')}
         probe = ('from realsg.segmast3r_adapter import model_binding; model_binding(); '
@@ -438,7 +501,7 @@ class Installer:
                  'from realsg.mirror_detection import frozen_policy as mirror; mirror(); '
                  'from realsg.text_features import _text_manifest; _text_manifest(); '
                  'from realsg.stages.dinov3_visual_embeddings import MODEL_DIR; assert (MODEL_DIR/"model.safetensors").is_file(); '
-                 'import torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath; '
+                 'import torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath,natsort; '
                  'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print("Model identities and CUDA verified")')
         self.run([paths['main_python'], '-B', '-c', probe], env=env)
         self.run([paths['segmast3r_python'], '-B', '-c', 'from realsg.segmast3r_adapter import REPO; import sys; sys.path.insert(0,str(REPO)); import torch,huggingface_hub; assert str(torch.__version__)=="2.14.0+cu130"; assert huggingface_hub.__version__=="0.25.2"; from model_infer import MASt3RSegFeatInfer'], env=env)
@@ -465,7 +528,7 @@ class Installer:
         if not (3, 10) <= sys.version_info[:2] <= (3, 12):
             raise InstallError('Use Python 3.10, 3.11 or 3.12')
         if self.args.plan:
-            event('plan', 'complete', stages=['sources', 'main/SegMASt3R environments', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'RoPE2D CUDA build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
+            event('plan', 'complete', stages=['sources', 'main/SegMASt3R environments', 'native reader, MV3DIS, proxy and optional Tk', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'RoPE2D CUDA build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
             return
         self.records.mkdir(parents=True, exist_ok=True)
         (self.records / 'tmp').mkdir(exist_ok=True)
@@ -484,7 +547,7 @@ class Installer:
                     return
                 for key in ['REALSG_RESOURCE_BROKER', 'REALSG_SESSION_API_KEY', 'REALSG_GPT_API_KEY']:
                     self.env.pop(key, None)
-                for tool in ['git', 'cmake', 'c++']:
+                for tool in ['git', 'cmake', 'c++', 'g++']:
                     if not shutil.which(tool):
                         raise InstallError('Missing system dependency: ' + tool + '; see docs/INSTALLATION.md')
                 cuda = Path(self.env.get('CUDA_HOME', '/usr/local/cuda'))
@@ -501,6 +564,7 @@ class Installer:
                 if self.main.exists() and self.seg.exists():
                     self.ensure_venv(self.seg, self.main, overlay=True)
                 self.step('main_environment', [digest(ROOT / 'requirements.txt'), digest(ROOT / 'realsg/requirements-segmast3r.txt'), str(self.main)], self.main_environment, self.main_ok)
+                self.runtime_checks(self.main, install=True)
                 self.step('spatial_environment', [digest(ROOT / 'realsg/requirements-spatiallm.txt'), str(self.spatial)], self.spatial_environment, self.spatial_ok)
                 self.model_assets()
                 self.step('aq3d', [str(self.main), digest(ROOT / 'realsg/script/thirdparty/aq3d_segmentator/csrc/CMakeLists.txt')], self.compile_aq3d, self.aq3d_ok)
@@ -509,7 +573,7 @@ class Installer:
                 self.step('rope2d', [digest(ROOT / 'realsg/script/build_rope2d.py'), gpu, str(self.main)],
                           self.compile_rope2d, self.rope2d_ok)
                 self.configure()
-                self.check()
+                self.check(runtime_checked=True)
                 event('installation', 'complete', records=str(self.records), api_key_stored=False, next_step='Set service endpoint/model in .gpt-vision.local.json; start queues with --ask-api-key')
 
 def main(argv=None):
@@ -518,6 +582,7 @@ def main(argv=None):
     modes.add_argument('--plan', action='store_true', help='Show the plan without writing or downloading')
     modes.add_argument('--check', action='store_true', help='Validate installation; no downloads or paid requests')
     modes.add_argument('--models-only', action='store_true', help='Download/verify model assets only')
+    parser.add_argument('--no-viewer', action='store_true', help='Skip interactive Tcl/Tk preparation and checks on compute-only hosts')
     parser.add_argument('--offline', action='store_true', help='Require existing local sources, packages and models')
     parser.add_argument('--asset-root', help='Model directory; default is the existing script/thirdparty tree')
     parser.add_argument('--records', help='External logs, build directory, download partials and installation state')
