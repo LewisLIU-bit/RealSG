@@ -18,7 +18,25 @@ Run in Linux or WSL2 from the repository root. Supply a supported RGB-D input di
 bash run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new_product
 ```
 
-For N valid frames, the default stride is `s=min(8,max(1,N//500))`. The last frame of each complete stride group is selected, with no separate holdout. Examples: 1200 → 600 frames, 900 → all frames, 1500 → 500 frames, and 8000 → 1000 frames. All frames are used when N < 500; the maximum stride is 8. New builds reject legacy stride/holdout overrides, while resumed builds retain their frozen frame sequence. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration. No handwritten manifest, execution policy, or extra Python wrapper is required.
+### Frame selection
+
+**Omit `--max-frames` to keep the original sampling rule with no frame cap.** For `N` valid frames, RealSG uses `s = min(8, max(1, N // 500))` and takes the last frame of each complete group of `s` frames, with no holdout. The maximum stride of 8 is not a frame limit.
+
+**`--max-frames N` sets a maximum per new scene, not a target count.** Both the single-scene and queue commands accept integers of 2 or more. If the original selection fits, the frame IDs stay exactly the same. Otherwise RealSG selects `N` evenly spaced frames across the full sequence of valid frames, including the first and last. It never truncates the scan to its first `N` frames or weights the selection by camera motion.
+
+| Valid input frames | No option | `--max-frames 800` |
+| ---: | ---: | ---: |
+| 400 | 400 | 400 |
+| 1,200 | 600 | 600 |
+| 8,000 | 1,000 | 800 |
+| 16,000 | 2,000 | 800 |
+
+```bash
+bash run_realsg.sh --input /data/scan --output /data/product --max-frames 800
+python -B run_realsg_queue.py --max-frames 800 --scene /data/scan_a /data/product_a --scene /data/scan_b /data/product_b
+```
+
+The cap applies before source fusion, AMG and MV3DIS. Native input decoding still processes the full scan. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
 
 Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, and text embeddings are part of the main pipeline. Configuration is read from the private `.gpt-vision.local.json` file. New scans incur GPT API charges. A valid model abstention is recorded separately from a failed request; failures cannot be presented as completed products.
 

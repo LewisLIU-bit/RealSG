@@ -56,6 +56,8 @@ def main(argv=None):
     ap.add_argument("--input", required=True, help="Calibrated RGB-D, ARKitScenes RAW folder, ScanNet .sens/folder, or MultiScan RAW folder")
     ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
+    ap.add_argument("--max-frames", type=int,
+                    help="Optional per-scene limit (at least 2). Uniform sampling only when exceeded; default: original stride without a cap. Frozen runs keep their frames.")
     ap.add_argument("--stride", type=int, default=None, help="Legacy explicit stride; default uses stride <=8, at least 500 frames or all if fewer")
     ap.add_argument("--holdout-count", type=int, default=0)
     ap.add_argument("--region-growth-threshold", type=float, default=None,
@@ -80,6 +82,8 @@ def main(argv=None):
                     help="Resume from frozen inputs in an existing product directory")
     ap.add_argument("--stop-after", help="Stop after a pipeline stage; --resume continues the frozen run")
     args = ap.parse_args(argv)
+    if args.max_frames is not None and args.max_frames < 2:
+        ap.error("--max-frames must be at least 2")
     if (args.stride is not None and args.stride < 1) or args.holdout_count < 0:
         ap.error("stride must be positive and holdout-count must not be negative")
     if not args.resume and (args.stride is not None or args.holdout_count):
@@ -174,7 +178,7 @@ def main(argv=None):
         from realsg.scan_input import prepare_capture
         manifest, sampling_path = prepare_capture(
             args.input, internal, frame_stride=args.stride,
-            holdout_count=args.holdout_count)
+            holdout_count=args.holdout_count, max_frames=args.max_frames)
         if original_input != str(prepared_input):
             input_binding_path.write_text(json.dumps(input_binding, indent=2) + "\n")
         sampling = Path(sampling_path)
@@ -254,9 +258,17 @@ def main(argv=None):
             "small_node_distance_m": .10,
             "GT_used": False,
         }
+        if args.max_frames is not None:
+            plan.update(max_frames=args.max_frames, sampling_mode=sampling_value["sampling_mode"],
+                        build_count=len(capture["frames"]))
         (internal / "single_command_plan.json").write_text(
             json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    if args.max_frames is not None and not args.check_inputs:
+        print(json.dumps({"stage": "frame_selection", "status": "frozen" if args.resume else "selected",
+                          "source_frames": sampling_value.get("source_frame_count"), "build_frames": len(capture["frames"]),
+                          "max_frames": sampling_value.get("max_frames"), "requested_max_frames": args.max_frames,
+                          "sampling_mode": sampling_value.get("sampling_mode")}), flush=True)
     if args.check_inputs:
         print((internal / "single_command_plan.json").read_text(encoding="utf-8"))
         return

@@ -125,15 +125,21 @@ def _scannet_info(metadata_path):
         "m_calibrationDepthExtrinsic = 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1\n")
 
 
-def select_build_indices(count):
-    """Largest stride <=8 retaining >=500 frames; below 500 use all frames."""
+def select_build_indices(count, max_frames=None):
+    """Keep the original stride unless an explicit per-scene cap binds."""
     if count < 1:
         raise ValueError('No valid RGB-D-pose frames')
+    if max_frames is not None and max_frames < 2:
+        raise ValueError('max_frames must be at least 2')
     stride = min(8, max(1, count // 500))
+    if max_frames is not None and count // stride > max_frames:
+        # Sample the full valid sequence, not a prefix or a second pass over
+        # stride samples. Adjacent gaps differ by at most one valid frame.
+        return None, np.rint(np.linspace(0, count - 1, max_frames)).astype(int).tolist()
     return stride, list(range(stride - 1, (count // stride) * stride, stride))
 
 
-def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0):
+def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0, max_frames=None):
     """Validate a supported scene folder and write a frozen internal capture."""
     scan=resolve_scan_root(input_dir)
     out=Path(output_dir).expanduser().resolve()
@@ -173,6 +179,8 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
         meta,_,_,scale=_read_info(info)
     excluded=[]
     discovered=_discover(scan, excluded)
+    if max_frames is not None and (max_frames < 2 or frame_stride is not None or holdout_count):
+        raise ValueError('max_frames requires automatic sampling and a limit of at least 2')
     all_frames=[]
     for fid,row in discovered:
         try: pose=np.loadtxt(row['pose'])
@@ -184,11 +192,13 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
                and abs(np.linalg.det(pose[:3,:3])-1)<=2e-3)
         if valid: all_frames.append((fid,row))
         else: excluded.append({'frame_id':fid,'reason':'invalid_rigid_pose'})
+    capped=False
     automatic=frame_stride is None
     if automatic:
         if holdout_count:
             raise ValueError('Automatic sampling does not reserve holdout frames')
-        frame_stride,positions=select_build_indices(len(all_frames))
+        frame_stride,positions=select_build_indices(len(all_frames),max_frames)
+        capped=frame_stride is None
         selected=[all_frames[i] for i in positions]
     else:
         selected=all_frames[::frame_stride]
@@ -249,12 +259,17 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
             'sampling_mode':'automatic_integer_stride' if automatic else 'explicit_legacy_stride',
             'automatic_sampling_rule':{'minimum_build_frames':500,'maximum_stride':8,'below_minimum':'all'} if automatic else None,
             'discovered_frame_count':len(discovered)+sum(x['reason']=='incomplete_triplet' for x in excluded),'excluded_invalid_frames':excluded,
-            'trailing_incomplete_group_frames':len(all_frames)%frame_stride if automatic else 0,
+            'trailing_incomplete_group_frames':len(all_frames)%frame_stride if automatic and not capped else 0,
             'frame_stride':frame_stride,'selected_candidates':len(selected),'build_count':len(frames),
             'holdout_count':len(held),'selected_frame_ids':[fid for fid,_ in selected],
             'build_frame_ids':[f['frame_id']for f in frames],'holdout_frame_ids':[fid for _,(fid,_)in held],
             'selection':('last frame of each complete stride group; no holdout' if automatic else 'numeric frame order, every k-th starting at first; holdout over candidates'),
             'raw_assets_copied':False,'pixels_used_for_selection':False,'GT_used':False}
+    if max_frames is not None:
+        policy['max_frames']=max_frames
+    if capped:
+        policy.update(sampling_mode='uniform_frame_cap', automatic_sampling_rule=None,
+                      selection='uniformly spaced valid frame indices including both endpoints; no holdout')
     out.mkdir(parents=True,exist_ok=False)
     info_out.parent.mkdir(parents=True,exist_ok=True)
     info_out.write_bytes(info_bytes)

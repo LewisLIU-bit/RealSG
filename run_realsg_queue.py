@@ -83,7 +83,7 @@ def resources_ready(min_memory_gb, min_gpu_gb):
     return available_memory_gb() >= min_memory_gb and (not gpus or min(gpus) >= min_gpu_gb)
 
 
-def scene_command(input_path, output_path, force_resume=False):
+def scene_command(input_path, output_path, force_resume=False, *, max_frames=None):
     if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
     if output_path.exists() and not output_path.is_dir():
@@ -92,6 +92,8 @@ def scene_command(input_path, output_path, force_resume=False):
     if output_path.exists() and not frozen:
         raise RuntimeError(f'Existing output has no frozen resume inputs: {output_path}')
     command = ['bash', str(RUNNER), '--input', str(input_path), '--output', str(output_path)]
+    if max_frames is not None:
+        command.extend(['--max-frames', str(max_frames)])
     # --resume applies only to existing frozen runs. New scans start normally.
     if frozen:
         command.append('--resume')
@@ -120,7 +122,7 @@ def packaged_scene(output_path):
 
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
-                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=None):
+                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=None, max_frames=None):
     labels = [f'{i + 1}/{len(scenes)} {inp.name}' for i, (inp, _) in enumerate(scenes)]
     display = PairProgress(REPO, labels, outputs={key: out for key, (_, out) in zip(labels, scenes)})
     events = queue.Queue()
@@ -168,7 +170,7 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                     completed.add(index)
                     display.consume(labels[index], json.dumps({'status': 'packaged_verified'}))
                 else:
-                    commands[index] = scene_command(inp, out, force_resume)
+                    commands[index] = scene_command(inp, out, force_resume, max_frames=max_frames)
             except Exception as error:
                 scene_failed(index, 1, 'preflight', error)
         for sig in previous:
@@ -253,6 +255,7 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--max-frames', type=int, help='Optional per-scene limit (at least 2). Uniform sampling only when exceeded; default: original stride without a cap. Frozen runs keep their frames.')
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
     parser.add_argument('--local-work-root', help='SSD checkpoint root; native Ubuntu runs without root, WSL retains its ext4 bind workflow')
@@ -265,6 +268,8 @@ def main(argv=None):
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
     parser.add_argument('--max-active-scenes', type=int, default=None, help='Optional extra cap; default determined by resources')
     args = parser.parse_args(argv)
+    if args.max_frames is not None and args.max_frames < 2:
+        parser.error('--max-frames must be at least 2')
     if args.min_free_memory_gb < 0 or args.min_free_gpu_gb < 0 or args.resource_poll_seconds <= 0 or (args.max_active_scenes is not None and args.max_active_scenes < 1):
         parser.error('Resource thresholds must be nonnegative and poll interval positive')
     if args.local_work_root and args.archive_root:
@@ -289,15 +294,17 @@ def dispatch_queue(args, scenes):
     if args.local_work_root:
         from realsg.local_workspace import run_serial, run_native_serial
         def run_one(one):
-            return run_staggered(one, force_resume=True, min_memory_gb=args.min_free_memory_gb,
+            return run_staggered(one, force_resume=True, max_frames=args.max_frames, min_memory_gb=args.min_free_memory_gb,
                 min_gpu_gb=args.min_free_gpu_gb, poll_seconds=args.resource_poll_seconds, max_active=1)
-        runner = run_serial if os.environ.get('WSL_DISTRO_NAME') else run_native_serial
-        return runner(scenes, repo=REPO, work_root=Path(args.local_work_root).expanduser().resolve(),
-            archive_root=Path(args.archive_root).expanduser().resolve(), run_one=run_one, packaged=packaged_scene)
+        workspace = dict(repo=REPO, work_root=Path(args.local_work_root).expanduser().resolve(),
+                         archive_root=Path(args.archive_root).expanduser().resolve(), run_one=run_one, packaged=packaged_scene)
+        if os.environ.get('WSL_DISTRO_NAME'):
+            return run_serial(scenes, max_frames=args.max_frames, **workspace)
+        return run_native_serial(scenes, **workspace)
     cap = args.max_active_scenes if args.max_active_scenes is not None else 'auto'
     print(f'queue: {len(scenes)} scene(s); max active={cap}; RAM/VRAM admission enabled', flush=True)
     print('queue: stage RAM/VRAM budgets control overlap; earlier scenes have priority; failures are isolated; no queue log/PID/temp files', flush=True)
-    code = run_staggered(scenes, force_resume=args.resume, min_memory_gb=args.min_free_memory_gb,
+    code = run_staggered(scenes, force_resume=args.resume, max_frames=args.max_frames, min_memory_gb=args.min_free_memory_gb,
         min_gpu_gb=args.min_free_gpu_gb, poll_seconds=args.resource_poll_seconds, max_active=args.max_active_scenes)
     if code == 0:
         message = 'queue: all scenes complete'

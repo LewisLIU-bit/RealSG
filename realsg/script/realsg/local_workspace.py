@@ -462,7 +462,7 @@ def published_copy_receipt(destination):
     except (OSError,ValueError):return False
 
 
-def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged):
+def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged,max_frames=None):
     work_root,archive_root=Path(work_root),Path(archive_root)
     work_root.mkdir(parents=True,exist_ok=True);archive_root.mkdir(parents=True,exist_ok=True)
     lock=(work_root/'.workspace.lock').open('a+')
@@ -498,7 +498,10 @@ def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged):
             expected_key=out.name+'_'+hashlib.sha256(str(out).encode()).hexdigest()[:12]
             local_manifest=work_root/expected_key/'scene/construction/input/capture_manifest.json'
             if not (out/'construction/input/capture_manifest.json').is_file() and not local_manifest.is_file():
-                subprocess.run(['bash',str(repo/'run_realsg.sh'),'--input',str(inp),'--output',str(out),'--check-inputs'],check=True)
+                check = ['bash',str(repo/'run_realsg.sh'),'--input',str(inp),'--output',str(out),'--check-inputs']
+                if max_frames is not None:
+                    check.extend(['--max-frames',str(max_frames)])
+                subprocess.run(check,check=True)
             # Failed, unmounted slots remain available for an explicit resume.
             # Unknown, active and interrupted slots still block the next scene.
             foreign=[]
