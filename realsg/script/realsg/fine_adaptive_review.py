@@ -170,7 +170,10 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                     'pixel_index':int(data['pixel_index'][i]),'depth_m':float(data['depth_m'][i]),
                     'depth_pixel_index':int(data.get('depth_pixel_index',data['pixel_index'])[i]),'rgb_frontmost':True})
         required=required_by_parent.get(int(pid),set())
-        pending=(set(choices)&required) if required else (set(map(int,targets)))
+        # Occluded optional witnesses keep their existing assignment. Mandatory
+        # roots are checked against the full required set below, even on replay.
+        pending=set(map(int,targets)).intersection(choices)
+        audits[p]['without_visible_evidence']=len(targets)-len(pending)
         parent_plans=[]
         # Bounded local cover. Persist the exact plan before any dispatch for resume.
         saved_plan=folder/('parent_'+p+'_plan.json');reserved=ledger

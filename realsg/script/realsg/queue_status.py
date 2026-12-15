@@ -425,8 +425,11 @@ def main(argv=None):
                         break
             lines = render_dashboard(scenes, reader.snapshot(), processes, queue_pid,
                                      free, width=shutil.get_terminal_size((120, 40)).columns)
-            text = '\n'.join(lines)
-            sys.stdout.write(('\x1b[H' if tty else '') + text.replace('\n', '\r\n') + ('\x1b[J' if tty else '\n'))
+            if tty:
+                # Erase stale suffixes when a status line shrinks between refreshes.
+                sys.stdout.write('\x1b[H' + '\x1b[K\r\n'.join(lines) + '\x1b[J')
+            else:
+                sys.stdout.write('\n'.join(lines) + '\n')
             sys.stdout.flush()
             if args.once:
                 break
