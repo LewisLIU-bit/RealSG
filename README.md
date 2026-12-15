@@ -20,23 +20,22 @@ bash run_realsg.sh --input /absolute/path/to/scan --output /absolute/path/to/new
 
 ### Frame selection
 
-**Omit `--max-frames` to keep the original sampling rule with no frame cap.** For `N` valid frames, RealSG uses `s = min(8, max(1, N // 500))` and takes the last frame of each complete group of `s` frames, with no holdout. The maximum stride of 8 is not a frame limit.
+**New scenes use adaptive coverage sampling with a default minimum of 600 frames and a maximum of 1,000.** No sampling flags are required. Scans with 600 or fewer valid frames keep every frame by default. For longer scans, RealSG adds views according to scene coverage, up to the available frame count or the cap, whichever is smaller.
 
-**`--max-frames N` sets a maximum per new scene, not a target count.** Both the single-scene and queue commands accept integers of 2 or more. If the original selection fits, the frame IDs stay exactly the same. Otherwise RealSG selects `N` evenly spaced frames across the full sequence of valid frames, including the first and last. It never truncates the scan to its first `N` frames or weights the selection by camera motion.
+**`--max-frames N` overrides the per-scene cap, not the target count.** Both entry points accept integers of 2 or more. A lower cap takes precedence over the 600-frame minimum. For example, `--max-frames 800` allows 600 to 800 frames when at least 800 are available, while `--max-frames 450` selects at most 450.
 
-| Valid input frames | No option | `--max-frames 800` |
-| ---: | ---: | ---: |
-| 400 | 400 | 400 |
-| 1,200 | 600 | 600 |
-| 8,000 | 1,000 | 800 |
-| 16,000 | 2,000 | 800 |
+1. When selection is needed, start with 500 evenly spaced valid frames across the full trajectory, including both endpoints. If the cap is 500 or lower, the uniform seed pass alone fills the available budget.
+2. When there is room to add views, probe each depth image on a 32 x 24 grid at depths between 0.2 and 6 m. Project samples with the calibrated camera poses into 10 cm voxels. Only voxels seen from at least two different 25 cm camera position cells count toward coverage.
+3. Add the frame with the greatest gain: two points for a first observation, one for a second from another camera cell. After reaching the minimum, stop when at least 98% of those voxels have one observation and 95% have two. Always stop at the cap. If no further gain is possible, fill any shortfall to the minimum uniformly from unused frames. If there is no multi-view support, select the minimum uniformly across the scan. Pass the selected frames to the build in chronological order.
+
+These thresholds measure sampled geometry, not object recall. A tight cap can stop selection below either threshold. The sampling policy records the frame IDs, stop reason and, when measurable, coverage ratios.
 
 ```bash
 bash run_realsg.sh --input /data/scan --output /data/product --max-frames 800
 python -B run_realsg_queue.py --max-frames 800 --scene /data/scan_a /data/product_a --scene /data/scan_b /data/product_b
 ```
 
-The cap applies before source fusion, AMG and MV3DIS. Native input decoding still processes the full scan. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
+Selection happens before source fusion, AMG and MV3DIS. Native input decoding still processes the full scan. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
 
 Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, and text embeddings are part of the main pipeline. Configuration is read from the private `.gpt-vision.local.json` file. New scans incur GPT API charges. A valid model abstention is recorded separately from a failed request; failures cannot be presented as completed products.
 

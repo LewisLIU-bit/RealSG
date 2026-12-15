@@ -7,7 +7,7 @@ Supported on-disk contracts:
      frame stems, plus _info.txt or calibration.json.
 
 The adapter creates only manifests and camera metadata in the run directory;
-input pixels are read later by the normal source builder. It never copies raw
+adaptive selection probes depth before full source fusion. It never copies raw
 frames, estimates poses, or reads GT.
 """
 from __future__ import annotations
@@ -125,20 +125,6 @@ def _scannet_info(metadata_path):
         "m_calibrationDepthExtrinsic = 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1\n")
 
 
-def select_build_indices(count, max_frames=None):
-    """Keep the original stride unless an explicit per-scene cap binds."""
-    if count < 1:
-        raise ValueError('No valid RGB-D-pose frames')
-    if max_frames is not None and max_frames < 2:
-        raise ValueError('max_frames must be at least 2')
-    stride = min(8, max(1, count // 500))
-    if max_frames is not None and count // stride > max_frames:
-        # Sample the full valid sequence, not a prefix or a second pass over
-        # stride samples. Adjacent gaps differ by at most one valid frame.
-        return None, np.rint(np.linspace(0, count - 1, max_frames)).astype(int).tolist()
-    return stride, list(range(stride - 1, (count // stride) * stride, stride))
-
-
 def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0, max_frames=None):
     """Validate a supported scene folder and write a frozen internal capture."""
     scan=resolve_scan_root(input_dir)
@@ -172,16 +158,17 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
         with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',suffix='.info',delete=False) as stream:
             stream.write(metadata_text);temp=Path(stream.name)
         try:
-            meta,_,_,scale=_read_info(temp)
+            meta,_,depth_k,scale=_read_info(temp)
         finally:
             temp.unlink(missing_ok=True)
     else:
-        meta,_,_,scale=_read_info(info)
+        meta,_,depth_k,scale=_read_info(info)
     excluded=[]
     discovered=_discover(scan, excluded)
     if max_frames is not None and (max_frames < 2 or frame_stride is not None or holdout_count):
         raise ValueError('max_frames requires automatic sampling and a limit of at least 2')
     all_frames=[]
+    poses=[]
     for fid,row in discovered:
         try: pose=np.loadtxt(row['pose'])
         except (OSError,ValueError):
@@ -190,15 +177,18 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
                and np.allclose(pose[3],[0,0,0,1],atol=1e-7)
                and np.max(np.abs(pose[:3,:3].T@pose[:3,:3]-np.eye(3)))<=2e-3
                and abs(np.linalg.det(pose[:3,:3])-1)<=2e-3)
-        if valid: all_frames.append((fid,row))
+        if valid:
+            all_frames.append((fid,row))
+            poses.append(pose)
         else: excluded.append({'frame_id':fid,'reason':'invalid_rigid_pose'})
-    capped=False
+    depth_w=int(meta['m_depthWidth']);depth_h=int(meta['m_depthHeight'])
+    rule=None
     automatic=frame_stride is None
     if automatic:
         if holdout_count:
             raise ValueError('Automatic sampling does not reserve holdout frames')
-        frame_stride,positions=select_build_indices(len(all_frames),max_frames)
-        capped=frame_stride is None
+        from .frame_sampling import select_build_indices
+        positions,rule=select_build_indices(all_frames,poses,depth_k,scale,(depth_w,depth_h),max_frames)
         selected=[all_frames[i] for i in positions]
     else:
         selected=all_frames[::frame_stride]
@@ -211,7 +201,6 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
     held=[(i,row)for i,row in enumerate(selected)if i in holdout_indices]
     if not build:raise ValueError('Frame selection leaves no build frames')
     color_w=int(meta['m_colorWidth']);color_h=int(meta['m_colorHeight'])
-    depth_w=int(meta['m_depthWidth']);depth_h=int(meta['m_depthHeight'])
     for _,(fid,row) in build+held:
         pose=np.loadtxt(row['pose'])
         if pose.shape!=(4,4) or not np.isfinite(pose).all() or not np.allclose(pose[3],[0,0,0,1],atol=1e-7):raise ValueError(f'Invalid camera-to-world pose: {fid}')
@@ -256,20 +245,17 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
                    'usage_restriction':'integrity metadata only until build prediction is frozen'}
     source_index={'schema':'realsg_raw_asset_index_v1','input_root':str(scan),'assets':assets}
     policy={'schema':'realsg_single_command_sampling_v1','input_root':str(scan),'source_frame_count':len(all_frames),
-            'sampling_mode':'automatic_integer_stride' if automatic else 'explicit_legacy_stride',
-            'automatic_sampling_rule':{'minimum_build_frames':500,'maximum_stride':8,'below_minimum':'all'} if automatic else None,
+            'sampling_mode':'adaptive_coverage_v1' if automatic else 'explicit_legacy_stride',
+            'automatic_sampling_rule':rule,
             'discovered_frame_count':len(discovered)+sum(x['reason']=='incomplete_triplet' for x in excluded),'excluded_invalid_frames':excluded,
-            'trailing_incomplete_group_frames':len(all_frames)%frame_stride if automatic and not capped else 0,
+            'trailing_incomplete_group_frames':0,
             'frame_stride':frame_stride,'selected_candidates':len(selected),'build_count':len(frames),
             'holdout_count':len(held),'selected_frame_ids':[fid for fid,_ in selected],
             'build_frame_ids':[f['frame_id']for f in frames],'holdout_frame_ids':[fid for _,(fid,_)in held],
-            'selection':('last frame of each complete stride group; no holdout' if automatic else 'numeric frame order, every k-th starting at first; holdout over candidates'),
-            'raw_assets_copied':False,'pixels_used_for_selection':False,'GT_used':False}
-    if max_frames is not None:
-        policy['max_frames']=max_frames
-    if capped:
-        policy.update(sampling_mode='uniform_frame_cap', automatic_sampling_rule=None,
-                      selection='uniformly spaced valid frame indices including both endpoints; no holdout')
+            'selection':('uniform temporal seeds then greedy multi-view depth coverage; no holdout' if automatic else 'numeric frame order, every k-th starting at first; holdout over candidates'),
+            'raw_assets_copied':False,'pixels_used_for_selection':bool(rule and rule['depth_probed']),'GT_used':False}
+    if automatic:
+        policy['max_frames']=rule['max_frames']
     out.mkdir(parents=True,exist_ok=False)
     info_out.parent.mkdir(parents=True,exist_ok=True)
     info_out.write_bytes(info_bytes)

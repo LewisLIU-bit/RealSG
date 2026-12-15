@@ -255,7 +255,7 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--max-frames', type=int, help='Optional per-scene limit (at least 2). Uniform sampling only when exceeded; default: original stride without a cap. Frozen runs keep their frames.')
+    parser.add_argument('--max-frames', type=int, help='Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.')
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
     parser.add_argument('--local-work-root', help='SSD checkpoint root; native Ubuntu runs without root, WSL retains its ext4 bind workflow')

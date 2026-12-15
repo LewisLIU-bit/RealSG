@@ -57,8 +57,8 @@ def main(argv=None):
     ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
     ap.add_argument("--max-frames", type=int,
-                    help="Optional per-scene limit (at least 2). Uniform sampling only when exceeded; default: original stride without a cap. Frozen runs keep their frames.")
-    ap.add_argument("--stride", type=int, default=None, help="Legacy explicit stride; default uses stride <=8, at least 500 frames or all if fewer")
+                    help="Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.")
+    ap.add_argument("--stride", type=int, default=None, help="Check the stride of a legacy frozen run on resume")
     ap.add_argument("--holdout-count", type=int, default=0)
     ap.add_argument("--region-growth-threshold", type=float, default=None,
                     help="MV3DIS affinity threshold in [0,1]; fresh default 0.6, resume keeps frozen value")
@@ -87,7 +87,7 @@ def main(argv=None):
     if (args.stride is not None and args.stride < 1) or args.holdout_count < 0:
         ap.error("stride must be positive and holdout-count must not be negative")
     if not args.resume and (args.stride is not None or args.holdout_count):
-        ap.error("New builds use automatic integer-stride sampling without holdout")
+        ap.error("New builds use adaptive coverage sampling without holdout")
     if args.source_sor_neighbors < 0 or not 0 < args.source_sor_std_ratio < float('inf'):
         ap.error("SOR requires nonnegative neighbor count and finite positive std ratio")
     if (not 0 <= args.semantic_growth_threshold <= 1
@@ -258,16 +258,16 @@ def main(argv=None):
             "small_node_distance_m": .10,
             "GT_used": False,
         }
-        if args.max_frames is not None:
-            plan.update(max_frames=args.max_frames, sampling_mode=sampling_value["sampling_mode"],
-                        build_count=len(capture["frames"]))
+        plan.update(max_frames=sampling_value["max_frames"], sampling_mode=sampling_value["sampling_mode"],
+                    build_count=len(capture["frames"]))
         (internal / "single_command_plan.json").write_text(
             json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    if args.max_frames is not None and not args.check_inputs:
+    if not args.check_inputs:
         print(json.dumps({"stage": "frame_selection", "status": "frozen" if args.resume else "selected",
                           "source_frames": sampling_value.get("source_frame_count"), "build_frames": len(capture["frames"]),
                           "max_frames": sampling_value.get("max_frames"), "requested_max_frames": args.max_frames,
+                          "stop_reason": (sampling_value.get("automatic_sampling_rule") or {}).get("stop_reason"),
                           "sampling_mode": sampling_value.get("sampling_mode")}), flush=True)
     if args.check_inputs:
         print((internal / "single_command_plan.json").read_text(encoding="utf-8"))
