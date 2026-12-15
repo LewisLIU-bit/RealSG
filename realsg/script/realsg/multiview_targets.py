@@ -431,7 +431,29 @@ def prepare_transport(images,prompt,out,maximum=8*1024**2):
                     'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':quality,
                     'subsampling':subsampling_name,'dimensions_preserved':True,'all_views_preserved':True,
                     'original_images':images}
-    raise ValueError('Multi-view request exceeds 8 MiB after full-size quality90 transport; no view dropped and no API request sent')
+    # Leave earlier encodings byte-for-byte stable for paid request replay.
+    # Optimize entropy coding only when every legacy encoding exceeded the cap.
+    from tempfile import NamedTemporaryFile
+    for quality in (60,55,50):
+        encoded=[]
+        for original,current in zip(images,refs):
+            dst=folder/(original['sha256']+f'_q{quality}_420_opt.jpg')
+            if not dst.exists():
+                with Image.open(original['path']) as im, NamedTemporaryFile(dir=folder,delete=False) as tmp:
+                    try:
+                        im.convert('RGB').save(tmp,format='JPEG',quality=quality,subsampling=2,optimize=True)
+                        tmp.close()
+                        Path(tmp.name).replace(dst)
+                    finally:
+                        Path(tmp.name).unlink(missing_ok=True)
+            candidate=asset(dst)
+            encoded.append(candidate if candidate['bytes']<current['bytes'] else current)
+        if size(encoded)<=maximum:
+            return encoded,{**receipt,'body_bytes_upper_bound':size(encoded),'request_images':encoded,
+                'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':quality,
+                'subsampling':'4:2:0','optimized':True,'dimensions_preserved':True,'original_images':images}
+    raise ValueError(f'Multi-view request needs {size(encoded)} bytes for {len(images)} images '
+                     f'after full-size optimized JPEG q{quality}; limit {maximum} bytes; no API request sent')
 
 
 def retain_binding(path,inputs):

@@ -269,3 +269,108 @@ def plan_strong_closure(previous,components,semantics,node_counts,support,histor
     return {'policy':dict(limits),'tasks':tasks,'estimate':estimate,
             'deferred':excluded+[{**e,'defer_reason':'bounded_or_conflicting'} for e in ranked if tuple(e['members']) not in included],
             'frozen_components':{str(i):list(g) for i,g in components.items()}}
+
+
+# Geometric evidence schedules a review only. The two IDs stay indivisible.
+INTERLEAVE_POLICY = {'version': 'whole_pair_v1', 'cell_m': .04, 'min_samples': 3,
+                     'min_shared_cells': 48, 'min_fraction': .15,
+                     'min_second_axis_m': .075, 'max_pairs': 8, 'views_per_vote': 2}
+
+
+def interleaved_edges(points, owner):
+    """Count cells with repeated support on both sides, excluding line contacts."""
+    import numpy as np
+    policy = INTERLEAVE_POLICY
+    positive = owner > 0
+    if not np.any(positive):
+        return []
+    # Pack cell and compact component ID into a single sortable key. Work on
+    # measured source points, never overlapping boxes or projected silhouettes.
+    labels = owner[positive].astype(np.int64)
+    stride = int(labels.max()) + 1
+    cells = np.floor(points[positive] / policy['cell_m']).astype(np.int64)
+    origin = cells.min(axis=0)
+    cells -= origin
+    shape = cells.max(axis=0) + 1
+    keys = np.ravel_multi_index(cells.T, shape) * stride + labels
+    del cells, labels
+    values, counts = np.unique(keys, return_counts=True)
+    del keys
+    cells, labels = divmod(values[counts >= policy['min_samples']], stride)
+    sizes = np.bincount(labels, minlength=stride)
+    shared = {}
+    for offset in range(1, stride):
+        same = np.flatnonzero(cells[:-offset] == cells[offset:])
+        if not len(same):
+            break
+        codes = labels[same] * stride + labels[same + offset]
+        order = codes.argsort()
+        pairs, starts = np.unique(codes[order], return_index=True)
+        for code, rows in zip(pairs, np.split(same[order], starts[1:])):
+            shared.setdefault(int(code), []).append(cells[rows])
+    edges = []
+    for code, pieces in shared.items():
+        left, right = divmod(code, stride)
+        count = sum(map(len, pieces))
+        fraction = count / int(min(sizes[left], sizes[right]))
+        if count < policy['min_shared_cells'] or fraction < policy['min_fraction']:
+            continue
+        xyz = np.array(np.unravel_index(np.concatenate(pieces), shape)) * policy['cell_m']
+        spread = float(np.sqrt(max(0., np.linalg.eigvalsh(np.cov(xyz))[1])))
+        if spread < policy['min_second_axis_m']:
+            continue
+        edges.append({'members': [left, right], 'sources': ['distributed_3d_interleaving'],
+                      'shared_cells': count, 'fraction_of_smaller': round(fraction, 5),
+                      'second_axis_spread_m': round(spread, 5),
+                      'center_m': (xyz.mean(axis=1) + (origin + .5) * policy['cell_m']).round(4).tolist()})
+    return sorted(edges, key=lambda e: (-e['shared_cells'], -e['fraction_of_smaller'], e['members']))
+
+
+def plan_interleaved_pairs(points, owner, components, support, history):
+    """Two disjoint sets of camera groups, each showing both components."""
+    import numpy as np
+    counts = support['review_counts']
+    groups = support['view_groups']['frame_to_group']
+    anchors = {g['group_id']: (np.asarray(g['anchor_center']), np.asarray(g['anchor_optical_axis']))
+               for g in support['view_groups']['groups']}
+    tasks, deferred, used = [], [], set()
+    edges = interleaved_edges(points, owner)
+    for edge in classify_remaining_edges(edges, components, history):
+        a, b = edge['members']
+        reason = None
+        if edge['review_state'] == 'explicit_separate':
+            reason = 'prior_visual_separation'
+        elif used.intersection((a, b)):
+            reason = 'overlapping_pair'
+        elif len(tasks) >= INTERLEAVE_POLICY['max_pairs']:
+            reason = 'budget'
+        if reason:
+            deferred.append({**edge, 'reason': reason})
+            continue
+        best = {}
+        for fid, row in counts.items():
+            x, y = row.get(a, 0), row.get(b, 0)
+            if min(x, y) < 32:
+                continue
+            group = groups[fid]
+            # Close-ups contain many pixels but little physical context. Estimate
+            # jointly visible area and favor cameras facing the shared region.
+            center, axis = anchors[group]
+            delta = edge['center_m'] - center
+            depth = float(delta @ axis)
+            if depth <= 0:
+                continue
+            lateral = float(np.linalg.norm(delta - axis * depth))
+            score = min(x, y) * min(depth, 2.)**2 / (1 + 2 * lateral)
+            candidate = (score, min(x, y), fid)
+            if group not in best or candidate > best[group]:
+                best[group] = candidate
+        ranked = [v[2] for v in sorted(best.values(), reverse=True)]
+        if len(ranked) < 2:
+            deferred.append({**edge, 'reason': 'insufficient_joint_views'})
+            continue
+        chosen = ranked[:2 * INTERLEAVE_POLICY['views_per_vote']]
+        tasks.append({'members': [a, b], 'edges': [edge], 'chosen': chosen[::2],
+                      'confirmation': chosen[1::2], 'full_frame_context': True})
+        used.update((a, b))
+    return {'tasks': tasks, 'deferred': deferred, 'policy': INTERLEAVE_POLICY}

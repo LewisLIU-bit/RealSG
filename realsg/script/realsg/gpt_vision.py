@@ -188,16 +188,29 @@ def parse_response(response, protocol):
     return {'objects': list(objects.values()), 'surface_categories': list(surfaces.values())}
 
 
+MALFORMED_SSE_EVENT = 'Malformed Responses stream event'
+MISSING_SSE_TERMINAL = 'Missing terminal Responses event'
+
+
 def read_sse_response(lines):
     """Keep relay events without assuming every SDK event has a known model type."""
     events, buffer, final = [], [], None
+    malformed = False
+
     def consume():
-        nonlocal final
+        nonlocal final, malformed
         data = '\n'.join(buffer)
         buffer.clear()
         if not data or data == '[DONE]':
             return
-        event = json.loads(data)
+        try:
+            event = json.loads(data)
+        except json.JSONDecodeError:
+            malformed = True
+            return
+        if not isinstance(event, dict):
+            malformed = True
+            return
         events.append(event)
         if event.get('type') in ('response.completed', 'response.failed', 'response.incomplete'):
             final = event.get('response')
@@ -207,8 +220,9 @@ def read_sse_response(lines):
         elif not line:
             consume()
     consume()
-    if not isinstance(final, dict):
-        final = {'status': 'incomplete', 'output': [], 'error': 'Missing terminal Responses event'}
+    if malformed or not isinstance(final, dict):
+        error = MALFORMED_SSE_EVENT if malformed else MISSING_SSE_TERMINAL
+        final = {'status': 'incomplete', 'output': [], 'error': error}
     return {**final, '_relay_stream_events': events}
 
 
@@ -261,7 +275,7 @@ def budget_exhausted(record):
 def transport_failed(record):
     response = record.get('response', {})
     return (response.get('status') == 'incomplete'
-            and response.get('error') == 'Missing terminal Responses event')
+            and response.get('error') in (MALFORMED_SSE_EVENT, MISSING_SSE_TERMINAL))
 
 
 def upstream_failed(record):
