@@ -17,9 +17,11 @@ def surface_completion_edges(points,owner,semantics):
     """Measured same-subject proposals only; even coplanarity never accepts a union.
 
     Occlusion can leave structure patches farther apart than the generic
-    contact gate. Planes provide an additional review route. All wall pairs
-    require coplanarity, including touching pairs at corners. Rugs retain
-    local contact proposals, since two different rugs may share a floor plane.
+    contact gate. Aligned planes provide an additional review route for walls,
+    floors and ceilings, but never accept a union. Every structural candidate,
+    including near-touching patches, must pass the same-plane gate. This keeps
+    nearby steps, ceiling levels and differently directed wall planes apart.
+    Rugs retain local contact proposals, since different rugs may share a floor plane.
     """
     import numpy as np
     from scipy.spatial import cKDTree
@@ -48,13 +50,16 @@ def surface_completion_edges(points,owner,semantics):
         gap=float(trees[right].query(sets[left],workers=1)[0].min())
         if gap>cap:continue
         cue={'surface_gap_m':gap,'candidate_only':True}
-        if family=='wall' or gap>SURFACE_POLICY['local_gap_m']:
+        if family in STRUCTURE_SUBJECTS:
             if a not in planes or b not in planes:continue
             ca,na,ra=planes[a];cb,nb,rb=planes[b]
+            # Wall corners are different physical surfaces. Orthogonal wall
+            # planes fail this geometric gate before any visual completion vote.
             angle=float(np.degrees(np.arccos(np.clip(abs(na@nb),0,1))))
             offset=float(max(abs((cb-ca)@na),abs((ca-cb)@nb)))
             if angle>SURFACE_POLICY['plane_angle_degrees'] or offset>SURFACE_POLICY['plane_offset_m']:continue
-            cue.update(plane_angle_degrees=angle,plane_offset_m=offset,plane_rms_m=[ra,rb])
+            cue.update(plane_angle_degrees=angle,plane_offset_m=offset,plane_rms_m=[ra,rb],
+                       plane_gate='required_for_every_structural_surface_candidate')
         edges.append({'members':[a,b],'sources':['surface_completeness_candidate'],
                       'distance_m':gap,'completion_subject_family':family,'surface_evidence':cue})
     return edges

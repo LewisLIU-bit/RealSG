@@ -23,13 +23,15 @@ RELATIONS = {"same_object_fragments", "continuous_wall", "continuous_floor", "co
              "adjacent_storage_group", "seating_contents", "bed_contents", "workstation_equipment",
              "tabletop_clutter", "table_contents", "window_assembly", "adjacent_seating_group",
              "same_opening_door_leaves", "same_door_assembly", "modular_assembly", "piano_contents", "adjacent_plant_group"}
-ATTACHMENT_RULE = """WALL AND FLOOR EXCEPTION (takes precedence over completeness, contact and interleaving):
-Keep a wall separate from its decorations and attachments, including flat posters, calendars,
-frames, pictures, hangings, hooks and mounted fixtures. Keep the floor separate from rugs,
-mats, runners, coverings placed on top, and attached objects. Thin, flush, strongly overlapping
-or interleaved marks are not permission to absorb these objects into the supporting surface.
-Paint, surface pattern and integral floor material are not separate attachments. Inspect the
-actual marked surfaces; prior category names alone are not proof. If unsure, keep them separate.
+ATTACHMENT_RULE = """STRUCTURAL SURFACE EXCEPTION (takes precedence over completeness, contact and interleaving):
+Keep each wall separate from its decorations and attachments, including flat posters, calendars,
+frames, pictures, hangings, hooks and mounted fixtures. Keep each ceiling separate from lights,
+fixtures and other attached objects. Keep the floor separate from rugs, mats, runners, coverings
+placed on top and attached objects. Thin, flush, strongly overlapping or interleaved marks are not
+permission to absorb an attachment into its supporting surface. Paint, surface pattern, integral
+floor material and integral ceiling/wall finish are part of the surface. Inspect the actual marked
+surfaces; prior category names alone are not proof. If unsure, keep the structure and attachment
+separate.
 """
 
 PROMPT = """Review a proposed COARSE scene-graph assembly for robot localization.
