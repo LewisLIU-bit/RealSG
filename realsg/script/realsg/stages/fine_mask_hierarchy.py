@@ -435,6 +435,7 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed-max-mib',type=int,default=24)
     parser.add_argument('--phase',required=True,choices=['seeds','match','review','point_grow','point_review','export'])
     for key in ('coarse','amg','output','gpt-config'):parser.add_argument('--'+key,required=True)
     parser.add_argument('--original-owner', help='Optional original region provenance; never an identity boundary')
@@ -455,6 +456,12 @@ def main():
     inputs={'route':ROUTE,'policy':POLICY,'point_policy':POINT_POLICY,'files':[asset(p) for p in common],
             'implementation':[asset(SCRIPT/'realsg'/p) for p in modules+['entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py','stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']],
             'model_config':asset(configuration('segmast3r_model'))}
+    if joint and phase=='seeds':
+        if args.seed_max_mib < 1:parser.error('--seed-max-mib must be positive')
+        frozen=out/'seeds_binding.json'
+        if not frozen.exists() or 'seed_max_mib' in read(frozen)['inputs']:
+            inputs['seed_max_mib']=args.seed_max_mib
+            inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
     if args.match_head=='lgv2':
         if not joint:raise ValueError('LGv2 requires joint camera metric association')
         from realsg.fine_match_evidence import lgv2_binding
@@ -492,7 +499,8 @@ def main():
         for n,pid in enumerate(inventory['parent_ids']):
             from realsg.progress import report
             report(n,len(inventory['parent_ids']),'parents','fine_seeds')
-            tables[str(pid)]=request_fixed_identities(inventory,pid,settings,seed_attempt_path(out,binding,pid))
+            tables[str(pid)]=request_fixed_identities(inventory,pid,settings,seed_attempt_path(out,binding,pid),
+                seed_max_mib=inputs.get('seed_max_mib'))
         atomic_json(out/'seed_tables.json',tables)
         paths=[out/'inventory.json',out/'seed_tables.json']
     else:

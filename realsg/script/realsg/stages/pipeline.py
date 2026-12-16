@@ -597,6 +597,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("manifest", "policy", "output"):
         parser.add_argument("--" + key, required=True)
+    parser.add_argument('--seed-max-mib', type=int, default=24,
+        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument("--stop-after", help="Stop after this stage; resume with the same inputs")
     parser.add_argument("--reuse-preprocessing-from",
                         help="Read-only verified source/normal/superpoint/AMG/segmentation cache or parent run")
@@ -605,6 +607,8 @@ def main():
     parser.add_argument('--reuse-coarse-product')
     parser.add_argument('--coarse-history')
     args = parser.parse_args()
+    if args.seed_max_mib < 1:
+        parser.error('--seed-max-mib must be a positive integer')
     stored_import=Path(args.output)/'coarse_product_reuse.json'
     if stored_import.is_file() and not args.reuse_coarse_product and not args.coarse_history:
         donors=json.loads(stored_import.read_text())['donors']
@@ -978,11 +982,20 @@ def main():
                     'reviewed/'+name for name in ('inventory.json','seed_tables.json',
                                                  'assignments.json','mask_assignment_receipt.json')]]
             if association_mode!='joint_camera_metric':inputs=[p for p in inputs if p not in {'review/ledger.json','review/audit.json'}]
+            seed_options=[];seed_inputs=[]
+            if phase=='seeds' and association_mode=='joint_camera_metric':
+                # Previously started seeds retain their protocol, budget and exact argv.
+                seed_path=out/'hierarchy/seeds_binding.json'
+                budget=(json.loads(seed_path.read_text())['inputs'].get('seed_max_mib')
+                        if seed_path.exists() else args.seed_max_mib)
+                if budget is not None:
+                    seed_options=['--seed-max-mib',budget]
+                    seed_inputs=[SCRIPT/'realsg/fine_seed_pages.py']
             stage('fine_'+phase,'realsg/stages/fine_mask_hierarchy.py',
-                ['--phase',phase,'--association-mode',association_mode,*(['--match-head',match_head] if match_head!='cosine' else []),'--coarse',out/'final_object_refinement','--gpt-config',policy['gpt_config'],
+                ['--phase',phase,*seed_options,'--association-mode',association_mode,*(['--match-head',match_head] if match_head!='cosine' else []),'--coarse',out/'final_object_refinement','--gpt-config',policy['gpt_config'],
                  '--output',out/'hierarchy',*(['--original-owner',owner] if coarse_import is None else []),'--amg',amg_manifest],
                 ['hierarchy/'+f for f in [*outputs,phase+'_completion.json']],
-                [*common,*[out/'hierarchy'/f for f in inputs]],
+                [*common,*seed_inputs,*[out/'hierarchy'/f for f in inputs]],
                 python=str(installed_path(
                     'segmast3r_python', ROOT/'realsg/.runtime/segmast3r/bin/python'))
                 if phase=='match' or (phase=='review' and association_mode=='joint_camera_metric') else None)

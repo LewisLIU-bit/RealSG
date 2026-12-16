@@ -56,6 +56,8 @@ def main(argv=None):
     ap.add_argument("--input", required=True, help="Calibrated RGB-D, ARKitScenes RAW folder, ScanNet .sens/folder, or MultiScan RAW folder")
     ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
+    ap.add_argument('--seed-max-mib', type=int, default=24,
+        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
     ap.add_argument("--max-frames", type=int,
                     help="Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.")
     ap.add_argument("--stride", type=int, default=None, help="Check the stride of a legacy frozen run on resume")
@@ -81,6 +83,8 @@ def main(argv=None):
                     help="Resume from frozen inputs in an existing product directory")
     ap.add_argument("--stop-after", help="Stop after a pipeline stage; --resume continues the frozen run")
     args = ap.parse_args(argv)
+    if args.seed_max_mib < 1:
+        ap.error('--seed-max-mib must be a positive integer')
     if args.max_frames is not None and args.max_frames < 2:
         ap.error("--max-frames must be at least 2")
     if (args.stride is not None and args.stride < 1) or args.holdout_count < 0:
@@ -294,7 +298,7 @@ def main(argv=None):
         args.reuse_preprocessing_from = frozen_parent
     command = [sys.executable, str(SCRIPT / "realsg/stages/pipeline.py"),
                "--manifest", str(manifest), "--policy", str(policy_path),
-               "--output", str(build)]
+               "--output", str(build), "--seed-max-mib", str(args.seed_max_mib)]
     if args.stop_after:
         command.extend(["--stop-after", args.stop_after])
     if args.reuse_preprocessing_from:

@@ -83,7 +83,7 @@ def resources_ready(min_memory_gb, min_gpu_gb):
     return available_memory_gb() >= min_memory_gb and (not gpus or min(gpus) >= min_gpu_gb)
 
 
-def scene_command(input_path, output_path, force_resume=False, *, max_frames=None):
+def scene_command(input_path, output_path, force_resume=False, *, max_frames=None, seed_max_mib=24):
     if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
     if output_path.exists() and not output_path.is_dir():
@@ -94,6 +94,7 @@ def scene_command(input_path, output_path, force_resume=False, *, max_frames=Non
     command = ['bash', str(RUNNER), '--input', str(input_path), '--output', str(output_path)]
     if max_frames is not None:
         command.extend(['--max-frames', str(max_frames)])
+    command.extend(['--seed-max-mib', str(seed_max_mib)])
     # --resume applies only to existing frozen runs. New scans start normally.
     if frozen:
         command.append('--resume')
@@ -122,7 +123,7 @@ def packaged_scene(output_path):
 
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
-                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None):
+                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=24):
     labels = [f'{i + 1}/{len(scenes)} {inp.name}' for i, (inp, _) in enumerate(scenes)]
     outputs={key: out for key, (_, out) in zip(labels, scenes)}
     if workspace and not os.environ.get('WSL_DISTRO_NAME'):
@@ -174,12 +175,12 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                 if workspace:
                     commands[index] = [sys.executable, '-B', str(Path(__file__).resolve()),
                         '--workspace-worker', str(index),str(workspace[2]),str(workspace[0]),str(workspace[1]),
-                        str(max_frames or 0),str(inp),str(out),*[str(dest) for _,dest in scenes]]
+                        str(max_frames or 0),str(seed_max_mib),str(inp),str(out),*[str(dest) for _,dest in scenes]]
                 elif packaged_scene(out):
                     completed.add(index)
                     display.consume(labels[index], json.dumps({'status': 'packaged_verified'}))
                 else:
-                    commands[index] = scene_command(inp, out, force_resume, max_frames=max_frames)
+                    commands[index] = scene_command(inp, out, force_resume, max_frames=max_frames, seed_max_mib=seed_max_mib)
             except Exception as error:
                 scene_failed(index, 1, 'preflight', error)
         for sig in previous:
@@ -264,7 +265,7 @@ def workspace_worker(args):
     # A separate process isolates the per-scene publication environment. Only
     # the coordinator owns the queue lock and the cross-scene resource broker.
     from realsg.local_workspace import run_serial, run_native_serial
-    index,fd,work,archive,cap,inp,out,*outputs=args
+    index,fd,work,archive,cap,seed_mib,inp,out,*outputs=args
     if not os.environ.get('REALSG_RESOURCE_BROKER') or os.environ.get('REALSG_SCENE_ORDER')!=index:
         raise RuntimeError('Workspace worker requires a queue coordinator')
     limit=int(cap) or None
@@ -274,7 +275,7 @@ def workspace_worker(args):
     signal.signal(signal.SIGTERM, lambda *_: interrupted.set())
     def run_one(one):
         if interrupted.is_set():return 143
-        code=subprocess.call(scene_command(*one[0],max_frames=limit),cwd=REPO)
+        code=subprocess.call(scene_command(*one[0],max_frames=limit,seed_max_mib=int(seed_mib)),cwd=REPO)
         return 143 if interrupted.is_set() else code
     kwargs=dict(repo=REPO,work_root=Path(work),archive_root=Path(archive),run_one=run_one,
                 packaged=packaged_scene,inherited_fd=int(fd))
@@ -291,6 +292,8 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed-max-mib', type=int, default=24,
+        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument('--max-frames', type=int, help='Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.')
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
@@ -306,6 +309,8 @@ def main(argv=None):
                         help='Run one at a time (default), or allow one successor during fine_seeds')
     parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.seed_max_mib < 1:
+        parser.error('--seed-max-mib must be a positive integer')
     if args.max_active_scenes is not None:
         old_mode='serial' if args.max_active_scenes==1 else 'overlap'
         if any(a.split('=')[0]=='--queue-mode' for a in arguments) and args.queue_mode!=old_mode:
@@ -336,7 +341,7 @@ def dispatch_queue(args, scenes):
     """Run either queue mode inside the same temporary credential scope."""
     limit=2 if args.queue_mode=='overlap' else 1
     print(f'queue: {len(scenes)} scene(s); mode={args.queue_mode}; max active={limit}',flush=True)
-    options=dict(force_resume=args.resume,max_frames=args.max_frames,min_memory_gb=args.min_free_memory_gb,
+    options=dict(force_resume=args.resume,max_frames=args.max_frames,seed_max_mib=args.seed_max_mib,min_memory_gb=args.min_free_memory_gb,
                  min_gpu_gb=args.min_free_gpu_gb,poll_seconds=args.resource_poll_seconds,max_active=limit)
     if args.local_work_root:
         from realsg.local_workspace import _workspace_lock
