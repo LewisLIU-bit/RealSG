@@ -73,6 +73,7 @@ def process_inventory(proc=Path('/proc')):
             parts = stat[stat.rfind(')') + 2:].split()
             rows[int(path.name)] = {
                 'pid': int(path.name), 'args': args, 'state': parts[0],
+                'start_ticks': int(parts[19]),  # /proc/PID/stat field 22, since boot
                 'parent': int(parts[1]), 'rss_gb': int(parts[21]) * os.sysconf('SC_PAGE_SIZE') / 1024**3,
             }
         except (OSError, ValueError, IndexError):
@@ -302,7 +303,7 @@ def render_progress(progress, now):
     return text
 
 
-def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, width=120):
+def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, width=120, queue_elapsed=None):
     now = time.time() if now is None else now
     packaged = sum(row.get('packaged', False) for row in data.values())
     workers = []
@@ -327,6 +328,9 @@ def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, wi
     lines = [f'RealSG | Products {packaged}/{len(scenes)} | Workers {len(workers)} | Queue ' +
              ('running' if live else 'exited') + ' | ' + dt.datetime.fromtimestamp(now, dt.timezone(dt.timedelta(hours=8))).strftime('%H:%M:%S'),
              'Read-only monitor | Ctrl+C closes the monitor only | Percentages refer to substeps, not the whole scene']
+    if queue_elapsed is not None:
+        lines.insert(1, 'Queue elapsed: ' + duration(queue_elapsed) +
+                     (' (including waits)' if live else ' (last observed)'))
     if free:
         ram, gpu = free
         lines.append(f'Available RAM {ram:.1f} GiB | Free VRAM at monitor startup ' +
@@ -399,6 +403,12 @@ def main(argv=None):
             parser.error(str(error))
         queue_pid, discovered = args.watch_pid, []
     scenes = [(Path(a), Path(b)) for a, b in args.scene] or discovered
+    # Measure the coordinator's lifetime, even if the monitor attaches late.
+    start_ticks = processes[queue_pid]['start_ticks'] if discovered else None
+    queue_elapsed = None
+    if start_ticks is not None:
+        started = start_ticks / os.sysconf('SC_CLK_TCK')
+        queue_elapsed = time.clock_gettime(time.CLOCK_BOOTTIME) - started
     # Sample the external GPU command before starting disk-reader threads.
     # Never fork an external command while a reader may be stuck in DrvFS.
     try:
@@ -417,6 +427,11 @@ def main(argv=None):
             # Brief initial wait; never wait for a stalled external disk.
             reader.stop.wait(.25)
             processes = process_inventory()
+            if start_ticks is not None and queue_pid is not None:
+                if processes.get(queue_pid, {}).get('start_ticks') == start_ticks:
+                    queue_elapsed = time.clock_gettime(time.CLOCK_BOOTTIME) - started
+                else:
+                    queue_pid = None  # Freeze the last sample on exit or PID reuse.
             free = initial_free
             if initial_free:
                 for line in Path('/proc/meminfo').read_text().splitlines():
@@ -424,7 +439,8 @@ def main(argv=None):
                         free = (int(line.split()[1]) / 1024**2, initial_free[1])
                         break
             lines = render_dashboard(scenes, reader.snapshot(), processes, queue_pid,
-                                     free, width=shutil.get_terminal_size((120, 40)).columns)
+                                     free, width=shutil.get_terminal_size((120, 40)).columns,
+                                     queue_elapsed=queue_elapsed)
             if tty:
                 # Erase stale suffixes when a status line shrinks between refreshes.
                 sys.stdout.write('\x1b[H' + '\x1b[K\r\n'.join(lines) + '\x1b[J')
