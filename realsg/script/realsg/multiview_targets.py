@@ -403,6 +403,10 @@ def expand_response(request,value,conflicts,call_ref,request_sha,attempt_refs):
     return rows
 
 
+class TransportTooLarge(ValueError):
+    """The entire image set exceeded the local limit before any API call."""
+
+
 def prepare_transport(images,prompt,out,maximum=8*1024**2):
     """Preserve every view and dimension; adapt JPEG transport to the body limit."""
     from PIL import Image
@@ -456,7 +460,7 @@ def prepare_transport(images,prompt,out,maximum=8*1024**2):
             return encoded,{**receipt,'body_bytes_upper_bound':size(encoded),'request_images':encoded,
                 'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':quality,
                 'subsampling':'4:2:0','optimized':True,'dimensions_preserved':True,'original_images':images}
-    raise ValueError(f'Multi-view request needs {size(encoded)} bytes for {len(images)} images '
+    raise TransportTooLarge(f'Multi-view request needs {size(encoded)} bytes for {len(images)} images '
                      f'after full-size optimized JPEG q{quality}; limit {maximum} bytes; no API request sent')
 
 

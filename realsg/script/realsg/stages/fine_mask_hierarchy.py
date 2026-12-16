@@ -20,6 +20,28 @@ from realsg.fine_point_review import (RawIndex,update_image_boundaries,plan_poin
 
 def read(path):return json.loads(Path(path).read_text())
 
+def seed_attempt_path(out,binding,pid):
+    """After an explicit restart, replay paid requests at their original paths.
+
+    Never relocate a paid request: the absolute evidence paths are part of the
+    prompt. request_fixed_identities checks the complete request and responses.
+    """
+    from realsg.cache_contract import completed_reuse
+    root=out/'seeds'
+    current=root/'attempts'/binding['key']/str(pid)
+    previous=root/'prior_binding.json'
+    if not previous.exists():
+        return current
+    old=read(previous)
+    if old['key']!=json_sha(old['inputs']) or not completed_reuse(old['inputs'],binding['inputs']):
+        raise ValueError('Prior seed task inputs differ from this restart')
+    prior=root/'attempts'/old['key']/str(pid)
+    if not (prior/'request.json').is_file():
+        return current
+    if not prior.resolve().is_relative_to(out.resolve()) or (prior!=current and current.exists()):
+        raise ValueError('Ambiguous or unsafe seed replay directory')
+    return prior
+
 def phase_binding(out,phase,inputs):
     """Completed data is reusable; unfinished changed algorithms need a restart."""
     from realsg.cache_contract import completed_reuse,verify_completed_outputs,verify_data_assets,source_changes
@@ -470,7 +492,7 @@ def main():
         for n,pid in enumerate(inventory['parent_ids']):
             from realsg.progress import report
             report(n,len(inventory['parent_ids']),'parents','fine_seeds')
-            tables[str(pid)]=request_fixed_identities(inventory,pid,settings,out/'seeds'/'attempts'/binding['key']/str(pid))
+            tables[str(pid)]=request_fixed_identities(inventory,pid,settings,seed_attempt_path(out,binding,pid))
         atomic_json(out/'seed_tables.json',tables)
         paths=[out/'inventory.json',out/'seed_tables.json']
     else:

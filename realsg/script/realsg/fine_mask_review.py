@@ -14,6 +14,7 @@ LEGACY_SEED_PROTOCOL_SHA='74e87bb028499610fc2aead573e7525a07649e7600404009a9a541
 # Audited address-only reader upgrade; existing request content stays exact.
 SEED_ADDRESS_PROTOCOL_SHA='a103290b627e212b829159e7ac9dbd151ad07342a4dab910b3761e5110cbaa52'
 MAXIMUM_SEED_CORRECTIONS=2
+SEED_BODY_LIMIT=16*1024**2
 SEED_DISPLAY_PROTOCOL='parent_target_individual_zoom_v3'
 OUTDOOR_DISPOSITION_PROTOCOL='explicit_indoor_or_outdoor_v2'
 
@@ -419,7 +420,52 @@ def request_json(settings,request,prompt,images,views,out,validator,normalizer=N
                 raise ValueError('REVIEW_CORRECTION_EXHAUSTED: '+str(out)+'; '+str(exc)) from exc
 
 
+def _seed_payload(request,views,keep):
+    """Only a prefix of selected views supplies labels. Keep every RGB view."""
+    frames=[v['frame_id'] for v in views]
+    if not 1<=keep<len(frames) or frames!=request['seed_frames']:
+        raise ValueError('Invalid seed display order or missing annotated anchor')
+    anchors=frames[:keep]
+    shown=views[:keep]+[{**v,'mask_table':[],'standalone_images':[],'rgb_only':True}
+                        for v in views[keep:]]
+    images={ref['sha256']:ref for v in shown for ref in [*v['images'],*v['standalone_images']]}
+    reduced={**request,'seed_frames':anchors,'rgb_only_frames':frames[keep:],
+             'views':[{k:v for k,v in view.items() if k!='images'} for view in shown],
+             'masks':[m for m in request['masks'] if m['frame_id'] in anchors],
+             'same_frame_raw_overlap':[r for r in request['same_frame_raw_overlap'] if r['frame_id'] in anchors]}
+    if not reduced['masks']:
+        raise ValueError('No annotated seed masks remain')
+    return reduced,list(images.values()),shown
+
+
 def _request_json_once(settings,request,prompt,images,views,out,validator,normalizer=None):
+    from .multiview_targets import TransportTooLarge
+    if (request.get('kind') not in ('fine_seed_identities','fine_seed_correction')
+            or request.get('display_protocol')!=SEED_DISPLAY_PROTOCOL):
+        return _dispatch_json(settings,request,prompt,images,views,out,validator,normalizer)
+    path=Path(out)/'request.json'
+    # Corrections start from the last set actually sent. Replay never negotiates
+    # a different payload for a recorded dispatch.
+    frozen=path.is_file()
+    context=request.get('rgb_only_frames',[])
+    if frozen:
+        context=json.loads(path.read_text())['request'].get('rgb_only_frames',[])
+    count=len(views)-len(context)
+    if count<1 or context!=[v['frame_id'] for v in views[count:]]:
+        raise ValueError('RGB-only views must be a suffix of the selected frames')
+    for keep in range(count,0,-1):
+        candidate,refs,shown,text=request,images,views,prompt
+        if keep<len(views):
+            candidate,refs,shown=_seed_payload(request,views,keep)
+            text+='\nUse rgb_only_frames for scene context only. Do not assign masks or cite evidence from them. Assign only the current mask_table entries.'
+        try:
+            return _dispatch_json(settings,candidate,text,refs,shown,out,validator,normalizer)
+        except TransportTooLarge:
+            if frozen or path.exists() or keep==1:
+                raise
+
+
+def _dispatch_json(settings,request,prompt,images,views,out,validator,normalizer=None):
     """Paid receipts are immutable. Unknown dispatch is never silently reissued."""
     from .stages.target_recognition import call,extract
     from .multiview_targets import prepare_transport
@@ -449,7 +495,17 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
     text=prompt+'\n'+json.dumps(public_request,ensure_ascii=False)
     from .runtime_profile import PROFILE
     with PROFILE.span('local.fine_gpt_transport_prepare',kind=request.get('kind','fine_request')):
-        transport,receipt=prepare_transport(images,text,out)
+        if request.get('kind') in ('fine_seed_identities','fine_seed_correction'):
+            limit=SEED_BODY_LIMIT
+            if path.exists():
+                # Replay the exact historical encoding. Unencoded requests have no
+                # recorded limit and already fit without transforming the images.
+                limit=prior_binding['transport'].get('maximum_body_bytes',limit)
+                if not isinstance(limit,int) or not 0<limit<=SEED_BODY_LIMIT:
+                    raise ValueError('Invalid saved seed transport limit')
+            transport,receipt=prepare_transport(images,text,out,maximum=limit)
+        else:
+            transport,receipt=prepare_transport(images,text,out)
     binding={'request':request,'prompt':text,'images':images,'transport':receipt,'request_images':transport}
     if path.exists() and json.loads(path.read_text())!=binding:raise ValueError('Fixed identity request changed on resume')
     if not path.exists():atomic_json(path,binding)
@@ -643,6 +699,8 @@ def request_fixed_identities(inventory,parent_id,settings,out):
                 'previous_call':previous,'previous_response':failure.response,'validation_error':str(failure),
                 'correction_number':attempt,'display_protocol':SEED_DISPLAY_PROTOCOL,
                 'outdoor_disposition_protocol':OUTDOOR_DISPOSITION_PROTOCOL}
+            if failure.request.get('rgb_only_frames'):
+                request['rgb_only_frames']=failure.request['rgb_only_frames']
         request=_bound_seed_request(request,folder,views)
         try:
             req,res,obs=request_json(settings,request,LEGACY_SEED_PROMPT if legacy and attempt==0 else seed_prompt(request),
@@ -653,7 +711,11 @@ def request_fixed_identities(inventory,parent_id,settings,out):
             if attempt==MAXIMUM_SEED_CORRECTIONS:
                 raise ValueError('SEED_CORRECTION_EXHAUSTED: '+str(folder)+'; '+str(exc)) from exc
     labels=validate_seed_response(req,res)
-    return {'parent_id':int(parent_id),'seed_frames':frames,'entities':res['entities'],
+    if req.get('rgb_only_frames'):
+        atomic_json(out/'view_selection.json',{**selection,'annotated_frames':req['seed_frames'],
+                    'rgb_only_frames':req['rgb_only_frames'],'deferred_masks':len(masks)-len(req['masks'])})
+    return {'parent_id':int(parent_id),'seed_frames':req['seed_frames'],'entities':res['entities'],
+            **({'rgb_only_frames':req['rgb_only_frames']} if req.get('rgb_only_frames') else {}),
             'labels':labels,'request_sha':req['request_sha'],'observations':history}
 
 def build_review_batches(inventory,tables,drafts,maximum_frames=5):

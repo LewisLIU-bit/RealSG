@@ -23,6 +23,8 @@ Fine processing runs independently inside each final nonstructural coarse parent
 | `fine_point_review` | Review selected point-assignment evidence under the scene review budget. |
 | `fine_export` | Export consistent identities, point ownership, final masks, semantics, and features. |
 
+New fine seed requests and corrections use a local 16 MiB body limit. Saved requests keep their original encoding budget for exact replay. If the request exceeds the limit after normal encoding (minimum JPEG quality 50), the last selected view keeps its RGB image and drops its marked crops. The planner repeats the size check one view at a time in reverse selection order. RGB-only views supply context. Their masks stay in the inventory for matching and receive no seed labels. At least one annotated view is required. If that request still exceeds the limit, the worker stops before dispatch. Corrections inherit the reduced set.
+
 The retained fine point domain matches the nonstructural coarse point domain, with exclusive ownership and one coarse parent per fine identity. Occlusion may produce disconnected visible masks. GPT-confirmed outdoor evidence is removed consistently from the affected source, coarse, fine, RGB, measurement mappings, and final masks. Reviewed empty identities can be retired only when the implementation's evidence and ownership conditions are satisfied.
 
 ## Relations and delivery
