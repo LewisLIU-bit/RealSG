@@ -81,6 +81,26 @@ def process_inventory(proc=Path('/proc')):
     return rows
 
 
+def scene_launchers(processes, queue_pid, scenes):
+    """Use the queue's direct children so workspace setup and publication count."""
+    active = {}
+    for row in processes.values():
+        if row['parent'] != queue_pid:
+            continue
+        args = row['args']
+        if '--workspace-worker' in args:
+            pos = args.index('--workspace-worker') + 1
+            if pos < len(args) and args[pos].isdigit():
+                active[int(args[pos])] = row
+        elif '--output' in args and any(Path(x).name in {'run_scene.py', 'run_realsg.sh'} for x in args):
+            pos = args.index('--output') + 1
+            if pos < len(args):
+                for index, (_, out) in enumerate(scenes):
+                    if Path(args[pos]) == out:
+                        active[index] = row
+    return active
+
+
 def scene_arguments(args):
     scenes = []
     for index, arg in enumerate(args):
@@ -303,7 +323,7 @@ def render_progress(progress, now):
     return text
 
 
-def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, width=120, queue_elapsed=None):
+def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, width=120, queue_elapsed=None, scene_times=None, active_scenes=(), boot_now=None):
     now = time.time() if now is None else now
     packaged = sum(row.get('packaged', False) for row in data.values())
     workers = []
@@ -341,21 +361,34 @@ def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, wi
     for index, (inp, out) in enumerate(scenes):
         row = data.get(index)
         title = f'[{index + 1}/{len(scenes)}] {inp.name}'
+        active = index in active_scenes
+        if scene_times and index in scene_times:
+            title += ' | Scene elapsed: ' + duration(scene_times[index])
+            if not active:
+                title += ' (last observed)'
         if row is None:
             lines += [title + '  Reading status', '  Other scenes keep refreshing while the output disk is slow']
             continue
         if row.get('packaged'):
-            lines.append(title + '  complete')
+            lines.append(title + ('  Finalizing' if active else '  complete'))
             continue
         pipeline = pipeline_for(out, processes)
         stages = row.get('stages', [])
         if not stages:
-            lines.append(title + ('  Validating existing results / preparing the next stage' if pipeline else
+            lines.append(title + ('  Validating existing results / preparing the next stage' if pipeline or active else
+                                  '  Incomplete' if scene_times and index in scene_times else
                                   '  Queued' if live else '  Incomplete; queue exited'))
         else:
             lines.append(title)
         for stage in sorted(stages, key=lambda x: x.get('start') or 0):
             worker = stage_process(stage, processes)
+            elapsed = None
+            if stage.get('start') and (worker or pipeline):
+                elapsed = now - stage['start']
+            elif worker and boot_now is not None:
+                elapsed = boot_now - worker['start_ticks'] / os.sysconf('SC_CLK_TCK')
+            elif stage.get('failure'):
+                elapsed = stage['failure'].get('elapsed_s')
             if worker:
                 tree = descendants(processes, worker['pid'])
                 ram = sum(processes[pid]['rss_gb'] for pid in tree)
@@ -363,12 +396,8 @@ def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, wi
                          't': 'paused', 'S': 'running (sleeping when sampled)'}.get(worker['state'], worker['state'])
                 lines.append(f"  {stage['name']} | {state} | PID {worker['pid']} | Process-tree RAM {ram:.2f} GiB")
                 lines.append('  ' + render_progress(stage.get('progress'), now))
-                if stage.get('start'):
-                    lines.append('  Elapsed since stage start ' + duration(now - stage['start']) + ' (including waits)')
             elif pipeline:
                 text = f"  {stage['name']} | Waiting for resource admission / preflight validation"
-                if stage.get('start'):
-                    text += ' | Elapsed ' + duration(now - stage['start'])
                 lines.append(text)
                 if row.get('frames'):
                     ram, gpu = estimate(stage['name'], row['frames'])
@@ -376,6 +405,8 @@ def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, wi
             else:
                 state = 'failed' if stage.get('failure') else 'Incomplete / no active process'
                 lines.append(f"  {stage['name']} | {state}")
+            if elapsed is not None:
+                lines.append('  Stage elapsed: ' + duration(elapsed))
         age = now - row.get('sampled_at', now)
         if age > 15:
             lines.append('  Status files have not been refreshed for ' + duration(age) + '; showing the previous snapshot, possibly waiting for the output disk')
@@ -406,8 +437,10 @@ def main(argv=None):
     # Measure the coordinator's lifetime, even if the monitor attaches late.
     start_ticks = processes[queue_pid]['start_ticks'] if discovered else None
     queue_elapsed = None
+    scene_times = {}
+    tick_rate = os.sysconf('SC_CLK_TCK')
     if start_ticks is not None:
-        started = start_ticks / os.sysconf('SC_CLK_TCK')
+        started = start_ticks / tick_rate
         queue_elapsed = time.clock_gettime(time.CLOCK_BOOTTIME) - started
     # Sample the external GPU command before starting disk-reader threads.
     # Never fork an external command while a reader may be stuck in DrvFS.
@@ -427,9 +460,15 @@ def main(argv=None):
             # Brief initial wait; never wait for a stalled external disk.
             reader.stop.wait(.25)
             processes = process_inventory()
+            boot_now = time.clock_gettime(time.CLOCK_BOOTTIME)
+            active_scenes = {}
             if start_ticks is not None and queue_pid is not None:
                 if processes.get(queue_pid, {}).get('start_ticks') == start_ticks:
-                    queue_elapsed = time.clock_gettime(time.CLOCK_BOOTTIME) - started
+                    queue_elapsed = boot_now - started
+                    if not args.scene:
+                        active_scenes = scene_launchers(processes, queue_pid, scenes)
+                        for index, row in active_scenes.items():
+                            scene_times[index] = boot_now - row['start_ticks'] / tick_rate
                 else:
                     queue_pid = None  # Freeze the last sample on exit or PID reuse.
             free = initial_free
@@ -440,7 +479,8 @@ def main(argv=None):
                         break
             lines = render_dashboard(scenes, reader.snapshot(), processes, queue_pid,
                                      free, width=shutil.get_terminal_size((120, 40)).columns,
-                                     queue_elapsed=queue_elapsed)
+                                     queue_elapsed=queue_elapsed, scene_times=scene_times,
+                                     active_scenes=active_scenes, boot_now=boot_now)
             if tty:
                 # Erase stale suffixes when a status line shrinks between refreshes.
                 sys.stdout.write('\x1b[H' + '\x1b[K\r\n'.join(lines) + '\x1b[J')
