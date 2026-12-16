@@ -351,7 +351,7 @@ def backing_capacity():
     reusable=0
     try:
         distro=os.environ.get('WSL_DISTRO_NAME','').replace("'","''")
-        script="& { $r=Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss | Get-ItemProperty | Where-Object DistributionName -eq '"+distro+"'; $p=Join-Path $r.BasePath 'ext4.vhdx'; $f=Get-Item -LiteralPath $p; if (($f.Attributes -band [IO.FileAttributes]::SparseFile) -eq 0) { $f.Length } }"
+        script=r"& { $r=Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss | Get-ItemProperty | Where-Object DistributionName -eq '"+distro+"'; $p=Join-Path $r.BasePath 'ext4.vhdx'; $f=Get-Item -LiteralPath $p; if (($f.Attributes -band [IO.FileAttributes]::SparseFile) -eq 0) { $f.Length } }"
         result=subprocess.run(['/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe','-NoProfile','-Command',script],capture_output=True,text=True,timeout=15,check=True)
         allocated=int(result.stdout.strip())
         reusable=max(0,allocated-home.used-8*GIB)
@@ -462,11 +462,23 @@ def published_copy_receipt(destination):
     except (OSError,ValueError):return False
 
 
-def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged,max_frames=None):
+def _workspace_lock(work_root, inherited_fd):
+    path = work_root / '.workspace.lock'
+    if inherited_fd is None:
+        lock = path.open('a+')
+    else:
+        if not os.path.samestat(os.fstat(inherited_fd), path.stat()):
+            raise ValueError('Mismatched queue workspace lock')
+        lock = os.fdopen(inherited_fd, 'a+')
+    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    return lock
+
+
+def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged,max_frames=None,
+               inherited_fd=None,queue_outputs=()):
     work_root,archive_root=Path(work_root),Path(archive_root)
     work_root.mkdir(parents=True,exist_ok=True);archive_root.mkdir(parents=True,exist_ok=True)
-    lock=(work_root/'.workspace.lock').open('a+')
-    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    lock=_workspace_lock(work_root,inherited_fd)
     failure=0
     try:
         for index,(inp,out) in enumerate(scenes):
@@ -510,6 +522,9 @@ def run_serial(scenes,*,repo,work_root,archive_root,run_one,packaged,max_frames=
                 state=json.loads((slot/'workspace.json').read_text())
                 prior_out=Path(state['output'])
                 prior_key=prior_out.name+'_'+hashlib.sha256(str(prior_out).encode()).hexdigest()[:12]
+                if (inherited_fd is not None and prior_out in queue_outputs and slot.name==prior_key
+                        and not slot.is_symlink() and prior_out!=out):
+                    continue
                 if (state.get('phase')=='failed_checkpoint' and prior_out.is_absolute()
                         and slot.name==prior_key and not slot.is_symlink() and prior_out!=out
                         and not os.path.ismount(prior_out/'construction')
@@ -578,7 +593,7 @@ def _native_storage_check(work_root, archive_root):
         raise OSError('Less than 20 GiB free on the work disk; checkpoint retained')
 
 
-def run_native_serial(scenes, *, repo, work_root, archive_root, run_one, packaged):
+def run_native_serial(scenes, *, repo, work_root, archive_root, run_one, packaged, inherited_fd=None):
     """Run on a writable data SSD, then publish to HDD; never mount as root."""
     repo, work_root, archive_root = map(lambda p: Path(p).resolve(),
                                        (repo, work_root, archive_root))
@@ -594,8 +609,7 @@ def run_native_serial(scenes, *, repo, work_root, archive_root, run_one, package
             raise ValueError('Raw input, work and archive directories must be separate')
     work_root.mkdir(parents=True, exist_ok=True)
     archive_root.mkdir(parents=True, exist_ok=True)
-    lock = (work_root / '.workspace.lock').open('a+')
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    lock = _workspace_lock(work_root,inherited_fd)
     try:
         for index, (inp, destination) in enumerate(scenes):
             local, slot = native_scene_paths(work_root, destination)

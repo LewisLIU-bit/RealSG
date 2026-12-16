@@ -4,11 +4,12 @@ import hashlib, json, os, tempfile
 from pathlib import Path
 import numpy as np
 from .frontend_contract import json_sha
+from .fine_view_selection import POLICY as VIEW_POLICY
 from .stage_evidence import asset
 from .gpt_vision import atomic_json
 
 ROUTE = 'fixed_identity_segmast3r'
-POLICY = {'schema':'fine_fixed_identity_point_v3','seed_views':6,'review_batch_frames':5,
+POLICY = {'schema':'fine_fixed_identity_point_v3','seed_views':VIEW_POLICY['maximum_views'],'review_batch_frames':5,
           'appearance_min':0.02,'winner_gap':0.005,'spatial_weight':0.20,
           'spatial_conflict_fraction':0.10,'top_views':2,
           'review_frame_fraction_strict':0.25,'mask_page_size':8,
@@ -200,7 +201,7 @@ def build_parent_inventory(coarse_dir, amg_path, out, original_owner=None):
     inv['inventory_sha']=json_sha(inv);atomic_json(out/'inventory.json',inv)
     return inv
 
-def select_seed_views(inventory,parent_id,maximum=6):
+def select_seed_views(inventory,parent_id,maximum=POLICY['seed_views']):
     from .fine_view_selection import select_views
     return select_views(inventory,parent_id,maximum)[0]
 

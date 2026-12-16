@@ -17,8 +17,8 @@ MAXIMUM_SEED_CORRECTIONS=2
 SEED_DISPLAY_PROTOCOL='parent_target_individual_zoom_v3'
 OUTDOOR_DISPOSITION_PROTOCOL='explicit_indoor_or_outdoor_v2'
 
-LEGACY_SEED_PROMPT='''Establish the fixed physical object identity table within this FINAL coarse parent.
-Consider ALL supplied complementary views jointly. The original minimal masks are pure.
+_SEED_TASK='''Establish the fixed physical object identity table within this FINAL coarse parent.
+Consider ALL supplied complementary views jointly. {mask_instruction}
 Assign EVERY listed mask EXACTLY ONCE. One physical object keeps ONE entity_id across all
 views, including its body and all visible fragments; disconnected visibility can be occlusion.
 Many masks per identity per frame are allowed. Two similar or identically named objects at
@@ -31,7 +31,23 @@ Use entity_id p<PARENT>:e01, e02, ... . Return ONLY JSON:
 {"request_sha":"...","entities":[{"entity_id":"...","name":"...","description":"..."}],
  "assignments":[{"frame_id":"...","mask_uid":"...","entity_id":"..."}]}.
 The short display labels map to full mask_uid in the table below.'''
-SEED_PROMPT=LEGACY_SEED_PROMPT+'''
+LEGACY_SEED_PROMPT=_SEED_TASK.replace('{mask_instruction}', 'The original minimal masks are pure.')
+INSTANCE_CHECK='''
+PHYSICAL INSTANCE CHECK (apply in both directions):
+Use the full RGB views to align fixed landmarks before comparing marked crops.
+One physical item must keep one ID across views. A reverse view can swap image
+left and right. A different crop, occlusion, open/closed pose, or a view of the
+back rather than the front does not by itself establish a different object.
+Conversely, separate items visible together or at distinct fixed locations need
+separate IDs even if identical. Check both directions: is one item split across
+IDs, or does one ID describe multiple items? For example, do not reuse the pair
+of door IDs under a hob for another pair around the corner beside a sink.
+Use stable neighbors, hinges, and visible seams, not image-side or category alone.
+Multiple fragments of one item are not separate instances. A broad mask spanning
+several items is not evidence that their individually visible parts are one item.
+'''
+SEED_PROMPT=_SEED_TASK.replace('{mask_instruction}',
+    'Check each mask against the other views before assigning it.')+INSTANCE_CHECK+'''
 Only the listed masks define the identity table. Unmasked objects in the RGB context
 MUST NOT receive an entity row. Every entity must be used by at least one assignment.
 Each separate labeled image shows a full-frame location, an explicitly enlarged
@@ -153,7 +169,7 @@ remain indoor. Do not decide exterior status from a coarse name, smallness, dept
 proximity to the room boundary, or uncertainty alone. If not clearly exterior, retain it.
 '''
 IDENTITY_MERGE_PROTOCOL='explicit_same_parent_multiview_group'
-IDENTITY_MERGE_PROMPT='''
+IDENTITY_MERGE_PROMPT=INSTANCE_CHECK+'''
 OPTIONAL DUPLICATE-IDENTITY CORRECTION (only when identity_merge_protocol is supplied):
 The initial table can mistakenly assign two IDs to the SAME physical object across
 views. You may explicitly correct this with identity_merges. This is not ordinary
@@ -805,7 +821,7 @@ def apply_identity_merges(tables,drafts,groups):
         for field in ('confidence','audit'):
             for c in d.get(field,{}).values():
                 if not isinstance(c,dict):continue
-                for k in ('entity_id','appearance_winner_entity'):
+                for k in ('entity_id','appearance_winner_entity','direct_anchor_entity','joint_winner_entity'):
                     if k in c:c[k]=aliases.get(c[k],c[k])
                 for k in ('identity_scores','distances_m','appearance','score',
                           'median_seed_distances_m','relative_proximity','spatial_support','spatial_competition'):

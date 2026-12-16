@@ -112,7 +112,8 @@ def review_joint_points(out,coarse,inventory,tables,settings):
         for mask in batch['masks']:
             from .fine_mask_inventory import mask_key
             key=mask_key(mask);protected[key]=receipt['labels'][key]
-    seed_labels={k:v for k,v in receipt.get('labels',{}).items() if k in protected}
+    withheld=set(receipt.get('withheld_point_masks',[]))
+    seed_labels={k:v for k,v in receipt.get('labels',{}).items() if k in protected and k not in withheld}
     mandatory_roots=(missing_identity_seed_rows(receipt,inventory['masks'],coarse_owner,original_lock,seed_labels)
                      if receipt.get('labels') else {})
     # Merge with point-growth's gated roots if it already recorded them.

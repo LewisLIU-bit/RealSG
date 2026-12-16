@@ -13,6 +13,7 @@ from .fine_mask_inventory import mask_key,write_npz
 from .frontend_contract import json_sha
 from .stage_evidence import asset,nested_assets
 from .gpt_vision import atomic_json
+from .deployment import installed_path
 
 POLICY={'schema':'fine_measured_identity_evidence_v2','depth_tolerance_m':.01,
         'minimum_pixels':12,'minimum_fraction':.15,'dominance':.90,
@@ -20,7 +21,61 @@ POLICY={'schema':'fine_measured_identity_evidence_v2','depth_tolerance_m':.01,
         'reference_rounds':2,'appearance_floor':.20,'appearance_gap':.03,
         'appearance_groups':2,'quality_calibrated':False}
 
-def score_identity_views(pair,parent_id,labels,entities):
+def lgv2_binding():
+    """Bind the optional head separately from reusable dense pair features."""
+    from .segmast3r_adapter import CHECKPOINT
+    spec = next(row for row in json.loads((Path(__file__).parent / 'config/install_assets.json').read_text())['assets']
+                if row['path'] == 'segmast3r/muviseg_lgv2.pth')
+    path = installed_path('lgv2_checkpoint', CHECKPOINT.with_name('muviseg_lgv2.pth'))
+    if not path.is_file():
+        raise FileNotFoundError('Missing LGv2 weights; run bash install_realsg.sh --models-only: ' + str(path))
+    checkpoint = asset(path)
+    if checkpoint['sha256'] != spec['sha256']:
+        raise ValueError('MuViSeg LGv2 checkpoint SHA mismatch')
+    return {'name': 'lgv2_reciprocal_bonus_v1', 'checkpoint': checkpoint,
+            'implementation': asset(Path(__file__).parents[1] / 'thirdparty/muviseg_lgv2.py'),
+            'max_bonus': .05}
+
+
+class ReciprocalMatcher:
+    """Soft reciprocal evidence. Do not assign an ID or veto a split observation."""
+    def __init__(self, device='cuda'):
+        import torch
+        from thirdparty.muviseg_lgv2 import LGv2
+        self.binding = lgv2_binding()
+        state = torch.load(self.binding['checkpoint']['path'], map_location='cpu', weights_only=True)
+        self.net = LGv2()
+        self.net.load_state_dict(state['model_state'], strict=True)
+        self.net.eval().to(device)
+        self.device = device
+        self.pairs = self.reciprocal = 0
+
+    def refine(self, q, da, db):
+        import torch
+        ia = np.flatnonzero(np.isfinite(q).any(axis=1))
+        ib = np.flatnonzero(np.isfinite(q).any(axis=0))
+        if len(ia) < 2 or len(ib) == 0:
+            return q
+        with torch.inference_mode():
+            a = torch.as_tensor(da[ia], device=self.device, dtype=torch.float32)[None]
+            b = torch.as_tensor(db[ib], device=self.device, dtype=torch.float32)[None]
+            logp, src, dst = self.net(a, b)
+            scores = logp[0]
+            i = scores.argmax(dim=0)
+            mutual = scores.argmax(dim=1)[i] == torch.arange(len(ib), device=self.device)
+            # Keep cosine and soften the learned gate. Our backbone uses the
+            # existing SegMASt3R preprocessing, not MuViSeg's training domain.
+            strength = scores.amax(dim=0).exp() * torch.sigmoid((src[0, i] + dst[0]) / 2)
+            best, bonus = torch.stack((i.float(), strength * mutual)).cpu().numpy()
+        if not np.isfinite(bonus).all():
+            raise ValueError('Nonfinite LGv2 matching evidence')
+        self.pairs += 1
+        self.reciprocal += int(np.count_nonzero(bonus))
+        q[ia[best.astype(int)], ib] += self.binding['max_bonus'] * bonus
+        return q
+
+
+def score_identity_views(pair,parent_id,labels,entities,matcher=None):
     """Slice parents BEFORE normalization or competition. NaN stays missing."""
     ia=[i for i,m in enumerate(pair['masks_a']) if int(m['parent_id'])==int(parent_id)]
     ib=[i for i,m in enumerate(pair['masks_b']) if int(m['parent_id'])==int(parent_id)]
@@ -29,6 +84,8 @@ def score_identity_views(pair,parent_id,labels,entities):
         norms=np.linalg.norm(d,axis=1,keepdims=True)
         return np.divide(d,norms,out=np.full_like(d,np.nan),where=np.isfinite(norms)&(norms>1e-12))
     q=unit(da)@unit(db).T
+    if matcher is not None:
+        q=matcher.refine(q,da,db)
     result={}
     for j,b in enumerate(ib):
         scores=[]

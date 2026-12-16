@@ -6,9 +6,13 @@ from PIL import Image
 from scipy.sparse import csr_matrix
 from .runtime_profile import timed
 
-POLICY = {'maximum_views': 6, 'local_bins_per_axis': 4,
-          'minimum_new_fraction': .015, 'minimum_view_change': .08,
-          'swap_improvement': .002, 'swap_passes': 2}
+POLICY = {'maximum_views': 12, 'coverage_views': 6, 'density_tie_fraction': .05,
+          'min_region_points': 24, 'min_regions': 2,
+          'max_extra_image_ratio': 1.0, 'local_bins_per_axis': 4,
+          'cell_size_m': .05, 'coverage_target': .90, 'repeat_target': .50,
+          'minimum_quality': .70, 'minimum_gain': .02, 'repeat_weight': .50,
+          'near_view_min_new': .05,
+          'duplicate_distance_m': .10, 'duplicate_direction_cos': .98}
 
 @lru_cache(maxsize=4096)
 def image_sharpness(path):
@@ -24,8 +28,20 @@ def _geometry(path):
     with np.load(path,allow_pickle=False) as data:return data['points'].copy()
 
 
+def _region_count(parts):
+    """Approximate co-visible regions without counting duplicate contours twice."""
+    # Prefer small masks so a single large mask cannot hide its component parts.
+    claimed=set();count=0
+    for rows in sorted(parts,key=len):
+        if len(rows)<POLICY['min_region_points']:continue
+        fresh=set(rows.tolist())-claimed
+        if len(fresh)>=max(POLICY['min_region_points'],.6*len(rows)):
+            count+=1;claimed.update(fresh)
+    return count
+
+
 @timed("local.fine_view_selection")
-def select_views(inventory,parent_id,maximum=6):
+def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
     from .fine_mask_inventory import rows_of
     records=[m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id)]
     byframe={};pixels={}
@@ -33,7 +49,7 @@ def select_views(inventory,parent_id,maximum=6):
         fid=m['frame_id'];byframe.setdefault(fid,[]).append(rows_of(m))
         with np.load(m['support']['path'],allow_pickle=False) as support:
             if 'pixel_index' in support.files:pixels.setdefault(fid,[]).append(support['pixel_index'].copy())
-    if not byframe or maximum<=0:return [],{'frames':[],'reason':'no_candidate_views'}
+    if not byframe or int(maximum)<=0:return [],{'frames':[],'reason':'no_candidate_views','stop_reason':'no_candidate_views'}
     fids=sorted(byframe);supports=[np.unique(np.concatenate(byframe[f])) for f in fids]
     union=np.unique(np.concatenate(supports));local=[np.searchsorted(union,r) for r in supports]
     poses=[np.loadtxt(inventory['frames'][f]['pose']['path']) for f in fids]
@@ -76,42 +92,81 @@ def select_views(inventory,parent_id,maximum=6):
         return .05*float(np.mean(np.max(pairchange[np.ix_(indices,indices)],axis=1))) if len(indices)>1 else 0.
     def objective(indices):
         return float(coverage(indices)@rowweight)+diversity(indices) if indices else 0.
-    selected=[];trace=[];maximum=min(int(maximum),POLICY['maximum_views'],len(fids))
-    while len(selected)<maximum:
-        covered=coverage(selected);seen=covered>0;options=[]
+    # A new depth sample on an already observed surface is not new coverage.
+    # Each camera contributes at most one observation per spatial cell.
+    if xyz is None:
+        cells=local
+    else:
+        _,cell=np.unique(np.floor(xyz/POLICY['cell_size_m']).astype(np.int64),axis=0,return_inverse=True)
+        cells=[np.unique(cell[r]) for r in local]
+    total=sum(map(len,cells))
+    visibility=csr_matrix((np.ones(total,np.int32),np.concatenate(cells),
+                           np.r_[0,np.cumsum(list(map(len,cells)))]),shape=(len(fids),max(int(c.max()) for c in cells)+1))
+    hits=np.zeros(visibility.shape[1],np.int32)
+    centers=np.array([pose[:3,3] for pose in poses]);axes=np.array([pose[:3,2] for pose in poses])
+    close=(np.linalg.norm(centers[:,None]-centers[None,:],axis=-1)<POLICY['duplicate_distance_m']) & (
+        axes@axes.T>POLICY['duplicate_direction_cos'])
+    # Do not let a near-identical pose inflate the independent second-view count.
+    first_camera=np.full(len(hits),-1,np.int32)
+    costs=[1+len(byframe[f]) for f in fids]
+    regions=[_region_count(byframe[f]) for f in fids]
+    selected=[];trace=[];context=[];budget=0
+    limit=min(int(maximum),POLICY['maximum_views'])
+    reason='view_limit';best_remaining=None
+    while len(selected)<limit:
+        if len(selected)==len(fids):
+            reason='all_candidates_used';break
+        if np.mean(hits>0)>=POLICY['coverage_target'] and np.mean(hits>=2)>=POLICY['repeat_target']:
+            reason='coverage_satisfied';break
+        extra=len(selected)>=POLICY['coverage_views']
+        if extra and not context:
+            budget=int(sum(costs[i] for i in selected)*POLICY['max_extra_image_ratio'])
+        first=visibility@(hits==0).astype(np.int32)
+        repeat=visibility@(hits==1).astype(np.int32)
+        for j in selected:
+            nearby=np.flatnonzero(close[:,j]);once=cells[j][(hits[cells[j]]==1)&(first_camera[cells[j]]==j)]
+            if len(once) and len(nearby):
+                repeat[nearby]-=np.asarray(visibility[nearby][:,once].sum(axis=1)).ravel().astype(np.int32)
+        gains=quality*(first+POLICY['repeat_weight']*repeat)/len(hits)
+        covered=coverage(selected);seen=covered>0;options=[];best_remaining=None
         olddiv=diversity(selected)
         for i in range(len(fids)):
             if i in selected:continue
+            if extra and (costs[i]>budget or regions[i]<POLICY['min_regions']):continue
+            if selected and quality[i]<POLICY['minimum_quality']:continue
+            if first[i]<POLICY['near_view_min_new']*len(hits) and close[i,selected].any():continue
             new=int(np.count_nonzero(~seen[local[i]]))
             change=min((pairchange[i,j] for j in selected),default=1.)
-            # A complementary tiny surface remains eligible; repeated images do not fill slots.
-            if selected and new==0 and change<POLICY['minimum_view_change']:continue
-            if selected and new/max(1,size[i])<POLICY['minimum_new_fraction'] and change<POLICY['minimum_view_change']:continue
-            gain=float(np.maximum(quality[i]-covered[local[i]],0)@rowweight[local[i]])+diversity(selected+[i])-olddiv
+            best_remaining=max(best_remaining or 0.,float(gains[i]))
+            if selected and gains[i]<POLICY['minimum_gain']:continue
             link=max((overlap[i,j] for j in selected),default=1.)
+            gain=float(np.maximum(quality[i]-covered[local[i]],0)@rowweight[local[i]])+diversity(selected+[i])-olddiv
             score=gain*(.85+.15*link)
-            if score>1e-9:options.append((score,int(size[i]),-i,i,new,change,link))
-        if not options:break
-        _,_,_,i,new,change,link=max(options);selected.append(i)
-        trace.append({'frame_id':fids[i],'new_points':int(new),'view_change':float(change),'shared_surface_fraction':float(link)})
-    for _ in range(POLICY['swap_passes']):
-        before=objective(selected);best=None
-        for slot in range(len(selected)):
-            base=coverage(selected[:slot]+selected[slot+1:]);basevalue=float(base@rowweight)
-            for i in range(len(fids)):
-                if i in selected:continue
-                trial=selected.copy();trial[slot]=i
-                value=basevalue+float(np.maximum(quality[i]-base[local[i]],0)@rowweight[local[i]])+diversity(trial)
-                # Do not replace a linking view by a disconnected view merely for a tiny gain.
-                links=[max((overlap[a,b] for b in trial if b!=a),default=1.) for a in trial]
-                oldlinks=[max((overlap[a,b] for b in selected if b!=a),default=1.) for a in selected]
-                if sum(x==0 for x in links)>sum(x==0 for x in oldlinks):continue
-                candidate=(value,-slot,-i,trial)
-                if value>before+POLICY['swap_improvement'] and (best is None or candidate[:3]>best[:3]):best=candidate
-        if best is None:break
-        selected=best[3]
-    frames=[fids[i] for i in selected];covered=np.unique(np.concatenate([supports[i] for i in selected])) if selected else []
+            options.append((score,int(size[i]),-i,i,new,change,link))
+        if not options:
+            reason='low_gain' if best_remaining is not None else 'no_eligible_view';break
+        choice=max(options)
+        if extra:
+            cutoff=choice[0]-abs(choice[0])*POLICY['density_tie_fraction']
+            near=[item for item in options if item[0]>=cutoff]
+            choice=max(near,key=lambda item:(regions[item[3]],item))
+        score,_,_,i,new,change,link=choice
+        selected.append(i)
+        fresh=cells[i][hits[cells[i]]==0];once=cells[i][hits[cells[i]]==1]
+        hits[once[~close[i,first_camera[once]]]]=2
+        hits[fresh]=1;first_camera[fresh]=i
+        if extra:budget-=costs[i]
+        entry={'frame_id':fids[i],'distinct_regions':regions[i],'new_points':new,
+               'view_change':float(change),'shared_surface_fraction':float(link),'score':float(score),
+               'quality':float(quality[i]),'marginal_gain':float(gains[i]),
+               'new_cells':int(first[i]),'second_view_cells':int(repeat[i]),
+               'coverage':float(np.mean(hits>0)),'repeat_coverage':float(np.mean(hits>=2))}
+        (context if extra else trace).append(entry)
+        best_remaining=None
+    frames=[fids[i] for i in selected];covered=np.unique(np.concatenate([supports[i] for i in selected]))
     audit={'policy':POLICY,'frames':frames,'candidate_frames':len(fids),'covered_points':len(covered),
-           'available_points':len(union),'objective':objective(selected),'greedy_trace':trace,
-           'selected_quality':{fids[i]:float(quality[i]) for i in selected},'unused_slots':maximum-len(selected)}
+           'available_points':len(union),'objective':objective(selected),'greedy_trace':trace,'context_trace':context,
+           'selected_quality':{fids[i]:float(quality[i]) for i in selected},'unused_slots':limit-len(selected),
+           'stop_reason':reason,'best_remaining_gain':best_remaining,'available_cells':len(hits),
+           'coverage':float(np.mean(hits>0)),'repeat_coverage':float(np.mean(hits>=2))}
     return frames,audit

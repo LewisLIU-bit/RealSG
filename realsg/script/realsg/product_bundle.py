@@ -447,7 +447,7 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             for o in load_json(target_file)['observations']:
                 rgb=o['rgb']['path'] if isinstance(o['rgb'],dict) else o['rgb']
                 naming_history[o['observation_id']]=[{k:v for k,v in {**o,'rgb':rgb}.items()
-                    if k in {'observation_id','frame_id','rgb','bbox_xyxy','images','call','attempt_refs','response','internal_objects','source_rows','group_id','view_id','region_request_uid','coarse_semantic','coarse_semantic_estimator','multiview_entities','multiview_relations','multiview_conflicts','independent_model_votes'}}]
+                    if k in {'observation_id','frame_id','rgb','bbox_xyxy','images','call','attempt_refs','response','internal_objects','source_rows','group_id','view_id','display_label','region_request_uid','coarse_semantic','coarse_semantic_estimator','multiview_entities','multiview_relations','multiview_conflicts','independent_model_votes'}}]
         fine_history=hierarchy_root/'node_observations.json'
         if has_hierarchy and fine_history.is_file():
             for k,v in load_json(fine_history).items():naming_history['fine_'+k]=v

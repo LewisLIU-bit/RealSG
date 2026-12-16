@@ -332,7 +332,7 @@ def _prepare_target_attempt(out,inputs):
  return False
 
 def main():
- if '--plan' in sys.argv and json.loads(Path(sys.argv[sys.argv.index('--plan')+1]).read_text()).get('schema')=='realsg_multiview_region_plan_v1':
+ if '--plan' in sys.argv and json.loads(Path(sys.argv[sys.argv.index('--plan')+1]).read_text()).get('schema') in ('realsg_multiview_region_plan_v1','coarse_names_v2'):
   from realsg.multiview_targets import run
   def arg(k):return sys.argv[sys.argv.index('--'+k)+1]
   return run(arg('plan'),arg('policy'),arg('output'))

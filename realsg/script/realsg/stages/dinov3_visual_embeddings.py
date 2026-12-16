@@ -120,12 +120,49 @@ def cached_patch_record(cache, binding, compute):
     return record, False
 
 
+def support_signatures(support):
+    """Identity-independent fingerprints of exact per-frame pooling inputs."""
+    hashes = {}
+    for fid, row in sorted(support['frames'].items()):
+        labels = np.asarray(row['owner']); pixels = np.asarray(row['pixel_index'], dtype='<i8')
+        order = np.argsort(labels, kind='stable')
+        ids, starts, sizes = np.unique(labels[order], return_index=True, return_counts=True)
+        for rid, start, size in zip(ids, starts, sizes):
+            if rid <= 0: continue
+            h = hashes.setdefault(str(rid), hashlib.sha256())
+            h.update(json.dumps([fid, support['view_groups']['frame_to_group'][fid], int(size)]).encode())
+            h.update(pixels[order[start:start+size]].tobytes())
+    return {rid:h.hexdigest() for rid,h in hashes.items()}
+
+
+def reuse_unchanged(prior, signatures, inputs, images, runtime):
+    if not prior:return {},{},0
+    previous = json.loads(prior.read_text())
+    if (previous.get('runtime') != runtime or previous.get('rgb_inputs') != images or
+            any(previous['inputs'][k]['sha256'] != inputs[k]['sha256'] for k in ('weights','model_config','worker'))):
+        return {},{},0
+    for key in ('features','observations'):
+        ref = previous[key]
+        if sha256_file(ref['path']) != ref['sha256']:raise ContractError('Changed prior visual '+key)
+    features = json.loads(Path(previous['features']['path']).read_text())
+    observations = json.loads(Path(previous['observations']['path']).read_text())
+    by_signature = {v:k for k,v in previous.get('support_signatures',{}).items()}
+    reused, rows = {}, {}
+    for rid, signature in signatures.items():
+        old = by_signature.get(signature)
+        if old is None:continue
+        reused[rid] = features[old]
+        rows[rid] = [{**r,'proposal_id':rid} for r in observations[old]]
+    return reused, rows, previous['policy']['prefix_tokens_excluded']
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-manifest", required=True)
     parser.add_argument("--owner", required=True)
     parser.add_argument("--support-manifest", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--reuse-visual", type=Path)
     args = parser.parse_args()
 
     source_path = Path(args.source_manifest).expanduser().resolve(strict=True)
@@ -161,6 +198,8 @@ def main():
         "model_config": assets["config"], "model_license": assets["license"],
         "worker": asset(__file__),
     }
+    if args.reuse_visual:
+        stage_inputs['reuse_visual'] = asset(args.reuse_visual)
     out, _, done = begin(args.output, stage_inputs)
     if done:
         return
@@ -225,8 +264,11 @@ def main():
     mask_dir = out / "projected_masks"
     mask_dir.mkdir()
     frame_ledger = []
-    prefix = 0
-    region_observations = {str(region_id): [] for region_id in ids}
+    signatures = support_signatures(support)
+    rgb_inputs = {fid:[sha256_file(frame['rgb']),frame['rgb_shape']] for fid,frame in frames.items()}
+    reused_features, reused_obs, prefix = reuse_unchanged(args.reuse_visual, signatures, stage_inputs, rgb_inputs, runtime)
+    reused_ids = np.asarray([int(rid) for rid in reused_features], dtype=np.int64)
+    region_observations = {str(region_id): reused_obs.get(str(region_id),[]) for region_id in ids}
 
     from realsg.progress import report
     for frame_index,frame_id in enumerate([str(row["frame_id"]) for row in source["frames"]]):
@@ -257,6 +299,18 @@ def main():
                                  "visible_object_pixels": 0})
             continue
 
+        all_counts = None
+        if reused_features:
+            ids_in_frame, sizes_in_frame = np.unique(visible_owner, return_counts=True)
+            all_counts = {str(i):int(n) for i,n in zip(ids_in_frame, sizes_in_frame)}
+            needed = ~np.isin(visible_owner, reused_ids)
+            if not needed.any():
+                frame_ledger.append({'frame_id':frame_id,'rgb':asset(frame['rgb']),
+                    'projected_owner_mask':mask_asset,'state':'reused_exact_support',
+                    'visible_object_pixels':int(len(pixel_index)), 'region_visible_pixel_counts':all_counts,
+                    'projected_region_count':len(all_counts)})
+                continue
+            pixel_index, visible_owner = pixel_index[needed], visible_owner[needed]
         rgb_path = Path(frame["rgb"]).expanduser().resolve(strict=True)
         patch_binding = {"schema":"dinov3_rgb_patch_v1", "rgb_sha256":sha256_file(rgb_path),
                          "weights_sha256":assets["weights"]["sha256"],
@@ -282,7 +336,7 @@ def main():
         token_rows = record["tokens"]
         unit_tokens = token_rows / np.maximum(np.linalg.norm(token_rows, axis=1, keepdims=True), 1e-8)
 
-        region_pixel_count = {}
+        region_pixel_count = all_counts or {}
         for region_id in np.unique(unique[:, 0]):
             region_id = int(region_id)
             selected = unique[:, 0] == region_id
@@ -318,7 +372,7 @@ def main():
         frame_ledger.append({
             "frame_id": frame_id, "rgb": asset(rgb_path),
             "projected_owner_mask": mask_asset,
-            "state": "pooled", "visible_object_pixels": int(len(pixel_index)),
+            "state": "pooled", "visible_object_pixels": sum(region_pixel_count.values()),
             "projected_region_count": len(region_pixel_count),
             "region_visible_pixel_counts": region_pixel_count,
             "resize": {"from_wh": [record["width"], record["height"]],
@@ -345,6 +399,9 @@ def main():
     features = {}
     missing = []
     for region_id in ids:
+        if str(region_id) in reused_features:
+            features[str(region_id)] = reused_features[str(region_id)]
+            continue
         rows = contributions[str(region_id)]
         group_rows = {}
         for row in rows:
@@ -388,6 +445,8 @@ def main():
     visual_manifest = {
         "schema": "realsg_dinov3_visible_owner_features_v1",
         "policy": policy, "frames": frame_ledger,
+        "support_signatures": signatures, "rgb_inputs": rgb_inputs, "runtime": runtime,
+        "reused_exact_regions": sorted(reused_features),
         "patch_cache": {"reused_frames":reused_frames,"computed_frames":computed_frames,"maximum_bytes":PATCH_CACHE_MAX_BYTES,"eviction":"least_recently_used_recompute","delivered":False},
         "inputs": stage_inputs, "source_manifest_sha256": sha256_file(source_path),
         "owner_sha256": sha256_file(owner_path),

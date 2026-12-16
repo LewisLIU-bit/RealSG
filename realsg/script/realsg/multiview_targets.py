@@ -7,6 +7,7 @@ from .frontend_contract import json_sha
 from .stage_evidence import asset,nested_assets,save,json_transport_text,complete
 from .amg_backtracking import validate_internal
 from .progress import report
+from . import coarse_names
 
 SCHEMA='realsg_multiview_region_v1'
 
@@ -27,6 +28,7 @@ def bundle_views(requests):
 
 
 def make_prompt(template,request):
+    if "labels" in request:return coarse_names.prompt(template,request)
     views=[{'view_id':v['view_id'],'frame_id':v['frame_id'],'camera_group':v['group_id'],
         'image_indices':v['image_indices'],'image_order':'natural, cyan target, then numbered AMG contour pages',
         'candidates':v.get('internal_candidates',[])} for v in request['views']]
@@ -253,6 +255,7 @@ def normalize_response(d):
 
 
 def parse_response(raw,request):
+    if "labels" in request:return coarse_names.parse(raw,request)
     text=json_transport_text(raw)
     d=decode_envelope(text)
     d=normalize_response(d)
@@ -370,6 +373,7 @@ def parse_response(raw,request):
 
 
 def expand_response(request,value,conflicts,call_ref,request_sha,attempt_refs):
+    if "labels" in request:return coarse_names.expand(request,value,call_ref,request_sha,attempt_refs)
     c=value['coarse'];response={'canonical_name':c['name'],'abstain':c['name'] is None,
         'target_reference':'identified' if c['name'] else 'unresolved','extent_hypothesis':'whole_visible',
         'level_hypothesis':'surface' if c['scope']=='surface' else 'object','reason':c['reason'],'description':c['description']}
@@ -556,6 +560,7 @@ def archive_failure_status(out):
 
 def protocol_correction_prompt(prompt, request, error, attempt=1):
     """Same frozen evidence, explicit protocol feedback; no guessed identity repair."""
+    if 'labels' in request:return prompt+'\nCorrection: '+str(error)[:250]+'. Return the entire JSON mapping again.'
     ids={view['view_id']:[c['candidate_id'] for c in view.get('internal_candidates',[])]
          for view in request['views']}
     feedback={'validation_error':str(error)[:1500],'supplied_mask_ids_by_view':ids,
@@ -576,15 +581,29 @@ def run(plan_path,policy_path,output):
     from .stages.target_recognition import call,extract
     plan=json.loads(Path(plan_path).read_text());policy=json.loads(Path(policy_path).read_text());settings=Settings.load(policy['gpt_config']);settings=replace(settings,max_output_tokens=max(16384,settings.max_output_tokens))
     if plan.get('policy')!=asset(policy_path) or plan.get('prompt')!=asset(policy['target_prompt']):raise ValueError('Plan policy/prompt binding differs')
-    if plan.get('schema')!='realsg_multiview_region_plan_v1':raise ValueError('Expected multi-view region plan')
-    if len({q['target_uid'] for q in plan['requests']})!=len(plan['requests']) or len({q['region_id'] for q in plan['requests']})!=len(plan['requests']):raise ValueError('One request per fixed region required')
-    for q in plan['requests']:
-        if not 1<=len(q['views'])<=3 or len({v['view_id'] for v in q['views']})!=len(q['views']):raise ValueError('Invalid frozen view group')
-        if q['images']!=[image for v in q['views'] for image in v['images']]:raise ValueError('Image/view order differs')
+    batched=plan.get('schema')==coarse_names.SCHEMA
+    if batched:
+        regions=[rid for q in plan['requests'] for rid in q['labels']]
+        if not regions or len(regions)!=len(set(regions)) or set(regions)!=set(plan['all_region_ledger']):
+            raise ValueError('Coarse naming requires exact region coverage')
+        for q in plan['requests']:
+            if len(q['images'])!=2*len(q['pages']) or len(q['labels'])>policy['target_batch_size']:
+                raise ValueError('Invalid shared keyframe batch')
+            for rid,num in q['labels'].items():
+                views=[v for v in q['views'] if v['region_id']==rid]
+                if not 1<=len(views)<=3 or len({v['group_id']for v in views})!=len(views) or any(v['display_label']!=num for v in views):
+                    raise ValueError('Invalid coarse display label or camera group')
+    else:
+        if plan.get('schema')!='realsg_multiview_region_plan_v1':raise ValueError('Expected multi-view region plan')
+        if len({q['target_uid'] for q in plan['requests']})!=len(plan['requests']) or len({q['region_id'] for q in plan['requests']})!=len(plan['requests']):raise ValueError('One request per fixed region required')
+        for q in plan['requests']:
+            if not 1<=len(q['views'])<=3 or len({v['view_id'] for v in q['views']})!=len(q['views']):raise ValueError('Invalid frozen view group')
+            if q['images']!=[image for v in q['views'] for image in v['images']]:raise ValueError('Image/view order differs')
     from .cache_contract import verify_data_assets
     verify_data_assets(plan)
     template=Path(policy['target_prompt']).read_text();out=Path(output);out.mkdir(parents=True,exist_ok=True)
     inputs={'plan':asset(plan_path),'policy':asset(policy_path),'prompt':asset(policy['target_prompt']),'worker':asset(__file__),'code':[asset(Path(__file__).parent/n) for n in ['amg_backtracking.py','stages/target_recognition.py','gpt_vision.py']],'model':settings.public()};binding=json_sha(inputs)
+    if batched:inputs['code'].append(asset(coarse_names.__file__))
     bp=out/'multiview_binding.json'
     binding=retain_binding(bp,inputs)
     if (out/'completion.json').exists():
@@ -682,7 +701,8 @@ def run(plan_path,policy_path,output):
             results[futures[future]]=future.result();report(sum(r['query_state']=='completed' for r in results.values()),len(requests),'regions','recognition')
     ordered=[results[q['target_uid']] for q in requests]
     atomic_json(out/'responses.json',{'schema':SCHEMA,'plan':asset(plan_path),'region_responses':ordered,
-        'coarse_regions':{r['region_id']:r['coarse'] for r in ordered if r['query_state']=='completed'},
+        'coarse_regions':({k:c for r in ordered for k,c in r.get('coarse',{}).items()} if batched else
+                          {r['region_id']:r['coarse'] for r in ordered if r['query_state']=='completed'}),
         'observations':[o for r in ordered for o in r['observations']],'GT_used':False,'holdout_opened':False})
     failed=[{'region_id':r['region_id'],'attempts':len(r.get('attempt_refs',[])),
              'errors':[a.get('error') for a in r.get('attempt_refs',[]) if a.get('error')]} for r in ordered if r['query_state']!='completed']

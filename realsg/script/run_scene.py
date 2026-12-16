@@ -62,7 +62,6 @@ def main(argv=None):
     ap.add_argument("--holdout-count", type=int, default=0)
     ap.add_argument("--region-growth-threshold", type=float, default=None,
                     help="MV3DIS affinity threshold in [0,1]; fresh default 0.6, resume keeps frozen value")
-    ap.add_argument("--semantic-growth-threshold", type=float, default=.55)
     ap.add_argument("--minimum-object-points", type=int, default=300)
     ap.add_argument("--minimum-unknown-points", type=int, default=500)
     ap.add_argument("--source-sor-neighbors", type=int, default=50,
@@ -90,10 +89,9 @@ def main(argv=None):
         ap.error("New builds use adaptive coverage sampling without holdout")
     if args.source_sor_neighbors < 0 or not 0 < args.source_sor_std_ratio < float('inf'):
         ap.error("SOR requires nonnegative neighbor count and finite positive std ratio")
-    if (not 0 <= args.semantic_growth_threshold <= 1
-            or args.minimum_object_points < 1
+    if (args.minimum_object_points < 1
             or args.minimum_unknown_points < args.minimum_object_points):
-        ap.error("Invalid semantic growth / identity support policy")
+        ap.error("Invalid identity support policy")
     if args.region_growth_threshold is not None and not 0 <= args.region_growth_threshold <= 1:
         ap.error("region-growth-threshold must be finite and in [0,1]")
     out = Path(args.output).expanduser().resolve()
@@ -121,7 +119,7 @@ def main(argv=None):
             raise ValueError("Resume native source/cache path differs from the frozen run")
     args.input = str(prepared_input)
 
-    target_prompt = ROOT / "realsg/script/realsg/config/region_target_prompt.txt"
+    target_prompt = ROOT / "realsg/script/realsg/config/coarse_names.txt"
     name_policy = ROOT / "realsg/script/realsg/config/name_consensus_policy.json"
     name_calibration = ROOT / "realsg/script/realsg/config/name_consensus_calibration.json"
     gpt_config = ROOT / ".gpt-vision.local.json"
@@ -152,10 +150,11 @@ def main(argv=None):
                 or (args.stride is not None and frozen_sampling["holdout_count"] != args.holdout_count)):
             raise ValueError("Resume stride/holdout differs from frozen run")
         policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        target_prompt = Path(policy["target_prompt"])
         if (args.region_growth_threshold is not None
                 and policy.get("mv3dis_region_growth_threshold") != args.region_growth_threshold):
             raise ValueError("Resume MV3DIS growth threshold differs from frozen run")
-        for key in ("semantic_growth_threshold", "minimum_object_points", "minimum_unknown_points"):
+        for key in ("minimum_object_points", "minimum_unknown_points"):
             if policy.get(key) != getattr(args, key):
                 raise ValueError("Resume identity/semantic policy differs: " + key)
         for key, default in (("source_sor_neighbors", 0), ("source_sor_std_ratio", 2.0)):
@@ -190,11 +189,22 @@ def main(argv=None):
         from realsg.mirror_detection import frozen_policy as frozen_mirror_policy
         mirror_policy=frozen_mirror_policy()
         if boundary_policy:load_policy(boundary_policy)
+        from realsg.fine_match_evidence import lgv2_binding
+        from realsg.segmast3r_adapter import CHECKPOINT
+        from realsg.deployment import installed_path
+        head = os.environ.get('REALSG_MATCH_HEAD', 'auto')
+        if head == 'auto':
+            weights = installed_path('lgv2_checkpoint', CHECKPOINT.with_name('muviseg_lgv2.pth'))
+            head = 'lgv2' if weights.is_file() else 'cosine'
+        if head not in ('lgv2', 'cosine'):
+            raise ValueError('REALSG_MATCH_HEAD must be auto, lgv2 or cosine')
+        if head == 'lgv2':
+            lgv2_binding()
         policy = {
             "schema": "realsg_single_command_policy_v1",
             "mask_source": "SAM2.1_AMG_only",
             "amg_reuse_pool":str(Path(args.reuse_amg_from).resolve()) if args.reuse_amg_from else None,
-            "hierarchy": {"enabled": True, "route":"fixed_identity_segmast3r", "association_mode":"joint_camera_metric", "fine_excludes_envelope": True},
+            "hierarchy": {"enabled": True, "route":"fixed_identity_segmast3r", "association_mode":"joint_camera_metric", "match_head":head, "fine_excludes_envelope": True},
             "design": str(ROOT / "docs/PIPELINE.md"),
             "source_voxel_m": .01,
             "spatial_boundary": boundary_policy,
@@ -205,19 +215,19 @@ def main(argv=None):
                                   "absolute_depth_m": .12, "relative_depth_m": .05},
             "small_node_distance_m": .10,
             "mv3dis_region_growth_threshold": .6 if args.region_growth_threshold is None else args.region_growth_threshold,
-            "semantic_growth_threshold": args.semantic_growth_threshold,
             "minimum_object_points": args.minimum_object_points,
             "minimum_unknown_points": args.minimum_unknown_points,
             "named_frames": len(capture["frames"]),
             "limited_provider": False,
-            "target_region_count": "all",
+            "target_region_count": "eligible",
+            "target_batch_size": 8,
             "max_target_groups": 3,
             "orientation_clockwise_degrees": 0,
             "target_prompt": str(target_prompt),
             "gpt_config": str(gpt_config),
             "target_backend": "original_project_relay_gpt",
             "paid_api_user_authorized": True,
-            "target_response_schema": "multiview_region_v1_coarse_views_identities",
+            "target_response_schema": "coarse_names_v2",
             "target_requests_concurrency": 3,
             "max_api_attempts": 2,
             "allow_empty_frame_observations": True,
@@ -246,7 +256,7 @@ def main(argv=None):
             "sampling_policy": str(sampling),
             "execution_policy": str(policy_path),
             "mask_source": "SAM2.1_AMG_only",
-            "frontend": "DAM finite-mirror verification/depth exclusion -> depth fusion/dual reliability/SOR/SpatialLM legacy perimeter crop -> superpoints/AMG/MV3DIS -> shared GPT coarse naming and AMG internal identity binding -> coarse integrated naming/text growth/assembly; fine final-parent up-to-six complementary-view fixed identities/SegMASt3R shared pair matching/conditional batched mask and point GPT review/complete measured export -> matched wall-free domains and final features",
+            "frontend": "DAM finite-mirror verification/depth exclusion -> depth fusion/dual reliability/SOR/SpatialLM legacy perimeter crop -> superpoints/AMG/MV3DIS -> shared keyframe GPT naming -> multiview coarse assembly; fine final-parent up-to-twelve complementary-view fixed identities/SegMASt3R shared pair matching/conditional batched mask and point GPT review/complete measured export -> matched wall-free domains and final features",
             "frame_stride": sampling_value["frame_stride"],
             "mv3dis_region_growth_threshold": .6 if args.region_growth_threshold is None else args.region_growth_threshold,
             "holdout_count": len(sampling_value["holdout_frame_ids"]),

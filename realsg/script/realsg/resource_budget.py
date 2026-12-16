@@ -18,7 +18,7 @@ import math
 BASE = {'source':(4,2),'normals':(2,0),'superpoints':(3,0),
         'amg':(5,5),'segmentation':(8,4),'plan':(8,0),'dino_visual':(3,3),
         'targets':(2,0),'attributes':(8,2),'consensus':(2,0),
-        'semantic_growth':(8,2),'final_object_refinement':(8,2),
+        'coarse_review':(8,2),'semantic_growth':(8,2),'final_object_refinement':(8,2),
         'fine_seeds':(5,0),'fine_match':(7,6),'fine_review':(7,6),
         'fine_point_grow':(2,0),'fine_point_review':(2,0),
         'fine_partition':(5,1),'fine_consensus':(4,1),'fine_joint':(2,0),
@@ -197,6 +197,7 @@ class ResourceBroker:
         self.server.settimeout(.2);self.clients={};self.pending=[];self.stop=threading.Event()
         self.capacity=None;self.capacity_sampler=capacity_sampler;self.idle_timeout_s=idle_timeout_s
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
+        self.active_scenes=set();self.seed_window=None
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
     def env_address(self):return '@'+self.address[1:]
@@ -216,7 +217,33 @@ class ResourceBroker:
         if not self.thread.is_alive() and not self.stop.is_set():
             raise RuntimeError('Resource coordinator failed: '+str(self.error))
 
+    def register_scene(self,index):
+        with self.lock:self.active_scenes.add(index)
+
+    def finish_scene(self,index):
+        with self.lock:self.active_scenes.discard(index)
+
+    def can_overlap(self,index):
+        with self.lock:
+            return self.active_scenes=={index} and self.seed_window==index
+
+    def _priority_wait(self,req):
+        # Keep the oldest scene's place even between leases (validation,
+        # checkpoint commits, packaging). A running younger stage can finish.
+        order=req.get('scene_order',0)
+        with self.lock:
+            oldest=min(self.active_scenes,default=order)
+            window=self.seed_window
+        if order>oldest and (window!=oldest or req['stage']=='fine_seeds'):
+            return 'earlier_scene_priority'
+        if order==oldest and any(self.clients[c].get('scene_order',0)>order and
+                lease['stage'] not in API_STAGES for c,lease in self.budget.leases.items()):
+            return 'finishing_younger_stage'
+        return None
+
     def _drop(self,conn):
+        if conn in self.budget.leases and self.clients[conn]['stage']=='fine_seeds':
+            with self.lock:self.seed_window=None
         self.budget.release(conn);self.clients.pop(conn,None)
         if conn in self.pending:self.pending.remove(conn)
         self.last_messages.pop(conn,None);self.idle_since.pop(conn,None)
@@ -266,7 +293,7 @@ class ResourceBroker:
         # the worker cannot run. Let the first worker attempt it exclusively.
         fatal=False
         if hasattr(self,'idle_since'):
-            if self.budget.leases:self.idle_since.pop(conn,None)
+            if self.budget.leases or decision['reason']=='earlier_scene_priority':self.idle_since.pop(conn,None)
             else:
                 since=self.idle_since.setdefault(conn,now)
                 decision['idle_wait_s']=round(now-since,1)
@@ -294,6 +321,10 @@ class ResourceBroker:
             if conn not in self.clients:continue
             req=self.clients[conn]
             decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
+            priority=self._priority_wait(req)
+            if priority:
+                self._waiting(conn,{**decision,'reason':priority},now)
+                continue
             if blocker is not None:
                 decision['blocked_reason']=decision['reason']
                 decision['reason']='earlier_scene_priority'
@@ -311,6 +342,8 @@ class ResourceBroker:
                         conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],
                             'mode':'exclusive',**decision})+chr(10)).encode())
                     conn.sendall(b'go'+bytes([10]));self.pending.remove(conn)
+                    if req['stage']=='fine_seeds':
+                        with self.lock:self.seed_window=req.get('scene_order',0)
                     if hasattr(self,'idle_since'):self.idle_since.pop(conn,None)
                 except OSError:
                     if hasattr(self,'last_messages'):self._drop(conn)

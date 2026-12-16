@@ -80,6 +80,12 @@
       "sha256": "5d46fccef2d1af813cc77a20d777ca4ae185f6302da458c1c7fb79a92f489e59"
     },
     {
+      "path": "segmast3r/muviseg_lgv2.pth",
+      "url": "https://huggingface.co/MuViSeg/muviseg/resolve/b50d466cd087640fb6144a5bb71834123520d23e/segmast3r_lg_v2/best.pth",
+      "bytes": 3287523,
+      "sha256": "93e76745d1de5f39fc699ccae8fe8717e5f1e2bcef450a8e33aca3e6cf8d8117"
+    },
+    {
       "path": "dinov3/config.json",
       "url": "https://huggingface.co/timm/vit_small_patch16_dinov3.lvd1689m/resolve/3bf4720a82ec2066db88137180ff1f83a675cef0/config.json",
       "sha256": "8eb1eeb3a94a3faddfcdd9ae693607a9cd9c8b91c34381578f7f0a48ce454eef",

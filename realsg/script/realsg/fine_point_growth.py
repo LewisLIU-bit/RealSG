@@ -28,7 +28,7 @@ ORIGIN={'mask':1,'source_vote':2,'geometry':3,'point_review':4}
 def freeze_mask_assignments(inventory,tables,drafts):
     if set(tables)!=set(map(str,inventory['parent_ids'])) or set(drafts)!=set(tables):
         raise ValueError('Missing parent identity tables')
-    metadata={};labels={};count=0;preserved={}
+    metadata={};labels={};count=0;preserved={};withheld=set()
     for pid in sorted(tables,key=int):
         table=tables[pid];draft=drafts[pid]
         validate_assignment_draft(inventory,pid,table,draft)
@@ -45,11 +45,16 @@ def freeze_mask_assignments(inventory,tables,drafts):
             raise ValueError('RAW_IDENTITY_CONFLICT before freezing masks')
         for e in sorted(table['entities'],key=lambda x:x['entity_id']):
             count+=1;metadata[str(count)]={**e,'parent_id':int(pid)}
+        excluded=set(draft.get('withheld_point_masks',[]))
+        if not excluded<=set(draft['labels'])-set(table['labels']):
+            raise ValueError('Invalid withheld point mask')
+        withheld.update(excluded)
         labels.update(draft['labels'])
     receipt={'schema':'frozen_fine_masks_v1','inventory_sha':inventory['inventory_sha'],
              'table_sha':json_sha(tables),'assignment_sha':json_sha(drafts),
              'labels':labels,'metadata':metadata}
     if preserved:receipt['preserved_parents']=preserved
+    if withheld:receipt['withheld_point_masks']=sorted(withheld)
     receipt['receipt_sha']=json_sha(receipt)
     return receipt
 
@@ -62,11 +67,21 @@ class SeedState:
     audit: dict
 
 
-def build_locked_support(receipt,records,coarse_owner,frame_groups=None):
+def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,original_seed_keys=()):
     """Independent view-group votes for voxel collisions; raw labels stay intact."""
     coarse=np.asarray(coarse_owner);n=len(coarse);groups=frame_groups or {}
     metadata=receipt['metadata'];numeric={v['entity_id']:int(k) for k,v in metadata.items()}
-    grouped={}
+    seed_keys=set(original_seed_keys)
+    seed_owner=None
+    if seed_keys:
+        low=np.full(n,len(metadata)+1,np.int32);high=np.zeros(n,np.int32)
+        for m in records:
+            key=mask_key(m)
+            if key not in seed_keys:continue
+            rows=rows_of(m);value=numeric[receipt['labels'][key]]
+            low[rows]=np.minimum(low[rows],value);high[rows]=np.maximum(high[rows],value)
+        seed_owner=np.where(low==high,high,0)
+    grouped={};withheld=set(receipt.get('withheld_point_masks',[]));deferred=[];usable=[];blocked=0
     for m in records:
         key=mask_key(m);eid=receipt['labels'][key];value=numeric[eid]
         sr=rows_of(m)
@@ -74,6 +89,12 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None):
             raise ValueError('Cross-parent or invalid mask point support')
         # The expensive raw equality pass has already run at freeze; retain
         # provenance in the original immutable support files.
+        if key in withheld:
+            deferred.append(sr);continue
+        usable.append(m)
+        if seed_owner is not None and key not in seed_keys:
+            anchors=seed_owner[sr];allowed=(anchors==0)|(anchors==value)
+            blocked+=int(np.count_nonzero(~allowed));sr=sr[allowed]
         grouped.setdefault((value,str(groups.get(m['frame_id'],m['frame_id']))),[]).append(sr)
     preserved=receipt.get('preserved_parents',{})
     for pid,eid in preserved.items():
@@ -97,7 +118,11 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None):
         winner[better]=value;best=np.maximum(best,counts)
     conflict=(upper>0)&(lower!=upper)
     chosen=conflict&(best>=POLICY['source_vote_groups'])&(best>second)&(best/np.maximum(total,1)>=POLICY['source_vote_fraction'])
-    raw_boundary=boundary_conflict_rows(records,receipt['labels'])
+    raw_boundary=boundary_conflict_rows(usable,receipt['labels'])
+    # Use the same eligible claims for locking and boundary checks. A rejected
+    # non-seed claim must not reopen a point held by one exclusive seed ID.
+    if seed_owner is not None:
+        raw_boundary=raw_boundary[seed_owner[raw_boundary]==0]
     unresolved=conflict&~chosen
     # Repeated views must not silently vote away an actual contradictory raw
     # boundary observation. Keep its source point for explicit point review.
@@ -118,6 +143,10 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None):
            'independent_group_counts':{str(v):len({g for k,g in grouped if k==v}) for v in sorted(map(int,metadata))},
            'missing_locked_identity_ids':[v for v in sorted(map(int,metadata)) if not np.any(owner==v)],
            'raw_mask_labels_preserved':True}
+    if seed_owner is not None:audit['blocked_seed_conflict_votes']=blocked
+    if deferred:
+        rows=np.unique(np.concatenate(deferred));unresolved[rows[owner[rows]==0]]=True
+        audit.update(withheld_point_masks=len(deferred),withheld_unlocked_points=int(np.count_nonzero(owner[rows]==0)))
     return SeedState(owner,origin,np.flatnonzero(unresolved),audit)
 
 
@@ -171,6 +200,8 @@ def restore_nested_mask_roots(state,receipt,records,protected_labels,coarse_owne
     missing=[v for v in sorted(map(int,metadata)) if not np.any(state.owner==v)
              and metadata[str(v)].get('disposition')!='exclude_outdoor']
     if not missing:return state
+    withheld=set(receipt.get('withheld_point_masks',[]))
+    protected_labels={k:v for k,v in protected_labels.items() if k not in withheld}
     protected=[m for m in records if mask_key(m) in protected_labels]
     cached={}
     def support(m):

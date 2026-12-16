@@ -83,6 +83,8 @@ def main():
     sys.path.insert(0,str(ROOT/'realsg/script/thirdparty/sam2'))
     from sam2.build_sam import build_sam2
     from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
+    from sam2.sam2_image_predictor import SAM2ImagePredictor
+    from realsg.frontends import amg_refine
 
     ap=argparse.ArgumentParser();ap.add_argument('--reuse-mask-pool');ap.add_argument('--source-manifest',required=True);ap.add_argument('--output',required=True);ap.add_argument('--limit',type=int,default=0);ap.add_argument('--rotate-clockwise90',action='store_true');ap.add_argument('--crop-n-layers',type=int,default=0);a=ap.parse_args()
     source=json.loads(Path(a.source_manifest).read_text());out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
@@ -94,13 +96,25 @@ def main():
       'precision':'bfloat16 autocast','device':'cuda','checkpoint':str(ckpt),'checkpoint_sha256':sha(ckpt),
       'source_manifest_sha256':sha(a.source_manifest),'input_images':'original RGB no resize before SAM2 internal processor','rotate_clockwise90_for_model':a.rotate_clockwise90,'mask_output_frame':'original RGB pixels; exact inverse rotation','generator_sha256':sha(__file__)}
     policy_path=out/'frozen_mask_policy.json'
+    # Freeze the AMG recipe separately from the input/model checks. Existing
+    # runs can finish with the same grid and refinement recipe they started with.
+    saved=json.loads(policy_path.read_text()) if policy_path.is_file() else None
+    if saved is not None:
+        policy['points_per_side']=saved['points_per_side']
+        policy['generator_sha256']=saved['generator_sha256']
+        refinement=saved.get('large_mask_refinement')
+        if refinement is not None:
+            if refinement not in (amg_refine.LEGACY_POLICY, amg_refine.POLICY):
+                raise ValueError('Unsupported frozen AMG refinement recipe')
+            policy['large_mask_refinement']=refinement
+            policy['refinement_source_sha256']=saved['refinement_source_sha256']
     policy=freeze_policy(policy_path,policy)
     reused={}
     if a.reuse_mask_pool:
         import shutil
         origin=Path(a.reuse_mask_pool).resolve(strict=True)
         prior=json.loads((origin/'mask_manifest.json').read_text())
-        ignored={'source_manifest_sha256','generator_sha256'}
+        ignored={'source_manifest_sha256','generator_sha256','refinement_source_sha256'}
         if {k:v for k,v in prior['policy'].items() if k not in ignored} != {k:v for k,v in policy.items() if k not in ignored}:
             raise ValueError('AMG reuse model/code/generation parameters differ')
         old={str(f['frame_id']):f for f in prior['frames']}
@@ -132,10 +146,19 @@ def main():
         if model is None:
             model=build_sam2(policy['config'],str(ckpt),device='cuda',apply_postprocessing=False)
             amg=SAM2AutomaticMaskGenerator(model,**{k:policy[k] for k in ('points_per_side','points_per_batch','pred_iou_thresh','stability_score_thresh','box_nms_thresh','crop_n_layers','min_mask_region_area','output_mode')})
+            if 'large_mask_refinement' in policy:
+                crop_amg=SAM2AutomaticMaskGenerator(model,points_per_side=policy['large_mask_refinement']['crop_grid'],
+                    points_per_batch=policy['points_per_batch'],pred_iou_thresh=policy['pred_iou_thresh'],
+                    stability_score_thresh=policy['stability_score_thresh'],output_mode='binary_mask')
+                predictor=SAM2ImagePredictor(model)
         image=cv2.cvtColor(cv2.imread(frame['rgb']),cv2.COLOR_BGR2RGB)
         model_image=np.rot90(image,k=3).copy() if a.rotate_clockwise90 else image
         torch.cuda.reset_peak_memory_stats();torch.cuda.synchronize();start=time.perf_counter()
-        with torch.inference_mode(),torch.autocast('cuda',dtype=torch.bfloat16):anns=amg.generate(model_image)
+        refinement=None
+        with torch.inference_mode(),torch.autocast('cuda',dtype=torch.bfloat16):
+            anns=amg.generate(model_image)
+            if 'large_mask_refinement' in policy:
+                anns,refinement=amg_refine.refine_large_masks(model_image,anns,crop_amg,predictor,policy['large_mask_refinement'])
         torch.cuda.synchronize();elapsed=time.perf_counter()-start
         masks=np.stack([x['segmentation'] for x in anns]) if anns else np.zeros((0,*model_image.shape[:2]),bool)
         if a.rotate_clockwise90:
@@ -152,6 +175,7 @@ def main():
         row={'frame_id':fid,'rgb':frame['rgb'],'rgb_sha256':sha(frame['rgb']),'mask_path':str(dst),'mask_sha256':sha(dst),
              'mask_count':len(anns),'elapsed_s':elapsed,'peak_allocated_bytes':torch.cuda.max_memory_allocated(),
              'peak_reserved_bytes':torch.cuda.max_memory_reserved(),'width':image.shape[1],'height':image.shape[0],'rotation_inverse_checked':True,'model_input_shape':list(model_image.shape)}
+        if refinement is not None:row['large_mask_refinement']=refinement
         atomic_json(receipt,row);rows.append(row);print(json.dumps(row),flush=True)
     report(len(frames),len(frames),'frames','AMG',force=True)
     result={'schema':'realsg_2d_mask_observations_v1','provider':'SAM2.1 AMG class-agnostic grid prompts','policy':policy,

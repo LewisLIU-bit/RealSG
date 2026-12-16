@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stagger RealSG scans with resource admission and isolated scene failures."""
+"""Run RealSG scenes in order, optionally overlapping the next scene during fine_seeds."""
 from __future__ import annotations
 import argparse
 from contextlib import contextmanager
@@ -122,9 +122,13 @@ def packaged_scene(output_path):
 
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
-                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=None, max_frames=None):
+                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None):
     labels = [f'{i + 1}/{len(scenes)} {inp.name}' for i, (inp, _) in enumerate(scenes)]
-    display = PairProgress(REPO, labels, outputs={key: out for key, (_, out) in zip(labels, scenes)})
+    outputs={key: out for key, (_, out) in zip(labels, scenes)}
+    if workspace and not os.environ.get('WSL_DISTRO_NAME'):
+        from realsg.local_workspace import native_scene_paths
+        outputs={key:native_scene_paths(workspace[0],out)[1] for key,out in outputs.items()}
+    display = PairProgress(REPO, labels, outputs=outputs)
     events = queue.Queue()
     jobs = {}; completed = set(); threads = []; failed = {}
     # Abstract local socket: no queue log, PID file or temporary pathname.
@@ -147,6 +151,7 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         code = 128 - code if code < 0 else code
         failure = failure or code
         completed.add(index)
+        broker.finish_scene(index)
         row = {'status': 'failed', 'exit_code': code, 'failure_phase': phase}
         if error is not None:
             row.update(error_type=type(error).__name__, error=str(error))
@@ -166,7 +171,11 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         commands = {}
         for index, (inp, out) in enumerate(scenes):
             try:
-                if packaged_scene(out):
+                if workspace:
+                    commands[index] = [sys.executable, '-B', str(Path(__file__).resolve()),
+                        '--workspace-worker', str(index),str(workspace[2]),str(workspace[0]),str(workspace[1]),
+                        str(max_frames or 0),str(inp),str(out),*[str(dest) for _,dest in scenes]]
+                elif packaged_scene(out):
                     completed.add(index)
                     display.consume(labels[index], json.dumps({'status': 'packaged_verified'}))
                 else:
@@ -182,6 +191,7 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                 except queue.Empty: break
                 if line is None:
                     code = jobs[index].wait(); completed.add(index)
+                    broker.finish_scene(index)
                     if code:
                         scene_failed(index, code, 'run')
                     else:
@@ -199,19 +209,20 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
             else:
                 while next_index in completed:
                     next_index += 1
-                active_count = sum(p.poll() is None for p in jobs.values())
-                # Launchers only validate/freeze inputs. Every actual worker must
-                # acquire a stage lease; a waiting worker is not a queue barrier.
-                registered = all(i in completed or broker.has_registered_scene(i) for i in jobs)
-                can_start = (next_index < len(scenes)
-                             and (max_active is None or active_count < max_active) and registered)
+                active = [i for i in jobs if i not in completed]
+                active_count = len(active)
+                can_start = next_index < len(scenes) and (not active or (
+                    max_active == 2 and len(active)==1 and broker.can_overlap(active[0])))
+                if not active:next_resource_check=0.0
                 now = time.monotonic()
                 if can_start and now >= next_resource_check:
                     if active_count == 0 or resources_ready(min_memory_gb, min_gpu_gb):
                         index = next_index
                         display.consume(labels[index], json.dumps({'status': 'starting', 'resource_admission': 'dynamic'}))
                         try:
+                            broker.register_scene(index)
                             process = subprocess.Popen(commands[index], cwd=str(REPO),
+                                pass_fds=(workspace[2],) if workspace else (),
                                 env={**os.environ, 'REALSG_RESOURCE_BROKER': broker.env_address, 'REALSG_SCENE_ORDER': str(index), 'PYTHONUNBUFFERED': '1'},
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 bufsize=1, start_new_session=True)
@@ -249,8 +260,33 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         display.close(); broker.close()
 
 
+def workspace_worker(args):
+    # A separate process isolates the per-scene publication environment. Only
+    # the coordinator owns the queue lock and the cross-scene resource broker.
+    from realsg.local_workspace import run_serial, run_native_serial
+    index,fd,work,archive,cap,inp,out,*outputs=args
+    if not os.environ.get('REALSG_RESOURCE_BROKER') or os.environ.get('REALSG_SCENE_ORDER')!=index:
+        raise RuntimeError('Workspace worker requires a queue coordinator')
+    limit=int(cap) or None
+    # SIGTERM also reaches the scene launcher through the queue process group.
+    # Reap it before unmounting WSL construction data.
+    interrupted = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: interrupted.set())
+    def run_one(one):
+        if interrupted.is_set():return 143
+        code=subprocess.call(scene_command(*one[0],max_frames=limit),cwd=REPO)
+        return 143 if interrupted.is_set() else code
+    kwargs=dict(repo=REPO,work_root=Path(work),archive_root=Path(archive),run_one=run_one,
+                packaged=packaged_scene,inherited_fd=int(fd))
+    scenes=[(Path(inp),Path(out))]
+    if os.environ.get('WSL_DISTRO_NAME'):
+        return run_serial(scenes,**kwargs,max_frames=limit,queue_outputs=set(map(Path,outputs)))
+    return run_native_serial(scenes,**kwargs)
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1]==['--workspace-worker']:return workspace_worker(arguments[1:])
     if '--watch' in arguments or any(arg == '--watch-pid' or arg.startswith('--watch-pid=') for arg in arguments):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
@@ -266,8 +302,15 @@ def main(argv=None):
     parser.add_argument('--min-free-memory-gb', type=float, default=2.0)
     parser.add_argument('--min-free-gpu-gb', type=float, default=1.0)
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
-    parser.add_argument('--max-active-scenes', type=int, default=None, help='Optional extra cap; default determined by resources')
+    parser.add_argument('--queue-mode',choices=['serial','overlap'],default='serial',
+                        help='Run one at a time (default), or allow one successor during fine_seeds')
+    parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.max_active_scenes is not None:
+        old_mode='serial' if args.max_active_scenes==1 else 'overlap'
+        if any(a.split('=')[0]=='--queue-mode' for a in arguments) and args.queue_mode!=old_mode:
+            parser.error('Conflicting queue modes')
+        args.queue_mode=old_mode
     if args.max_frames is not None and args.max_frames < 2:
         parser.error('--max-frames must be at least 2')
     if args.min_free_memory_gb < 0 or args.min_free_gpu_gb < 0 or args.resource_poll_seconds <= 0 or (args.max_active_scenes is not None and args.max_active_scenes < 1):
@@ -291,21 +334,21 @@ def main(argv=None):
 
 def dispatch_queue(args, scenes):
     """Run either queue mode inside the same temporary credential scope."""
+    limit=2 if args.queue_mode=='overlap' else 1
+    print(f'queue: {len(scenes)} scene(s); mode={args.queue_mode}; max active={limit}',flush=True)
+    options=dict(force_resume=args.resume,max_frames=args.max_frames,min_memory_gb=args.min_free_memory_gb,
+                 min_gpu_gb=args.min_free_gpu_gb,poll_seconds=args.resource_poll_seconds,max_active=limit)
     if args.local_work_root:
-        from realsg.local_workspace import run_serial, run_native_serial
-        def run_one(one):
-            return run_staggered(one, force_resume=True, max_frames=args.max_frames, min_memory_gb=args.min_free_memory_gb,
-                min_gpu_gb=args.min_free_gpu_gb, poll_seconds=args.resource_poll_seconds, max_active=1)
-        workspace = dict(repo=REPO, work_root=Path(args.local_work_root).expanduser().resolve(),
-                         archive_root=Path(args.archive_root).expanduser().resolve(), run_one=run_one, packaged=packaged_scene)
-        if os.environ.get('WSL_DISTRO_NAME'):
-            return run_serial(scenes, max_frames=args.max_frames, **workspace)
-        return run_native_serial(scenes, **workspace)
-    cap = args.max_active_scenes if args.max_active_scenes is not None else 'auto'
-    print(f'queue: {len(scenes)} scene(s); max active={cap}; RAM/VRAM admission enabled', flush=True)
-    print('queue: stage RAM/VRAM budgets control overlap; earlier scenes have priority; failures are isolated; no queue log/PID/temp files', flush=True)
-    code = run_staggered(scenes, force_resume=args.resume, max_frames=args.max_frames, min_memory_gb=args.min_free_memory_gb,
-        min_gpu_gb=args.min_free_gpu_gb, poll_seconds=args.resource_poll_seconds, max_active=args.max_active_scenes)
+        from realsg.local_workspace import _workspace_lock
+        work=Path(args.local_work_root).expanduser().resolve()
+        archive=Path(args.archive_root).expanduser().resolve()
+        destinations=[o if o.is_relative_to(archive) else archive/o.parent.name/o.name for _,o in scenes]
+        if len(set(destinations))!=len(scenes):raise ValueError('Duplicate archive destination')
+        work.mkdir(parents=True,exist_ok=True)
+        with _workspace_lock(work,None) as lock:
+            code=run_staggered(scenes,workspace=(work,archive,lock.fileno()),**options)
+    else:
+        code=run_staggered(scenes,**options)
     if code == 0:
         message = 'queue: all scenes complete'
     else:

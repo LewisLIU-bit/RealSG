@@ -44,6 +44,7 @@ def _native_target_row(row, region_id, region_uid, uid):
         "raw_target_response": row.get("raw_target_response"),
         "description": (row.get("raw_target_response") or {}).get("description", ""),
         "reason": (row.get("raw_target_response") or {}).get("reason", ""),
+        **({"display_label":row["display_label"]} if "display_label" in row else {}),
         "region_id": region_id,
         "region_uid": region_uid,
         "group_id": str(row["group_id"]),

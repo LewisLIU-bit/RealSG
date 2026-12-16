@@ -7,7 +7,7 @@ EARLY_FINE=('fine_partition',)
 PARENT_FINE=('fine_consensus','fine_joint')
 LATE_FINE=('fine_assembly','fine_export')
 FIXED_FINE=('fine_seeds','fine_match','fine_review','fine_point_grow','fine_point_review','fine_export')
-HEAVY={'fine_seeds','fine_match','fine_point_grow','fine_point_review','fine_export','source','normals','superpoints','segmentation','plan','semantic_growth',
+HEAVY={'fine_seeds','fine_match','fine_point_grow','fine_point_review','fine_export','source','normals','superpoints','segmentation','plan','semantic_growth','coarse_review',
        'final_object_refinement','fine_partition','fine_consensus','fine_export'}
 
 
@@ -21,6 +21,9 @@ def dependencies(names):
         deps['scene_relations']={'fine_export'}
     for name in coarse:
         deps[name]={previous} if previous else set();previous=name
+    if {'plan','dino_visual','targets','attributes','coarse_review'} <= set(names):
+        deps['targets']={'plan'}
+        deps['attributes']={'dino_visual','targets'}
     if any(n in names for n in fine):
         if not all(n in names for n in fine) or 'targets' not in names or 'coarse_objects' not in names:
             raise ValueError('Incomplete coarse/fine dependency graph')

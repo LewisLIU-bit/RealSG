@@ -7,7 +7,8 @@ The public build entry point is `run_realsg.sh`, which invokes `realsg/script/ru
 1. Validate calibrated RGB-D frames and camera poses; freeze frame selection and execution settings.
 2. Detect mirror candidates and remove only depth supported by the configured multiview mirror checks. Fuse measured depth into source voxels, apply depth reliability, outlier filtering, and the configured scene boundary handling, and retain measurement-to-source mappings.
 3. Compute normals, superpoints, SAM2 AMG masks, and MV3DIS geometry segmentation. Preprocessing can be cached independently of GPT processing.
-4. Select multiview evidence for geometry regions. GPT supplies names, descriptions, and identity evidence; visual/text features and reviewed coarse grouping produce final coarse domains.
+4. Remove undersized region IDs from a separate ownership array, retaining all measured points. Select shared keyframes for batches of up to eight regions, aiming for two or three camera groups per region. Each region has one stable number per batch. GPT supplies only a short category name or null. Missing, repeated or unexpected labels fail validation. DINOv3 runs independently alongside naming.
+5. `coarse_review` uses spatial, category, host and visual candidates for local grouping, boundary review, completeness and interleaving checks. The old text-similarity growth algorithm is removed. SBERT is still used for text features. Final visual pooling can reuse exact unchanged projections. The historical `semantic_growth/` checkpoint path is retained.
 
 ## Fine identities and point assignment
 
@@ -15,7 +16,7 @@ Fine processing runs independently inside each final nonstructural coarse parent
 
 | Stage | Purpose |
 | --- | --- |
-| `fine_seeds` | Select up to six complementary views, establish identities jointly, and assign every listed seed mask. |
+| `fine_seeds` | Select up to twelve complementary views, stopping on coverage, low gain or lack of eligible views, establish identities jointly, and assign every listed seed mask. |
 | `fine_match` | Reuse SegMASt3R frame-pair evidence and measured spatial relationships to associate masks across views. Cross-parent matches are invalid. |
 | `fine_review` | Review selected conflicting or weak assignments with GPT and update association anchors. Confirmed duplicate identities may merge only within one parent under the review constraints. |
 | `fine_point_grow` | Assign remaining measured points to established instances within their parent using surface-graph propagation. Growth does not create or merge identities. |

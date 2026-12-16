@@ -106,12 +106,11 @@ def complete_saved_union(output):
 
 
 def finalize(source_path, first_state, output, gpt_config, *,
-             threshold=.55, minimum_points=300, minimum_unknown_points=500,
+             minimum_points=300, minimum_unknown_points=500,
              product_index=None):
     """Filter identities, union surviving supports, and recognize only new unions."""
     import copy
-    from realsg.semantic_growth import (
-        filter_identity, _region_adjacency, build_semantic_merge_plan)
+    from realsg.semantic_growth import filter_identity
 
     source_path, first_state, output = map(Path, (source_path, first_state, output))
     output.mkdir(parents=True, exist_ok=True)
@@ -120,7 +119,7 @@ def finalize(source_path, first_state, output, gpt_config, *,
         plan=json.loads((output/'merge_plan.json').read_text());prior=load_state(first_state)
         if (plan['input_owner']!=prior['record']['owner'] or plan['input_semantics']!=asset(first_state/'semantics.json')
             or prior['record']['source_manifest']['sha256']!=_digest(source_path)
-            or (plan['threshold'],plan['minimum_points'],plan['minimum_unknown_points'])!=(threshold,minimum_points,minimum_unknown_points)):
+            or (plan['minimum_points'],plan['minimum_unknown_points'])!=(minimum_points,minimum_unknown_points)):
             raise ValueError('Saved semantic union inputs differ')
         return complete_saved_union(output)
     aliases = {}
@@ -180,7 +179,7 @@ def finalize(source_path, first_state, output, gpt_config, *,
     semantics, features = previous["semantics"], previous["features"]
     observations, old_manifest = previous["observations"], previous["semantic_manifest"]
     # Preserve the prior exporter's deterministic lexical proposal -> dense ID
-    # convention for growth tie-breaking, without writing a native point cloud.
+    # convention for coarse review, without writing a native point cloud.
     dense_ids = {pid: str(index + 1) for index, pid in enumerate(sorted(semantics))}
     dense_owner = np.zeros_like(original_owner)
     for pid, nid in dense_ids.items():
@@ -191,9 +190,8 @@ def finalize(source_path, first_state, output, gpt_config, *,
     observations = {dense_ids[pid]: value for pid, value in observations.items()}
     filtered = filter_identity(original_owner, semantics, minimum_points=minimum_points,
                                minimum_unknown_points=minimum_unknown_points)
-    ids, counts = np.unique(filtered[filtered > 0], return_counts=True)
-    ids = list(map(int, ids))
-    count_map = dict(zip(ids, map(int, counts)))
+    ids = list(map(int, np.unique(filtered[filtered > 0])))
+    if not ids:raise ValueError("No surviving coarse regions after identity filtering")
     valid = {rid: semantics[str(rid)].get("name") not in (None, "unknown", "unresolved")
              for rid in ids}
     spaces = {features[str(rid)]["text"]["feature_space_id"] for rid in ids if valid[rid]}
@@ -201,16 +199,6 @@ def finalize(source_path, first_state, output, gpt_config, *,
         raise ValueError("Semantic growth requires one category text feature space")
     from realsg.runtime_profile import PROFILE
     PROFILE.configure(output / 'recognition')
-    semantic_started=__import__('time').perf_counter()
-    result = build_semantic_merge_plan(
-        region_ids=ids, point_counts=count_map,
-        category_names={rid: semantics[str(rid)].get("name") for rid in ids},
-        text_embeddings={rid: features[str(rid)]["text"].get("values") for rid in ids},
-        feature_sources={rid: "category_name" if valid[rid] else "description" for rid in ids},
-        adjacency=_region_adjacency(points, filtered, ids), threshold=threshold,
-        max_distance=.12, minimum_source_points=minimum_points)
-    PROFILE.add('semantic.text_and_adjacency',__import__('time').perf_counter()-semantic_started)
-    # GPT stage 3 reviews proposed unions before any whole-node relabeling.
     from realsg.coarse_assemblies import plan_coarse_assemblies, review_coarse_assemblies, build_member_evidence
     input_support_dir = output / "input_support"
     support_started=__import__("time").perf_counter()
@@ -221,7 +209,7 @@ def finalize(source_path, first_state, output, gpt_config, *,
     if input_support["owner_partition_sha256"] != json_sha(filtered.astype(np.int64).tolist()):
         raise ValueError("Coarse review support belongs to another owner")
     PROFILE.add('semantic.input_support',__import__('time').perf_counter()-support_started)
-    candidates = plan_coarse_assemblies(points, filtered, semantics, result.groups, features=features,pairs_only=True)
+    candidates = plan_coarse_assemblies(points, filtered, semantics, [], features=features,pairs_only=True)
     settings = Settings.load(gpt_config)
     review_dir = output / "recognition"
     reviews = review_coarse_assemblies(candidates, source, input_support, semantics, settings, review_dir,
@@ -252,11 +240,9 @@ def finalize(source_path, first_state, output, gpt_config, *,
         raise AssertionError("Union growth changed surviving source support")
     owner_path = output / "owner.npy"
     np.save(owner_path, owner)
-    plan = {"schema": "realsg_semantic_union_v1", "threshold": threshold,
+    plan = {"schema": "realsg_coarse_review_v2",
             "minimum_points": minimum_points, "minimum_unknown_points": minimum_unknown_points,
-            "point_exponent": .5, "distance_exponent": 2., "distance_floor_m": .01,
-            "max_boundary_distance_m": .12, "groups": groups,
-            "semantic_candidates": list(result.accepted_merges),
+            "groups": groups,
             "coarse_reviews": reviews, "coarse_contamination_audit": contamination_audit, "member_to_coarse": {str(i):rid for rid,g in groups.items() for i in g},
             "member_id_namespace": "dense lexical joint proposal IDs",
             "joint_proposal_to_member": dense_ids, "member_evidence": member_evidence,
@@ -269,7 +255,7 @@ def finalize(source_path, first_state, output, gpt_config, *,
         _ensure_saved_support(local_source, owner_path, support_dir)
     frames = {str(row["frame_id"]): row for row in source["frames"]}
     metadata = {"dataset": source["dataset"], "scan_id": source["scan_id"],
-                "frontend": "MV3DIS with semantic union", "run_id": source["run_id"] + "/semantic_union",
+                "frontend": "MV3DIS with multiview grouping", "run_id": source["run_id"] + "/semantic_union",
                 "coordinate_frame": source["coordinate_frame"], "length_unit": "m",
                 "GT_used_for_generation": False, "source_assets": source["source_assets"]}
     new_semantics, new_observations = {}, {}
@@ -332,7 +318,9 @@ def finalize(source_path, first_state, output, gpt_config, *,
     visual_dir = output / "visual_features"
     _release_working_memory()
     visual_started=__import__('time').perf_counter()
-    subprocess.run([sys.executable, str(SCRIPT / "realsg/stages/dinov3_visual_embeddings.py"),
+    prior_visual = first_state.parent / 'visual_features/visual_manifest.json'
+    reuse = ['--reuse-visual',str(prior_visual)] if not product_index and prior_visual.is_file() else []
+    subprocess.run([sys.executable, str(SCRIPT / "realsg/stages/dinov3_visual_embeddings.py"), *reuse,
                     "--source-manifest", str(local_source), "--owner", str(owner_path),
                     "--support-manifest", str(support_dir / "support_manifest.json"),
                     "--output", str(visual_dir)], check=True)
@@ -378,7 +366,7 @@ def finalize(source_path, first_state, output, gpt_config, *,
                 "source_geometry": source["source_geometry"],
                 "proposal_indices": asset(output / "proposal_indices.npz"),
                 "proposals": [{"proposal_id": rid, "indices_key": "r" + rid, "score": 1.,
-                               "provider": {"method": "filtered MV3DIS semantic union"}}
+                               "provider": {"method": "reviewed MV3DIS assembly"}}
                               for rid in new_semantics]}
     _write_json(output / "proposal_manifest.json", proposal)
     from realsg.semantic_native import _OBSERVATION_ASSETS
@@ -435,13 +423,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("source-manifest", "first-state", "output", "gpt-config"):
         parser.add_argument("--" + key, required=True)
-    parser.add_argument("--threshold", type=float, default=.55)
     parser.add_argument("--minimum-points", type=int, default=300)
     parser.add_argument("--minimum-unknown-points", type=int, default=500)
     parser.add_argument("--product-index")
     args = parser.parse_args()
     finalize(args.source_manifest, args.first_state, args.output, args.gpt_config,
-             threshold=args.threshold, minimum_points=args.minimum_points,
+             minimum_points=args.minimum_points,
              minimum_unknown_points=args.minimum_unknown_points, product_index=args.product_index)
 
 

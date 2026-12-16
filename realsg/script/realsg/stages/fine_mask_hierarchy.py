@@ -416,6 +416,7 @@ def main():
     parser.add_argument('--phase',required=True,choices=['seeds','match','review','point_grow','point_review','export'])
     for key in ('coarse','amg','output','gpt-config'):parser.add_argument('--'+key,required=True)
     parser.add_argument('--original-owner', help='Optional original region provenance; never an identity boundary')
+    parser.add_argument('--match-head',choices=['cosine','lgv2'],default='cosine')
     parser.add_argument('--association-mode',choices=['legacy','joint_camera_metric'],default='legacy')
     args=parser.parse_args();out=Path(args.output);out.mkdir(parents=True,exist_ok=True);coarse=Path(args.coarse)
     joint=getattr(args,'association_mode','legacy')=='joint_camera_metric'
@@ -432,6 +433,10 @@ def main():
     inputs={'route':ROUTE,'policy':POLICY,'point_policy':POINT_POLICY,'files':[asset(p) for p in common],
             'implementation':[asset(SCRIPT/'realsg'/p) for p in modules+['entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py','stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']],
             'model_config':asset(configuration('segmast3r_model'))}
+    if args.match_head=='lgv2':
+        if not joint:raise ValueError('LGv2 requires joint camera metric association')
+        from realsg.fine_match_evidence import lgv2_binding
+        inputs['match_head']=lgv2_binding()
     if joint:
         from realsg.fine_joint_association import POLICY as JOINT_POLICY
         inputs['association_mode']='joint_camera_metric';inputs['joint_policy']=JOINT_POLICY
@@ -451,6 +456,11 @@ def main():
     binding,reused=phase_binding(out,phase,inputs)
     if reused:return
     paths=[]
+    if args.match_head=='lgv2' and phase in {'match','review'}:
+        from realsg.fine_match_evidence import ReciprocalMatcher
+        matcher=ReciprocalMatcher()
+    else:
+        matcher=None
     if phase=='seeds':
         from realsg.segmast3r_adapter import model_binding
         model_binding() # Fail before any paid request if model setup is incomplete.
@@ -471,6 +481,7 @@ def main():
             backend=SegMASt3RAdapter();cache=PairFeatureCache(out/'pair_features',inventory,backend)
             if joint:
                 from realsg.fine_joint_association import match_joint_parents
+                cache.matcher=matcher
                 match_joint_parents(out,inventory,tables,binding,backend,cache)
             else:match_parents(out,inventory,tables,binding,backend,cache)
             paths=[out/'assignment_drafts.json',out/'matching_audit.json']
@@ -481,6 +492,7 @@ def main():
                 from realsg.segmast3r_adapter import SegMASt3RAdapter
                 from realsg.pair_feature_cache import PairFeatureCache
                 backend=SegMASt3RAdapter();cache=PairFeatureCache(out/'pair_features',inventory,backend)
+                cache.matcher=matcher
                 reviews=review_joint_parents(out,inventory,tables,drafts,Settings.load(args.gpt_config),backend,cache)
             else:
                 for pid,draft in drafts.items():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build AMG-only MV3DIS with one multi-view GPT per fixed region and derived fine level."""
+"""Build AMG-only MV3DIS with shared keyframe naming and derived fine level."""
 from __future__ import annotations
 import argparse
 import datetime as dt
@@ -110,7 +110,8 @@ def validate_stage_contract(name, *, capture, policy, source, out, refinement):
         rows = responses.get("regions", [])
         if len(rows) != len(plan.get("requests", [])) or any(row.get("state") != "completed" for row in rows):
             raise ValueError("A scheduled GPT joint-recognition request failed; graph cannot complete")
-    elif name in {"attributes", "export", "semantic_growth"}:
+    elif name in {"attributes", "export", "semantic_growth", "coarse_review"}:
+        if name == "coarse_review":name = "semantic_growth"
         from realsg.graph_state import load_state
         root = out / {"attributes": "finished", "export": "semantic_refinement",
                       "semantic_growth": "semantic_growth"}[name]
@@ -807,12 +808,17 @@ def main():
            "segmentation/min200/proposal_manifest.json"],
           [geometric_source, out / "amg/mask_manifest.json", superpoints,
            SCRIPT/'realsg/color_superpoints.py',SCRIPT/'realsg/color_superpoints.cpp'])
+    batched = policy.get('target_response_schema') == 'coarse_names_v2'
+    plan_outputs = ['prepared/eligible_owner.npy'] if batched else []
+    target_code = [SCRIPT/'realsg/coarse_names.py'] if batched else []
     stage("plan", "realsg/stages/target_plan.py",
           ["--source-manifest", source, "--owner", owner, "--policy", policy_path,
            "--amg-manifest",out / "amg/mask_manifest.json", "--output", prepared],
           ["prepared/query_plan.json", "prepared/selection_before_queries.json",
-           "prepared/support/support_manifest.json", "prepared/completion.json"],
-          [source, owner, policy_path,out / "amg/mask_manifest.json",SCRIPT / "realsg/amg_backtracking.py", SCRIPT / "realsg/multiview_targets.py"])
+           "prepared/support/support_manifest.json", "prepared/completion.json"] + plan_outputs,
+          [source, owner, policy_path,out / "amg/mask_manifest.json",SCRIPT / "realsg/amg_backtracking.py", SCRIPT / "realsg/multiview_targets.py"] + target_code)
+    if batched:
+        owner = prepared / "eligible_owner.npy"
     visual_outputs = ["visual_features/features.json", "visual_features/observations.json",
                       "visual_features/visual_manifest.json", "visual_features/completion.json"]
     visual_outputs.extend("visual_features/projected_masks/" + str(row["frame_id"]) + ".npz"
@@ -826,7 +832,7 @@ def main():
     stage("targets", "realsg/stages/target_recognition.py",
           ["--plan", prepared / "query_plan.json", "--policy", policy_path,
            "--output", out / "targets"],
-          ["targets/responses.json"], [prepared / "query_plan.json", policy_path, SCRIPT / "realsg/multiview_targets.py"])
+          ["targets/responses.json"], [prepared / "query_plan.json", policy_path, SCRIPT / "realsg/multiview_targets.py"] + target_code)
     stage("attributes", "realsg/stages/region_attributes.py",
           ["--source-manifest", source, "--owner", owner,
            "--proposal-manifest", proposal, "--policy", policy_path,
@@ -848,11 +854,10 @@ def main():
           [source, owner, proposal, out / "finished/semantics.json",
            out / "finished/features.json", out / "finished/observations.json"])
 
-    stage("semantic_growth", "realsg/stages/semantic_growth_finalize.py",
+    stage("coarse_review" if batched else "semantic_growth", "realsg/stages/semantic_growth_finalize.py",
           ["--source-manifest", source,
            "--first-state", refinement,
            "--output", out / "semantic_growth", "--gpt-config", policy["gpt_config"],
-           "--threshold", policy["semantic_growth_threshold"],
            "--minimum-points", policy["minimum_object_points"],
            "--minimum-unknown-points", policy["minimum_unknown_points"]],
           ["semantic_growth/state.json", "semantic_growth/completion.json",
@@ -863,6 +868,7 @@ def main():
            "semantic_growth/proposal_indices.npz", "semantic_growth/proposal_manifest.json"],
           [source, refinement / "state.json", refinement / "semantics.json",
            refinement / "features.json",
+           *([visual_root / "visual_manifest.json", SCRIPT / "realsg/stages/dinov3_visual_embeddings.py"] if batched else []),
            SCRIPT / "realsg/stages/semantic_growth_finalize.py",
            SCRIPT / "realsg/semantic_growth.py", SCRIPT / "realsg/coarse_assemblies.py",
            SCRIPT / "realsg/coarse_host_contamination.py",
@@ -939,6 +945,7 @@ def main():
            SCRIPT / 'realsg/stages/coarse_objects.py', SCRIPT / 'realsg/object_domain.py',
            SCRIPT / 'realsg/product_bundle.py', SCRIPT / 'realsg/visualization_bundle.py'])
     if policy.get("hierarchy", {}).get("enabled") and policy["hierarchy"].get("route")=="fixed_identity_segmast3r":
+        owner = geometric_owner
         final_parent_inputs=[out/'coarse_objects/domain.json',out/'final_object_refinement/final_owner.npy',
             out/'final_object_refinement/final_source_manifest.json',out/'final_object_refinement/final_to_input_source_rows.npy',
             out/'final_object_refinement/native/id_map.json']
@@ -948,6 +955,11 @@ def main():
               'entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py',
               'stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']]]
         association_mode=policy['hierarchy'].get('association_mode','legacy')
+        match_head=policy['hierarchy'].get('match_head','cosine')
+        if match_head=='lgv2':
+            from realsg.fine_match_evidence import lgv2_binding
+            head=lgv2_binding()
+            common.extend(Path(head[key]['path']) for key in ('checkpoint','implementation'))
         if association_mode=='joint_camera_metric':common += [SCRIPT/'realsg'/f for f in ['fine_joint_association.py','fine_match_evidence.py','fine_review_plan.py']]
         specs=[('seeds',['inventory.json','seed_tables.json'],[]),
                ('match',['assignment_drafts.json','matching_audit.json'],['inventory.json','seed_tables.json']),
@@ -967,7 +979,7 @@ def main():
                                                  'assignments.json','mask_assignment_receipt.json')]]
             if association_mode!='joint_camera_metric':inputs=[p for p in inputs if p not in {'review/ledger.json','review/audit.json'}]
             stage('fine_'+phase,'realsg/stages/fine_mask_hierarchy.py',
-                ['--phase',phase,'--association-mode',association_mode,'--coarse',out/'final_object_refinement','--gpt-config',policy['gpt_config'],
+                ['--phase',phase,'--association-mode',association_mode,*(['--match-head',match_head] if match_head!='cosine' else []),'--coarse',out/'final_object_refinement','--gpt-config',policy['gpt_config'],
                  '--output',out/'hierarchy',*(['--original-owner',owner] if coarse_import is None else []),'--amg',amg_manifest],
                 ['hierarchy/'+f for f in [*outputs,phase+'_completion.json']],
                 [*common,*[out/'hierarchy'/f for f in inputs]],
@@ -1015,6 +1027,7 @@ def main():
                *[SCRIPT/'realsg'/f for f in ('scene_relations.py','relation_review.py','stages/scene_relations.py')],
                policy['gpt_config']])
     stage_names = [row[0] for row in stages]
+    if args.stop_after=='semantic_growth' and batched:args.stop_after='coarse_review'
     if args.stop_after and args.stop_after not in stage_names:
         raise ValueError("Unknown stop stage")
 
@@ -1153,7 +1166,7 @@ def main():
     if (len(final_features) != final_summary["final_node_count"]
             or any(not row.get(modality, {}).get("valid")
                    for row in final_features.values() for modality in ("visual", "text"))):
-        raise ValueError("Semantic-grown graph lacks final visual/text features")
+        raise ValueError("Reviewed graph lacks final visual/text features")
     final_owner = __import__("numpy").load(
         out / "final_object_refinement/final_owner.npy", allow_pickle=False)
     final_id_map = json.loads((native / "id_map.json").read_text(encoding="utf-8"))

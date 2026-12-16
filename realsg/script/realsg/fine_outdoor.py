@@ -156,8 +156,10 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     # A typed exterior track can have no exclusive voxel after cross-view
     # collision resolution. Its explicit measured support still must disappear
     # from every derived layer, including points temporarily owned by another ID.
+    withheld=set(receipt.get('withheld_point_masks',[]))
     for m in inventory['masks']:
-        if receipt['labels'][mask_key(m)] in excluded:keep[rows_of(m)]=False
+        key=mask_key(m)
+        if key not in withheld and receipt['labels'][key] in excluded:keep[rows_of(m)]=False
     # Supplemental GPT can reject an individual exterior mask even when no whole
     # fixed identity is exterior. Explicit source support only; never delete its parent.
     records_by_key={mask_key(m):m for m in inventory['masks']}
@@ -222,6 +224,8 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
         dest=derived/'mask_support'/(json_sha(k)+'.npz');write_npz(dest,**support)
         records.append({**m,'support':asset(dest),'source_count':len(sr)})
     keys={mask_key(m) for m in records};receipt['labels']={k:v for k,v in receipt['labels'].items() if k in keys}
+    if 'withheld_point_masks' in receipt:
+        receipt['withheld_point_masks']=[k for k in receipt['withheld_point_masks'] if k in receipt['labels']]
     inv=copy.deepcopy(inventory);inv.update(masks=records,parent_ids=pids,source_row_count=len(points),
         source=asset(path),source_geometry=source['source_geometry'],coarse_owner=asset(target/'final_owner.npy'),
         final_to_input_source_rows=asset(target/'final_to_input_source_rows.npy'))
@@ -242,7 +246,7 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
         t=copy.deepcopy(tables[p]);t.pop('outdoor_points',None);t['entities']=[e for e in t['entities'] if e['entity_id'] in retained_entities]
         t['labels']={k:v for k,v in t['labels'].items() if k in keys and v not in excluded};kept_tables[p]=t
         d=copy.deepcopy(drafts[p]);d['labels']={k:v for k,v in d['labels'].items() if k in keys and v not in excluded}
-        for field in ('seed_keys','review_keys','weak_keys'):
+        for field in ('seed_keys','review_keys','weak_keys','withheld_point_masks'):
             if field in d:d[field]=[k for k in d[field] if k in keys]
         for field in ('confidence','candidates','source_constraints'):
             if field in d:d[field]={k:v for k,v in d[field].items() if k in keys}

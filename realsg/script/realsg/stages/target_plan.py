@@ -42,11 +42,24 @@ def main():
         "code": [asset(S / "realsg/entity_incidence.py"),
                  asset(S / "realsg/stage_evidence.py"),asset(S / "realsg/amg_backtracking.py"),asset(S / "realsg/multiview_targets.py")],
     }
+    batched = policy.get('target_response_schema') == 'coarse_names_v2'
+    if batched:
+        inputs['code'].append(asset(S/'realsg/coarse_names.py'))
+        ids, counts = np.unique(owner, return_counts=True)
+        small = ids[(ids > 0) & (counts < policy['minimum_object_points'])]
+        owner[np.isin(owner, small)] = 0
+        if not np.any(owner):
+            raise ValueError('No region meets the coarse point threshold; no GPT requests sent')
     out, stage_key, done = begin(args.output, inputs)
     if done:
         return
 
     support = build_measurement_support(source_path, owner, output_dir=out / "support")
+    if batched:
+        from realsg.coarse_names import build_plan
+        np.save(out / 'eligible_owner.npy', owner)
+        build_plan(out, inputs, source, support, policy, small.tolist())
+        return
     frames = {str(row["frame_id"]): row for row in source["frames"]}
     groups = support["view_groups"]["frame_to_group"]
     all_candidates, selected_views, ledger, requests = {}, {}, {}, []
