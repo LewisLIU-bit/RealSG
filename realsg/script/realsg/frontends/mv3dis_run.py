@@ -18,7 +18,7 @@ sys.path.insert(0,str(ROOT/'realsg/script'))
 sys.path.insert(0,str(UPSTREAM))
 from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids
 from realsg.mv3dis_lineage import capture_mask_updates
-from realsg.execution_tuning import workers, cuda_plan
+from realsg.execution_tuning import workers, cuda_plan, automatic, hardware, GIB
 from realsg.mv3dis_trace import capture_complete_mv_trace, stable_geometry_order
 from mv3dis_main import ScanNetMV3DIS,build_argument_parser
 from helpers import mv3dis_utils as utils
@@ -29,6 +29,65 @@ def sha(p):
         for b in iter(lambda:f.read(8*1024*1024),b''):h.update(b)
     return h.hexdigest()
 
+class _ScratchArray(np.ndarray):
+    """Mirror the mapped storage contract: never copy a full same-dtype matrix."""
+    def astype(self,dtype,order='K',casting='unsafe',subok=True,copy=True):
+        if np.dtype(dtype)==self.dtype:return self
+        return super().astype(dtype,order=order,casting=casting,subok=subok,copy=copy)
+
+
+class ScratchBudget:
+    """Limit cumulative host allocations, including maps not yet fully touched."""
+    def __init__(self):
+        free = hardware()['available_bytes'] if automatic() else 0
+        self.reserve = max(5*GIB, free//4)
+        self.limit = max(0, free-self.reserve)//2
+        self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
+        self.resident = {}
+        self.edges = self.skipped = self.column_peak = 0
+
+    def allocate(self, name, dtype, shape, order='C'):
+        from math import prod
+        size = prod(map(int, shape))*np.dtype(dtype).itemsize
+        # Keep capacity for repeated N x M visibility/weight passes even if
+        # masks arrive first. Never pin the entire scan or depend on swap.
+        ceiling = self.limit//5 if name in ('depth_images','frame_masks') else self.limit
+        if (size and self.used + size <= ceiling and
+                hardware()['available_bytes'] >= self.reserve + size):
+            try:
+                data = np.zeros(shape, dtype=dtype, order=order).view(_ScratchArray)
+            except MemoryError:
+                pass
+            else:
+                self.used += size
+                self.resident[name] = self.resident.get(name, 0) + size
+                return data
+        self.mapped += size
+        return None
+
+    def report(self):
+        return dict(host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
+                    host_allocated_bytes=self.used, file_backed_bytes=self.mapped,
+                    host_arrays=self.resident, gpu_point_bytes=self.gpu_points,
+                    gpu_mask_frames=self.gpu_frames, edge_visits=self.edges,
+                    skipped_zero_weight_edges=self.skipped, peak_column_bytes=self.column_peak)
+
+
+def device_cache(data, size, workspace):
+    """Only stage a reusable tensor if transient copies and operator workspace fit."""
+    if not automatic() or not torch.cuda.is_available():
+        return None
+    free = torch.cuda.mem_get_info(utils.device)[0]
+    if size + workspace > max(0, free - 2*GIB)//2:
+        return None
+    try:
+        return data()
+    except torch.cuda.OutOfMemoryError:
+        pass
+    torch.cuda.empty_cache()
+    return None
+
+
 class _ScratchMemmap(np.memmap):
     """Disk-backed array; same-dtype astype is a read-only alias."""
     def astype(self,dtype,order='K',casting='unsafe',subok=True,copy=True):
@@ -37,11 +96,12 @@ class _ScratchMemmap(np.memmap):
 
 
 class MeasuredMV3DIS(ScanNetMV3DIS):
-    """Measured RGB-D MV3DIS adapter with run-scoped disk-backed intermediates."""
+    """Measured RGB-D adapter with bounded RAM and file-backed intermediates."""
     def __init__(self,points,args,initial_superpoints):
         self.initial_superpoints=initial_superpoints
         self._working_dir=None
         self._working_maps={}
+        self.scratch = ScratchBudget()
         self._map_counter=0
         self._graph_loaded=False
         super().__init__(points,args)
@@ -51,6 +111,13 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         path=self._working_dir/(name+'_'+str(self._map_counter)+'.dat')
         self._map_counter+=1
         order='F' if name in {'camera_points','color_pixels','depth_pixels','points_seen','point_masks','point_weights','updated_point_masks','visible_with_mask','weighted_visibility'} else 'C'
+        if name in {'points_seen', 'point_weights', 'point_masks', 'updated_point_masks',
+                    'visible_with_mask', 'depth_images', 'color_pixels', 'masks_2d',
+                    'mask_consistency_unit_vectors', 'mask_consistency_vectors',
+                    'selected_visible_coords', 'selected_visible_weights'}:
+            value = self.scratch.allocate(name, dtype, shape, order)
+            if value is not None:
+                return value
         value=_ScratchMemmap(path,mode='w+',dtype=dtype,shape=shape,order=order)
         self._working_maps[str(path)]=value
         return value
@@ -70,6 +137,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self._point_visibility_cache=None
         self._point_knn_cache=None
         self._current_points_seen=None
+        self._streamed_color_pixels=None
         self.seg_direct_neighbors=None
         self.seg_indirect_neighbors=None
         self.distance_matrix=None
@@ -159,13 +227,26 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             column_matrix=adjacency.tocsc()
             from collections import OrderedDict
             column_cache=OrderedDict()
+            column_bytes = node_count * column_matrix.dtype.itemsize
+            column_limit = 128
+            if automatic():
+                free = hardware()['available_bytes']
+                room = min(GIB, max(0, free-self.scratch.reserve)//8)
+                column_limit = max(1, min(node_count, room//max(1,column_bytes)))
+            column_matrix.sum_duplicates()
             def column_values(neighbor):
                 if neighbor in column_cache:
                     column_cache.move_to_end(neighbor)
                     return column_cache[neighbor]
-                values=column_matrix[:,neighbor].toarray().reshape(-1)
-                if len(column_cache)>=128:column_cache.popitem(last=False)
+                if len(column_cache)>=column_limit:
+                    column_cache.popitem(last=False)
+                # CSC has a single canonical entry per row here. Do not build
+                # a second sparse matrix for each column access.
+                start, end = column_matrix.indptr[neighbor:neighbor+2]
+                values = np.zeros(node_count,dtype=column_matrix.dtype)
+                values[column_matrix.indices[start:end]] = column_matrix.data[start:end]
                 column_cache[neighbor]=values
+                self.scratch.column_peak = max(self.scratch.column_peak,len(column_cache)*column_bytes)
                 return values
             def affinity(region,neighbor):
                 region=np.asarray(region,dtype=np.int64)
@@ -228,22 +309,35 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         if len(poses)!=M:raise ValueError('Projection/visibility frame count differs')
         del self._streamed_projection
         color_dtype=np.uint16 if max(self.CW,self.CH)<=65536 else np.int32
-        color=self._new_map('color_pixels',color_dtype,(self.N,M,2))
         seen=self._new_map('points_seen',np.bool_,(self.N,M))
         labels=self._new_map('point_masks',np.uint8,(self.N,M))
         weights=self._new_map('point_weights',np.float32,(self.N,M))
+        color=self._new_map('color_pixels',color_dtype,(self.N,M,2))
         from realsg.progress import report
         with torch.no_grad():
             inverse=torch.linalg.inv(torch.as_tensor(poses,device=utils.device,dtype=torch.float32))
             ci=torch.as_tensor(color_intrinsics,device=utils.device,dtype=torch.float32)
             di=torch.as_tensor(depth_intrinsics,device=utils.device,dtype=torch.float32)
             block = cuda_plan(torch, 'segmentation')['projection_rows']
+            def stage_points():
+                result = torch.ones((self.N,4), device=utils.device, dtype=torch.float32)
+                for start in range(0,self.N,block):
+                    result[start:start+block,:3] = torch.as_tensor(points[start:start+block],
+                        device=utils.device, dtype=torch.float32)
+                return result
+            cached = device_cache(stage_points, self.N*16, block*256)
+            if cached is not None:
+                self.scratch.gpu_points = self.N*16
             for frame in range(M):
                 report(frame,M,'frames','projection_visibility')
                 for lo in range(0,self.N,block):
                     hi=min(lo+block,self.N)
-                    world=torch.as_tensor(points[lo:hi],device=utils.device,dtype=torch.float32)
-                    homogeneous=torch.cat((world,torch.ones((len(world),1),device=utils.device,dtype=torch.float32)),1)
+                    if cached is None:
+                        world=torch.as_tensor(points[lo:hi],device=utils.device,dtype=torch.float32)
+                        homogeneous=torch.cat((world,torch.ones((len(world),1),device=utils.device,dtype=torch.float32)),1)
+                        del world
+                    else:
+                        homogeneous=cached[lo:hi]
                     transformed=torch.matmul(inverse[None,frame:frame+1],homogeneous[:,None,:,None])[...,0]
                     c=transformed[...,:-1]/transformed[...,-1:]
                     z=c[:,0,2].cpu().numpy()
@@ -263,7 +357,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                     # above still uses the original signed coordinates.
                     color[lo:hi,frame,0]=x.clip(0,self.CW-1)
                     color[lo:hi,frame,1]=y.clip(0,self.CH-1)
-                    del world,homogeneous,transformed,c,pixel,xy,dp
+                    del homogeneous,transformed,c,pixel,xy,dp
                 if (frame+1)%16==0 or frame+1==M:self._evict_maps(color,seen,labels,weights)
                 if (frame+1)%50==0:print(json.dumps({'mv3dis_step':'projection_visibility','frames_done':frame+1,'frames':M}),flush=True)
         self._projected_color_pixels=color
@@ -396,9 +490,21 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         if overlap_cache is None:
             areas=np.zeros(count,dtype=np.float32);pairs=[]
             row_block_size=16;col_block_size=32
+            # Transfer each binary plane once. Retain the original arithmetic,
+            # block sizes and pair order when computing overlap.
+            cached = None
+            if count:
+                cached = device_cache(lambda: torch.as_tensor(np.asarray(masks),device=utils.device)
+                    .to(torch.float32).reshape(count,-1), masks.size*4, masks.nbytes + 64*1024**2)
+                if cached is not None:
+                    self.scratch.gpu_frames += 1
+            def planes(start, stop):
+                if cached is not None:
+                    return cached[start:stop]
+                return torch.as_tensor(np.asarray(masks[start:stop],dtype=np.float32).reshape(stop-start,-1),device=utils.device)
             for lo in range(0,count,row_block_size):
                 hi=min(lo+row_block_size,count)
-                block=torch.as_tensor(np.asarray(masks[lo:hi],dtype=np.float32).reshape(hi-lo,-1),device=utils.device)
+                block=planes(lo,hi)
                 areas[lo:hi]=block.sum(dim=1).cpu().numpy()
                 del block
             # Keep intersection and union on the same device. ``areas`` stays
@@ -407,10 +513,10 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             device_areas=torch.as_tensor(areas,device=utils.device,dtype=torch.float32)
             for r0 in range(0,count,row_block_size):
                 r1=min(r0+row_block_size,count)
-                left=torch.as_tensor(np.asarray(masks[r0:r1],dtype=np.float32).reshape(r1-r0,-1),device=utils.device)
+                left=planes(r0,r1)
                 for c0 in range(r0,count,col_block_size):
                     c1=min(c0+col_block_size,count)
-                    right=torch.as_tensor(np.asarray(masks[c0:c1],dtype=np.float32).reshape(c1-c0,-1),device=utils.device)
+                    right=planes(c0,c1)
                     intersection=torch.mm(left,right.T)
                     union=device_areas[r0:r1,None]+device_areas[None,c0:c1]-intersection
                     overlap=intersection/union
@@ -467,7 +573,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             mask_data=mask_list[frame_index]
             for mask_start in range(0,len(mask_data),8):
                 mask_end=min(mask_start+8,len(mask_data))
-                # Bounded eight-plane RAM block; remaining cache stays on E.
+                # Bounded eight-plane block regardless of backing storage.
                 block=np.array(mask_data[mask_start:mask_end],copy=True)
                 for super_idx,position,coords in guides:
                     x_coords,y_coords=coords[:,0],coords[:,1]
@@ -640,6 +746,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         edge_cols=edges.col.astype(np.int64,copy=False)
         edge_confidence=np.zeros(len(edge_rows),dtype=np.float32)
         edge_similarity=np.zeros(len(edge_rows),dtype=np.float32)
+        fast_edges = automatic() and hardware()['available_bytes'] >= 2*GIB
         for view in range(self.M):
             report(view,self.M,'frames','neighbor_affinity')
             if view%50==0:print(json.dumps({'mv3dis_step':'neighbor_affinity','frames_done':view,'frames':self.M,'edges':len(edge_rows)}),flush=True)
@@ -655,14 +762,32 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             else:normalized=sparse.csr_matrix((self.seg_num,0),dtype=np.float32)
             normalized_norm2=np.asarray(normalized.multiply(normalized).sum(axis=1)).reshape(-1)
             visibility=segment_visibility[:,view]
-            edge_confidence+=visibility[edge_rows]*visibility[edge_cols]
-            for start in range(0,len(edge_rows),16384):
-                stop=min(start+16384,len(edge_rows))
-                row_ids=edge_rows[start:stop];col_ids=edge_cols[start:stop]
-                dot=np.asarray(normalized[row_ids].multiply(normalized[col_ids]).sum(axis=1)).reshape(-1)
-                values=dot+1.0-.5*normalized_norm2[row_ids]-.5*normalized_norm2[col_ids]
-                if truncation_threshold>0:values[values<truncation_threshold]=0
-                edge_similarity[start:stop]+=values*visibility[row_ids]*visibility[col_ids]
+            # An edge with an invisible endpoint contributes exactly zero to
+            # both accumulators. Preserve frame order and float32 operations.
+            block = 262144 if fast_edges else 16384
+            self.scratch.edges += len(edge_rows)
+            for start in range(0,len(edge_rows),block):
+                stop=min(start+block,len(edge_rows))
+                indices=slice(start,stop)
+                row_ids=edge_rows[indices];col_ids=edge_cols[indices]
+                if fast_edges:
+                    active = np.flatnonzero((visibility[row_ids]!=0) & (visibility[col_ids]!=0))
+                    self.scratch.skipped += stop-start-len(active)
+                    if not len(active):continue
+                    if len(active) != stop-start:
+                        row_ids, col_ids = row_ids[active], col_ids[active]
+                        indices = active + start
+                edge_confidence[indices]+=visibility[row_ids]*visibility[col_ids]
+                # Dense views still need bounded sparse gathers.
+                for begin in range(0,len(row_ids),16384):
+                    sub = slice(begin,begin+16384)
+                    r,c = row_ids[sub],col_ids[sub]
+                    dst = (slice(start+begin,start+begin+len(r)) if isinstance(indices,slice)
+                           else indices[sub])
+                    dot=np.asarray(normalized[r].multiply(normalized[c]).sum(axis=1)).reshape(-1)
+                    values=dot+1.0-.5*normalized_norm2[r]-.5*normalized_norm2[c]
+                    if truncation_threshold>0:values[values<truncation_threshold]=0
+                    edge_similarity[dst]+=values*visibility[r]*visibility[c]
             if (view+1)%16==0 or view+1==self.M:self._evict_maps(point_masks)
         confidence=sparse.coo_matrix((edge_confidence,(edge_rows,edge_cols)),shape=(self.seg_num,self.seg_num)).tocsr()
         similarity=sparse.coo_matrix((edge_similarity,(edge_rows,edge_cols)),shape=(self.seg_num,self.seg_num)).tocsr()
@@ -713,7 +838,7 @@ def masks_npz_shape(npz_path):
     if len(shape)!=3:raise ValueError('Expected KxHxW masks')
     return shape, bool(fortran), dtype
 
-def load_masks_to_memmap(npz_path,destination,scratch,order):
+def load_masks_to_scratch(npz_path,destination,scratch,order,budget):
     import zipfile
     with zipfile.ZipFile(npz_path) as archive, archive.open('masks.npy') as stream:
         version=np.lib.format.read_magic(stream)
@@ -722,7 +847,10 @@ def load_masks_to_memmap(npz_path,destination,scratch,order):
         if len(order)!=shape[0] or not np.array_equal(np.sort(order),np.arange(shape[0])):
             raise ValueError('Invalid mask row permutation')
         if shape[0]==0:return np.empty(shape,dtype=dtype)
-        mapped=np.lib.format.open_memmap(destination,mode='w+',dtype=dtype,shape=shape)
+        if dtype.hasobject:raise ValueError('Invalid mask dtype')
+        mapped=budget.allocate('frame_masks',dtype,shape)
+        if mapped is None:
+            mapped=np.lib.format.open_memmap(destination,mode='w+',dtype=dtype,shape=shape)
         if fortran:
             with np.load(npz_path,allow_pickle=False) as data:
                 source=np.asarray(data['masks'])
@@ -736,6 +864,7 @@ def load_masks_to_memmap(npz_path,destination,scratch,order):
                 if len(raw)!=(hi-lo)*row_bytes:raise ValueError('Truncated masks array')
                 block=np.frombuffer(raw,dtype=dtype).reshape((hi-lo,*shape[1:]))
                 mapped[inverse[lo:hi]]=block
+        if not isinstance(mapped,np.memmap):return mapped
         mapped.flush()
         mapped._mmap.close()
     # Reopen the .npy file with its format header respected. A raw np.memmap
@@ -795,7 +924,7 @@ def main():
             frame_scores=frame_scores[order]
             uids=[uids[int(i)] for i in order]
         mask_path=Path(scratch_context.name)/('masks_'+str(frame_index)+'.npy')
-        frame_masks=load_masks_to_memmap(mr['mask_path'],mask_path,core._working_maps,order)
+        frame_masks=load_masks_to_scratch(mr['mask_path'],mask_path,core._working_maps,order,core.scratch)
         core._evict_maps(frame_masks)
         masks.append(frame_masks);scores.append(frame_scores);poses.append(np.loadtxt(fr['pose']))
         mask_uids.append(uids)
@@ -913,7 +1042,8 @@ def main():
         manifest=dict(base);manifest['proposals']=selected;manifest['profile']='min_source_points_'+str(minimum)
         manifest['selection']={'min_points':minimum,'accepted_count':len(selected),'assigned_source_points':int((ids>0).sum()),'residual_source_points':int((ids==0).sum())}
         (dest/'proposal_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    (out/'run_receipt.json').write_text(json.dumps({'elapsed_s':elapsed,'raw_regions':len(groups),'source_points':len(points),
+    print(json.dumps(dict(event='segmentation_memory', **core.scratch.report())),flush=True)
+    (out/'run_receipt.json').write_text(json.dumps({'memory':core.scratch.report(),'elapsed_s':elapsed,'raw_regions':len(groups),'source_points':len(points),
        'superpoints':policy['superpoint_count'],'peak_cuda_allocated_bytes':base['peak_cuda_allocated_bytes'],
        'peak_cuda_reserved_bytes':base['peak_cuda_reserved_bytes'],'policies':policy},indent=2)+'\n')
     print(json.dumps({'elapsed_s':elapsed,'raw_regions':len(groups),'source_points':len(points),'output':str(out)}),flush=True)

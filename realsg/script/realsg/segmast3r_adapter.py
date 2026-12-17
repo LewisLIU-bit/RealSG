@@ -37,6 +37,7 @@ class SegMASt3RAdapter:
         self.tokens = OrderedDict()
         self.encoded = self.reused = 0
         self.evictions = self.disk_hits = self.fallbacks = self.peak_tokens = 0
+        self.spills = self.spill_bytes = 0
         self.token_dir = None
         self.probe_features = {}
         self.token_index = {}
@@ -46,7 +47,10 @@ class SegMASt3RAdapter:
         if type(batch) is not int or batch not in (1, 2, 4, 8) or type(reuse) is not bool:
             raise ValueError('Unsupported frozen SegMASt3R execution plan')
         self.pair_batch = batch
-        self.token_budget = cache_budget(hardware()['available_bytes']) if reuse else 0
+        free = hardware()['available_bytes'] if reuse else 0
+        # A 1000-frame pass needs about 4 GiB at the current resolution. Grow
+        # only for actual misses; retain room for the score queue and geometry.
+        self.token_budget = min(8*GIB, max(0, free-5*GIB)//4) if free >= 8*GIB else cache_budget(free)
         self.release_tokens()
         self.binding.update(pair_batch=batch, reuse_tokens=reuse)
 
@@ -62,8 +66,11 @@ class SegMASt3RAdapter:
 
     def _trim(self, limit):
         while self.tokens and self.token_bytes > limit:
-            _, old = self.tokens.popitem(last=False)
-            self.token_bytes -= sum(x.numel()*x.element_size() for x in old)
+            key, old = self.tokens.popitem(last=False)
+            cost = sum(x.numel()*x.element_size() for x in old)
+            self.token_bytes -= cost
+            if self.token_dir is not None and key not in self.token_index:
+                self._spill(key, old, cost)
             self.evictions += 1
 
     def guard_host(self, extra=0):
@@ -75,7 +82,6 @@ class SegMASt3RAdapter:
         return free
 
     def _remember(self, key, value):
-        from .frontend_contract import json_sha
         cost = sum(x.numel()*x.element_size() for x in value)
         if not self.token_budget or cost > self.token_budget:
             return
@@ -86,21 +92,28 @@ class SegMASt3RAdapter:
         self.tokens[key] = value
         self.token_bytes += cost
         self.peak_tokens = max(self.peak_tokens, self.token_bytes)
-        # Disk backing is run-local, not an unvalidated cross-model feature cache.
-        if self.token_dir is not None and key not in self.token_index:
-            import torch
-            self.token_dir.mkdir(parents=True, exist_ok=True)
-            if shutil.disk_usage(self.token_dir).free < 2*GIB + 2*cost:
-                return
-            path = self.token_dir/(json_sha(key)+'.npz')
-            # Store raw bytes so bfloat16 survives without conversion or pickle.
-            with path.open('wb') as stream:
-                np.savez(stream, **{str(i):x.contiguous().view(torch.uint8).numpy() for i,x in enumerate(value)})
-            self.token_index[key] = (asset(path), [(x.dtype, x.shape) for x in value])
+
+    def _spill(self, key, value, cost):
+        """Back evicted tokens only, not a redundant copy of every resident frame."""
+        import torch
+        from .frontend_contract import json_sha
+        if hardware()['available_bytes'] < GIB + 2*cost:
+            return
+        self.token_dir.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(self.token_dir).free < 2*GIB + 2*cost:
+            return
+        path = self.token_dir/(json_sha(key)+'.npz')
+        # Raw bytes preserve bfloat16 without conversion or pickle.
+        with path.open('wb') as stream:
+            np.savez(stream, **{str(i):x.contiguous().view(torch.uint8).numpy() for i,x in enumerate(value)})
+        self.token_index[key] = (asset(path), [(x.dtype, x.shape) for x in value])
+        self.spill_bytes += path.stat().st_size
+        self.spills += 1
 
     def _restore(self, key):
         import torch
         ref, spec = self.token_index[key]
+        self.guard_host(2*ref['bytes'])
         if asset(ref['path']) != ref:
             raise ValueError('Changed offloaded frame tokens')
         with np.load(ref['path'], allow_pickle=False) as arrays:
@@ -114,6 +127,7 @@ class SegMASt3RAdapter:
         return dict(pair_batch=self.pair_batch, token_budget=self.token_budget,
                     token_bytes=self.token_bytes, peak_token_bytes=self.peak_tokens,
                     evictions=self.evictions, disk_hits=self.disk_hits, fallbacks=self.fallbacks,
+                    spilled_frames=self.spills, spill_bytes=self.spill_bytes,
                     encoded_frames=self.encoded,
                     reused_frames=self.reused, batches=len(self.timings),
                     inference_seconds=sum(t['seconds'] for t in self.timings),
@@ -172,6 +186,7 @@ class SegMASt3RAdapter:
         self.probe_features = {(req[0]['frame_id'], req[1]['frame_id']): value
                                for req, value in zip(requests, reference)}
         self.evictions = self.disk_hits = self.fallbacks = self.peak_tokens = 0
+        self.spills = self.spill_bytes = 0
         self.timings.clear()
         self.encoded = self.reused = 0
         cuda.empty_cache()
