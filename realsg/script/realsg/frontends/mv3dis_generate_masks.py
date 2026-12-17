@@ -309,15 +309,16 @@ def main():
         execution = dict(images=1, direct=False)
         if len(frames) >= 12:
             calibration_start = time.perf_counter()
+            amg = generator()
             plan = cuda_plan(torch, 'amg')
             limit = plan['max_images']
-            amg = generator()
             indexes = [0, len(frames)//2, len(frames)-1]
             indexes.extend(j for j in range(1,limit) if j not in indexes)
             samples = [amg_stream.read_rgb((j, frames[j], a.rotate_clockwise90))[1]
                        for j in indexes[:max(3,limit)]]
             with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
-                execution, trials = amg_stream.calibrate(amg, samples, limit)
+                execution, trials = amg_stream.calibrate(amg, samples, limit, plan['max_prompts'])
+            policy['points_per_batch'] = amg.points_per_batch
             del samples
             record = dict(selected=policy['points_per_batch'], execution=execution, trials=trials,
                           wall_s=time.perf_counter()-calibration_start)

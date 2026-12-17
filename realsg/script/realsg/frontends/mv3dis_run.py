@@ -18,7 +18,7 @@ sys.path.insert(0,str(ROOT/'realsg/script'))
 sys.path.insert(0,str(UPSTREAM))
 from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids
 from realsg.mv3dis_lineage import capture_mask_updates
-from realsg.execution_tuning import workers, cuda_plan, automatic, hardware, GIB
+from realsg.execution_tuning import query_workers, cuda_plan, automatic, hardware, GIB
 from realsg.mv3dis_trace import capture_complete_mv_trace, stable_geometry_order
 from mv3dis_main import ScanNetMV3DIS,build_argument_parser
 from helpers import mv3dis_utils as utils
@@ -44,7 +44,7 @@ class ScratchBudget:
         self.limit = max(0, free-self.reserve)//2
         self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
         self.resident = {}
-        self.edges = self.skipped = self.column_peak = 0
+        self.edges = self.skipped = self.column_peak = self.knn_hits = 0
 
     def allocate(self, name, dtype, shape, order='C'):
         from math import prod
@@ -62,14 +62,15 @@ class ScratchBudget:
                 self.used += size
                 self.resident[name] = self.resident.get(name, 0) + size
                 return data
-        self.mapped += size
+        if name != 'point_knn':
+            self.mapped += size
         return None
 
     def report(self):
         return dict(host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
                     host_allocated_bytes=self.used, file_backed_bytes=self.mapped,
                     host_arrays=self.resident, gpu_point_bytes=self.gpu_points,
-                    gpu_mask_frames=self.gpu_frames, edge_visits=self.edges,
+                    gpu_mask_frames=self.gpu_frames, knn_cache_hits=self.knn_hits, edge_visits=self.edges,
                     skipped_zero_weight_edges=self.skipped, peak_column_bytes=self.column_peak)
 
 
@@ -136,6 +137,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             for mapped in cache[1]:self._discard_map(mapped)
         self._point_visibility_cache=None
         self._point_knn_cache=None
+        self._graph_point_cache=None
         self._current_points_seen=None
         self._streamed_color_pixels=None
         self.seg_direct_neighbors=None
@@ -155,24 +157,69 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self._working_dir=None
         gc.collect()
 
+    def _group_members(self, ids, split_sizes):
+        """Same dense IDs and ascending point rows as the upstream per-ID scans."""
+        labels, mapping, roots = utils.num_to_natural(ids)
+        counts = np.bincount(labels, minlength=len(roots))
+        order = np.argsort(labels, kind='stable')
+        offsets = np.cumsum(counts)
+        members = {i: {'point_indices': order[stop-counts[i]:stop]}
+                   for i,stop in enumerate(offsets)}
+        if split_sizes is not None:
+            sizes = np.zeros(len(roots))
+            mapped = mapping[np.arange(len(split_sizes))+1]
+            valid = mapped != -1
+            np.add.at(sizes, mapped[valid], np.asarray(split_sizes)[valid])
+            for i, entry in members.items():
+                entry['seg_num'] = sizes[i]
+        return labels, len(roots), members, None, counts, None
+
     def get_seg_data(self,*a,**kw):
         if kw.get('seg_ids') is None:kw['seg_ids']=self.initial_superpoints
-        if kw.get('members_only') or kw.get('point_level') or self._working_dir is None:
+        if kw.get('point_level') or self._working_dir is None:
             return super().get_seg_data(*a,**kw)
         from scipy.spatial import KDTree
-        base_kwargs=dict(kw);base_kwargs['members_only']=True
-        seg_ids,seg_num,seg_members,_,counts,_=super().get_seg_data(*a,**base_kwargs)
+        ids = kw['seg_ids']
+        if (automatic() and len(a) <= 3 and len(ids) and np.min(ids) >= 0
+                and hardware()['available_bytes'] >= 2*GIB + 64*len(ids)):
+            grouped = self._group_members(ids, kw.get('ssp_split_sum'))
+        else:
+            grouped = super().get_seg_data(*a, **dict(kw, members_only=True))
+        if kw.get('members_only'):
+            return grouped
+        seg_ids,seg_num,seg_members,_,counts,_=grouped
         k_graph=int(kw.get('k_graph',8))
         max_neighbors=int(kw.get('max_neighbor_distance',a[2] if len(a)>2 else 1))
-        tree=KDTree(self.points)
+        # Geometry and row order stay fixed across successive region-growth passes.
+        # Only point IDs are reusable; segment membership is recomputed every pass.
+        cache = getattr(self, '_graph_point_cache', None)
+        key = (id(self.points), len(self.points), k_graph)
+        hit = cache is not None and cache[0] == key
+        if hit:
+            indices = cache[1]
+            self.scratch.knn_hits += 1
+        else:
+            tree = KDTree(self.points)
+            count = query_workers(tree,self.points,k_graph,'segmentation_knn',block=50000,default=20)
+            dtype = np.int32 if len(self.points) < 2**31 else np.int64
+            indices = self.scratch.allocate('point_knn',dtype,(len(self.points),k_graph))
         edge_rows=[];edge_cols=[]
         for lo in range(0,len(self.points),50000):
             hi=min(lo+50000,len(self.points))
-            point_neighbors=tree.query(self.points[lo:hi],k=k_graph,workers=workers(hi-lo, default=20))[1]
+            if hit:
+                point_neighbors = indices[lo:hi]
+            else:
+                point_neighbors = tree.query(self.points[lo:hi],k=k_graph,workers=min(count,hi-lo))[1]
+                if indices is not None:
+                    indices[lo:hi] = point_neighbors.reshape(hi-lo,k_graph)
             source_segments=np.repeat(seg_ids[lo:hi],k_graph)
             neighbor_segments=seg_ids[np.asarray(point_neighbors).reshape(-1)]
             edge_rows.append(source_segments);edge_cols.append(neighbor_segments)
             del point_neighbors,source_segments,neighbor_segments
+        if not hit:
+            del tree
+            if indices is not None:
+                self._graph_point_cache = key, indices
         edge_rows=np.concatenate(edge_rows);edge_cols=np.concatenate(edge_cols)
         direct=sparse.coo_matrix((np.ones(len(edge_rows),dtype=np.bool_),
                                   (edge_rows,edge_cols)),shape=(seg_num,seg_num)).tocsr()
@@ -1003,10 +1050,18 @@ def main():
             raw_labels=core.assign_label(points,thres_connect=args.thres_connect,vis_dis=args.thres_dis,
               max_neighbor_distance=args.max_neighbor_distance,similar_metric=args.similar_metric,scene_id=s['scan_id'])
             if a.contract_version=='v5':
-                owner=np.zeros(len(points),np.int32);next_id=1
-                for label in np.unique(raw_labels):
-                    indices=np.flatnonzero(raw_labels==label)
-                    if len(indices)>=200:owner[indices]=next_id;next_id+=1
+                owner=np.zeros(len(points),np.int32)
+                if automatic() and hardware()['available_bytes'] >= 2*GIB + 64*len(points):
+                    counts = np.bincount(raw_labels)
+                    remap = np.zeros(len(counts),np.int32)
+                    accepted = counts >= 200
+                    remap[accepted] = np.arange(1,1+np.count_nonzero(accepted))
+                    owner[:] = remap[raw_labels]
+                else:
+                    next_id=1
+                    for label in np.unique(raw_labels):
+                        indices=np.flatnonzero(raw_labels==label)
+                        if len(indices)>=200:owner[indices]=next_id;next_id+=1
                 recorder.record_postfilter(owner,minimum=200)
     finally:
         utils.filter_masks=original_filter
@@ -1017,9 +1072,16 @@ def main():
         scratch_context.cleanup()
     elapsed=time.perf_counter()-start
     np.save(out/'official_labels_zero_based.npy',raw_labels)
-    groups=np.unique(raw_labels);all_indices={};proposals=[]
+    groups,counts=np.unique(raw_labels,return_counts=True);all_indices={};proposals=[]
+    packed = None
+    if automatic() and hardware()['available_bytes'] >= 2*GIB + 32*len(points):
+        packed = np.argsort(raw_labels,kind='stable').astype(np.int32)
+    cursor = 0
     for i,label in enumerate(groups):
-        idx=np.flatnonzero(raw_labels==label).astype(np.int32);key='indices_'+str(i+1);all_indices[key]=idx
+        stop = cursor+counts[i]
+        idx = packed[cursor:stop] if packed is not None else np.flatnonzero(raw_labels==label).astype(np.int32)
+        cursor = stop
+        key='indices_'+str(i+1);all_indices[key]=idx
         proposals.append({'proposal_id':str(i+1),'indices_key':key,'score':1.0,'provider':{'method':'MV3DIS official assign_label','score_semantics':'unscored mutually exclusive regions; uniform 1 is not calibrated confidence'},
                           'source_region_root':int(label),'name':'unknown','name_status':'unknown'})
     np.savez_compressed(out/'proposal_indices.npz',**all_indices)

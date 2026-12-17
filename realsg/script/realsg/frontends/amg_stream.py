@@ -286,13 +286,14 @@ def direct_grid(generator, image, features, profile):
         p.reset_predictor()
 
 
-def calibrate(generator, images, plan):
+def calibrate(generator, images, plan, max_prompts=16):
     """Probe the direct path against stock SAM and test image batches on identical inputs."""
     import torch
     from .amg_tuning import signature
     p = generator.predictor
     trials = []
     selected = dict(direct=False, images=1)
+    chosen = generator.points_per_batch
     def measure(fn):
         torch.cuda.synchronize()
         start = perf_counter()
@@ -310,7 +311,26 @@ def calibrate(generator, images, plan):
         if actual != reference or elapsed >= .95*baseline:
             return selected, trials
         selected['direct'] = True
-        # Test image encoding independently, never alter the prompt batch.
+        # Only tune the direct decoder. The stock fallback always retains its
+        # original 16-prompt reference shape. Never publish probe predictions.
+        best = elapsed
+        pixels = max(im.shape[0]*im.shape[1] for im in images[:3])
+        for count in (32, 64, 128):
+            if count > max_prompts:
+                break
+            free = torch.cuda.mem_get_info()[0] + torch.cuda.memory_reserved() - torch.cuda.memory_allocated()
+            if free < 2*GIB + count*(32*MIB + 24*pixels) or hardware()['available_bytes'] < 3*GIB:
+                trials.append(dict(path='decoder', prompts=count, status='headroom'))
+                break
+            generator.points_per_batch = count
+            actual, elapsed = measure(fast)
+            equal = actual == reference
+            trials.append(dict(path='decoder', prompts=count, seconds=elapsed, equal=equal))
+            if not equal:
+                break
+            if elapsed < .95*best:
+                chosen, best = count, elapsed
+        # Test image encoding independently from decoder shape.
         best_per_image = float('inf')
         for count in (2, 4, 8):
             if count > len(images) or count > plan:
@@ -331,6 +351,7 @@ def calibrate(generator, images, plan):
     except (CandidateLimit, torch.cuda.OutOfMemoryError, MemoryError):
         trials.append(dict(status='memory_limit'))
     finally:
+        generator.points_per_batch = chosen
         p.reset_predictor()
         torch.cuda.empty_cache()
     return selected, trials
@@ -442,6 +463,7 @@ def generate_base(frames, out, policy, streams, get_generator, get_predictor, ch
                         embeddings.clear()
                         features = None
                         torch.cuda.empty_cache()
+                        generator.points_per_batch = 16
                         print('AMG: retrying grid with stock SAM2 after memory pressure', flush=True)
                         with profile.stage('stock_fallback', gpu=True):
                             anns, features = stock_grid(generator, image)

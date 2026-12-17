@@ -10,7 +10,7 @@ from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix, csr_matrix, hstack, vstack
 from scipy.sparse.csgraph import dijkstra
 from .frontend_contract import json_sha
-from realsg.execution_tuning import workers
+from realsg.execution_tuning import query_workers
 from .fine_mask_inventory import mask_key, rows_of
 from .fine_mask_assignment import validate_assignment_draft, reconcile_source_claims, boundary_conflict_rows
 
@@ -319,7 +319,11 @@ def build_parent_point_graph(points,normals,colors,parent_rows,policy=None):
     if np.asarray(colors).dtype.kind in 'ui':rgb/=255.
     if not np.isfinite(rgb).all():raise ValueError('Nonfinite source colors')
     if not n:return PointGraph(rows,csr_matrix((0,0)),csr_matrix((0,0)),valid,p)
-    distance,neighbor=cKDTree(xyz).query(xyz,k=min(p['neighbors']+1,n),distance_upper_bound=p['radius_m']+1e-9,workers=workers(n, default=1))
+    tree = cKDTree(xyz)
+    k, upper = min(p['neighbors']+1,n), p['radius_m']+1e-9
+    count = query_workers(tree,xyz,k,'fine_point_grow',upper=upper,default=1)
+    distance,neighbor=tree.query(xyz,k=k,distance_upper_bound=upper,workers=count)
+    del tree
     if distance.ndim==1:distance=distance[:,None];neighbor=neighbor[:,None]
     good=np.isfinite(distance)&(neighbor<n)&(neighbor!=np.arange(n)[:,None])
     i,c=np.nonzero(good);j=neighbor[i,c];d=distance[i,c]

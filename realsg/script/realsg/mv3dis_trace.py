@@ -244,10 +244,18 @@ class CompleteTrace:
             raise ValueError('Postfilter owner must be an N-row nonnegative integer vector')
         if len(self.partitions)!=3:raise ValueError('TRACE_INCOMPLETE: missing three growth partitions')
         raw=np.load(self.partitions[-1]['raw_roots']['path'],allow_pickle=False)
-        expected=np.zeros(len(raw),np.int32);next_id=1
-        for root in np.unique(raw):
-            members=np.flatnonzero(raw==root)
-            if len(members)>=minimum:expected[members]=next_id;next_id+=1
+        from .execution_tuning import automatic, hardware, GIB
+        # Independent audit from the saved roots, not the producer's remap.
+        if automatic() and hardware()['available_bytes'] >= 2*GIB + 64*len(raw):
+            roots, inverse, counts = np.unique(raw,return_inverse=True,return_counts=True)
+            keep = counts >= minimum
+            ids = np.where(keep,np.cumsum(keep),0).astype(np.int32)
+            expected = ids[inverse.reshape(-1)]
+        else:
+            expected=np.zeros(len(raw),np.int32);next_id=1
+            for root in np.unique(raw):
+                members=np.flatnonzero(raw==root)
+                if len(members)>=minimum:expected[members]=next_id;next_id+=1
         if not np.array_equal(owner,expected):raise ValueError('Postfilter owner differs from frozen minimum and final raw partition')
         self.postfilter={'minimum_source_points':int(minimum),'owner':self.array('final_owner.npy',owner.astype(np.int32)),
             'assigned':int(np.count_nonzero(owner)),'residual':int(np.count_nonzero(owner==0))}

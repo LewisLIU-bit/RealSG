@@ -13,7 +13,7 @@ import tempfile
 import time
 import numpy as np
 from scipy.spatial import cKDTree
-from realsg.execution_tuning import workers
+from realsg.execution_tuning import query_workers
 
 POLICY = {'schema': 'realsg_color_superpoint_refinement_v1', 'k': 2.0,
           'min_points': 20, 'knn': 12, 'radius_m': .04,
@@ -82,7 +82,9 @@ def refine_color_superpoints(points, normals, colors, old_labels, *, policy=None
     if len(rows) > 1:
         x, n, c = xyz[rows], normal[rows], rgb[rows]
         k = min(int(cfg['knn']), len(rows)-1)
-        dist, nn = cKDTree(x).query(x, k=k+1, workers=workers(len(x)))
+        tree = cKDTree(x)
+        dist, nn = tree.query(x, k=k+1, workers=query_workers(tree,x,k+1,'color_superpoints'))
+        del tree
         a = np.repeat(np.arange(len(rows), dtype=np.int32), k)
         b = nn[:, 1:].reshape(-1).astype(np.int32)
         d = dist[:, 1:].reshape(-1)

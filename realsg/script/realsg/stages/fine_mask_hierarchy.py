@@ -539,7 +539,7 @@ def main():
         elif phase == 'match' and automatic():
             import torch
             plan = cuda_plan(torch, 'fine_match')
-            pool_batch = plan['pool_masks']
+            pool_batch = 16 if joint else min(64,16*plan['max_pairs'])
             if joint and not (out/'match_completion.json').exists():
                 inventory, tables = read(out/'inventory.json'), read(out/'seed_tables.json')
                 nested_assets(inventory); nested_assets(tables)
@@ -547,7 +547,8 @@ def main():
                 cache = PairFeatureCache(out/'pair_features', inventory, backend)
                 probes = cache.probes(tables, max(4, plan['max_pairs']))
                 if probes:
-                    pair_batch, reuse_tokens = backend.calibrate(probes, plan['max_pairs'])
+                    pair_batch, reuse_tokens = backend.calibrate(probes, plan['max_pairs'], plan['pool_masks'])
+                    pool_batch = backend.pool_batch
         if pool_batch != 16:
             inputs['pool_batch'] = pool_batch
         if reuse_tokens or pair_batch != 1:

@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT/'realsg/script'))
 from realsg.geometry import load_capture
-from realsg.execution_tuning import workers
+from realsg.execution_tuning import query_workers
 from realsg.visualization_bundle import write_source_visualization
 
 def sha(p):
@@ -43,9 +43,14 @@ def statistical_inliers(points, neighbors, std_ratio):
         raise ValueError('SOR source must contain only finite coordinates')
     tree = cKDTree(points)
     distances = np.empty(len(points), dtype=np.float64)
-    for start in range(0, len(points), 16384):
-        stop = min(start + 16384, len(points))
-        distance, _ = tree.query(points[start:stop], k=neighbors + 1, workers=workers(stop-start))
+    from realsg.execution_tuning import automatic, hardware, GIB
+    block = 16384
+    if automatic() and hardware()['available_bytes'] > 2*GIB:
+        block = max(block, min(65536, (64*1024**2)//(32*(neighbors+1))))
+    count = query_workers(tree,points,neighbors+1,'source_sor',block=block)
+    for start in range(0, len(points), block):
+        stop = min(start + block, len(points))
+        distance, _ = tree.query(points[start:stop], k=neighbors + 1, workers=min(count,stop-start))
         # The first zero-distance entry accounts for self, including tied duplicates.
         distances[start:stop] = distance[:, 1:].mean(axis=1)
     mean = float(distances.mean())

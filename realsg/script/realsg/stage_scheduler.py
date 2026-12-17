@@ -85,11 +85,13 @@ def available_memory():
 class StageProcesses:
     def __init__(self):self.lock=Lock();self.processes=set();self.cancelled=False
 
-    def run(self,command,**kwargs):
+    def run(self,command,*,started=None,**kwargs):
         with self.lock:
             if self.cancelled:raise RuntimeError('Pipeline cancelled before worker launch')
             process=subprocess.Popen(command,start_new_session=True,**kwargs);self.processes.add(process)
-        try:returncode=process.wait()
+        try:
+            if started is not None:started(process.pid)
+            returncode=process.wait()
         finally:
             with self.lock:self.processes.discard(process)
         return subprocess.CompletedProcess(command,returncode)

@@ -15,7 +15,7 @@ def sha(path):
 def main():
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
     from realsg.progress import report
-    from realsg.execution_tuning import workers
+    from realsg.execution_tuning import query_workers
     report(0,1,'operation','native_compute',force=True)
     p=argparse.ArgumentParser()
     p.add_argument("--source",required=True)
@@ -35,7 +35,9 @@ def main():
     normal=np.ascontiguousarray(source["normals"],dtype=np.float32)
     assert np.isfinite(xyz).all() and np.isfinite(normal).all()
     report(0,1,'operation','superpoint_knn',force=True)
-    dist,nn=cKDTree(xyz).query(xyz,k=a.k+1,workers=workers(len(xyz)))
+    tree = cKDTree(xyz)
+    dist,nn=tree.query(xyz,k=a.k+1,workers=query_workers(tree,xyz,a.k+1,'superpoints'))
+    del tree
     rows=np.repeat(np.arange(len(xyz)),a.k)
     cols=nn[:,1:].reshape(-1)
     valid=(dist[:,1:].reshape(-1)>1e-7)&(dist[:,1:].reshape(-1)<=a.radius)

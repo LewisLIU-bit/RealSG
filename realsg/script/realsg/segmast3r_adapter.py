@@ -40,6 +40,7 @@ class SegMASt3RAdapter:
         self.spills = self.spill_bytes = 0
         self.token_dir = None
         self.probe_features = {}
+        self.pool_probe = None
         self.token_index = {}
         self.configure_pairs(pair_batch, reuse_tokens)
 
@@ -124,7 +125,7 @@ class SegMASt3RAdapter:
         return value
 
     def execution_report(self):
-        return dict(pair_batch=self.pair_batch, token_budget=self.token_budget,
+        return dict(pair_batch=self.pair_batch, pool_batch=self.pool_batch, token_budget=self.token_budget,
                     token_bytes=self.token_bytes, peak_token_bytes=self.peak_tokens,
                     evictions=self.evictions, disk_hits=self.disk_hits, fallbacks=self.fallbacks,
                     spilled_frames=self.spills, spill_bytes=self.spill_bytes,
@@ -133,7 +134,51 @@ class SegMASt3RAdapter:
                     inference_seconds=sum(t['seconds'] for t in self.timings),
                     peak_allocated_bytes=max((t['peak_bytes'] for t in self.timings), default=0))
 
-    def calibrate(self, requests, ceiling):
+    def _probe_pool(self, features, records, size, ceiling, trials):
+        """Time the masked reduction on an actual decoder output; do not rerun the pair."""
+        import torch
+        from statistics import median
+        cuda = torch.cuda
+        selected = self.pool_batch
+        if len(records) <= selected or ceiling <= selected:
+            return
+        best = float('inf')
+        ref = None
+        try:
+            for batch in (16, 32, 64):
+                if batch > ceiling or batch < selected or (batch > 16 and len(records) <= batch//2):
+                    continue
+                free = cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
+                if free < GIB + batch*size*size*12 or hardware()['available_bytes'] < 3*GIB:
+                    trials.append(dict(pool=batch, status='headroom'))
+                    break
+                self.pool_batch = batch
+                actual = self._pool_masks(features, records, size)
+                if ref is None:
+                    ref = actual
+                if not np.array_equal(ref, actual, equal_nan=True):
+                    trials.append(dict(pool=batch, status='changed'))
+                    break
+                samples = []
+                for _ in range(3):
+                    cuda.synchronize()
+                    start = time.perf_counter()
+                    actual = self._pool_masks(features, records, size)
+                    cuda.synchronize()
+                    samples.append(time.perf_counter()-start)
+                    if not np.array_equal(ref, actual, equal_nan=True):
+                        trials.append(dict(pool=batch, status='changed'))
+                        return
+                elapsed = median(samples)
+                trials.append(dict(pool=batch, masks=len(records), seconds=elapsed, status='equal'))
+                if elapsed < .95*best:
+                    selected, best = batch, elapsed
+        except (cuda.OutOfMemoryError, MemoryError):
+            trials.append(dict(pool=self.pool_batch, status='out_of_memory'))
+        finally:
+            self.pool_batch = selected
+
+    def calibrate(self, requests, ceiling, pool_ceiling=16):
         """Measure against scalar references; discard all experimental outputs."""
         import torch
         cuda = torch.cuda
@@ -151,19 +196,34 @@ class SegMASt3RAdapter:
                 for a, b in zip(reference, result) for x, y in zip(a, b))
 
         self.configure_pairs(1, False)
-        self.infer_pairs(requests[:1])  # kernel warm-up, no cache
+        # Warm up on the side with the most masks. Inspect the exact same
+        # dense features at each pool width, then establish scalar references.
+        warmup = max(requests, key=lambda r: max(len(r[2]),len(r[3])))
+        self.pool_probe = (pool_ceiling, trials) if pool_ceiling > self.pool_batch else None
+        try:
+            self.infer_pairs([warmup])
+        finally:
+            self.pool_probe = None
+        self.binding['pooling'] = f'original_masked_average_pooling_chunk{self.pool_batch}'
+        cuda.empty_cache()
+        headroom = cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
+        while ceiling > 1 and headroom < GIB + ceiling*768*1024**2:
+            ceiling //= 2
         reference, best = measure(1)
         trials.append(dict(batch=1, cache=False, seconds=best, status='baseline'))
         choice = (1, False)
         self.configure_pairs(1, True)
         if self.token_budget:
             # Check cold misses (including one-sided hits) and warm reloads separately.
-            cold, _ = measure(1)
-            warm, elapsed = measure(1)
-            equal = matches(cold) and matches(warm)
-            trials.append(dict(batch=1, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
-            if equal and elapsed < .95*best:
-                choice, best = (1, True), elapsed
+            try:
+                cold, _ = measure(1)
+                warm, elapsed = measure(1)
+                equal = matches(cold) and matches(warm)
+                trials.append(dict(batch=1, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
+                if equal and elapsed < .95*best:
+                    choice, best = (1, True), elapsed
+            except (cuda.OutOfMemoryError, MemoryError):
+                trials.append(dict(batch=1, cache=True, status='out_of_memory'))
         for batch in (2, 4, 8):
             if batch > ceiling or len(requests) % batch or not choice[1]:
                 break
@@ -190,7 +250,8 @@ class SegMASt3RAdapter:
         self.timings.clear()
         self.encoded = self.reused = 0
         cuda.empty_cache()
-        print(json.dumps(dict(event='fine_match_calibration', pair_batch=choice[0],
+        print(json.dumps(dict(event='fine_match_calibration', pair_batch=choice[0], pool_batch=self.pool_batch,
+                              post_load_headroom=headroom, pair_ceiling=ceiling,
                               reuse_tokens=choice[1], trials=trials)), flush=True)
         return choice
 
@@ -337,6 +398,10 @@ class SegMASt3RAdapter:
                 ha = encoder._downstream_head(1, [x.float() for x in dec_a], shape)['desc']
                 hb = encoder._downstream_head(2, [x.float() for x in dec_b], shape)['desc']
             left, right = (h.permute(0, 3, 1, 2).float() for h in (ha, hb))
+            if self.pool_probe is not None:
+                ma, mb = requests[0][2:]
+                feature, masks = (left, ma) if len(ma) >= len(mb) else (right, mb)
+                self._probe_pool(feature[:1], masks, size, *self.pool_probe)
             results = [(self._pool_masks(left[i:i+1], ma, size), self._pool_masks(right[i:i+1], mb, size))
                        for i, (_, _, ma, mb) in enumerate(requests)]
         torch.cuda.synchronize()

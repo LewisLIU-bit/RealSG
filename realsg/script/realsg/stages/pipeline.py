@@ -540,8 +540,12 @@ def run_logged_stage(command, *, name, cwd, env, stdout, stderr, display=None):
     display=TERMINAL if display is None else display
     progress_path=Path(stdout.name).with_suffix('.progress.jsonl')
     progress_path.write_text('');child_env={**env,'REALSG_PROGRESS_FILE':str(progress_path)}
+    profile = env.get('REALSG_EXECUTION') == 'auto'
+    worker = []
     def run_worker(**kwargs):
         actual_command = command
+        if profile:
+            kwargs['started'] = lambda pid: worker.append((pid,time.monotonic()))
         if name == 'final_object_refinement':
             actual_command = [sys.executable, '-m', 'realsg.export_recovery',
                 '--record-directory', str(Path(stdout.name).parent),
@@ -550,6 +554,10 @@ def run_logged_stage(command, *, name, cwd, env, stdout, stderr, display=None):
     stop=threading.Event()
     def monitor():
         offset=0;last=None;buffer=''
+        sampled_at = 0.
+        previous = None
+        current = None
+        sample_path = Path(stdout.name).with_suffix('.resources.jsonl')
         while True:
             finished=stop.wait(.5)
             with progress_path.open() as stream:
@@ -558,11 +566,41 @@ def run_logged_stage(command, *, name, cwd, env, stdout, stderr, display=None):
             for line in lines:
                 try:value=json.loads(line)
                 except ValueError:continue
+                current = value
                 key=(value['phase'],value['percent'],value['total'])
                 if key==last:continue
                 last=key
                 display.update(name,value)
             if finished:break
+            now = time.monotonic()
+            if not worker or now < sampled_at:
+                continue
+            pid,started = worker[0]
+            sampled_at = now+2.
+            try:
+                from realsg.execution_tuning import resource_sample
+                row = resource_sample(pid, gpu=name in {'amg','segmentation','fine_match','fine_review',
+                                      'fine_export','source','superpoints','dino_visual','attributes'})
+                if 'rss_bytes' not in row:
+                    continue
+                row.update(stage=name,elapsed_s=round(now-started,3),utc=utc())
+                if current:
+                    row.update({k:current[k] for k in ('phase','completed','unit','total') if k in current})
+                if previous:
+                    delta = row['elapsed_s']-previous['elapsed_s']
+                    if delta>0:
+                        for key,metric in [('cpu_seconds','cpu_cores'),('read_bytes','read_Bps'),
+                                           ('write_bytes','write_Bps'),('completed','units_per_s')]:
+                            if key == 'completed' and any(row.get(k)!=previous.get(k) for k in ('phase','unit','total')):
+                                continue
+                            if key in row and key in previous and row[key]>=previous[key]:
+                                row[metric]=round((row[key]-previous[key])/delta,3)
+                with sample_path.open('a') as stream:
+                    stream.write(json.dumps(row,allow_nan=False)+'\n')
+                previous = row
+            except (OSError,ValueError,TypeError):
+                # A diagnostic must not interrupt progress or worker execution.
+                continue
     thread=threading.Thread(target=monitor,daemon=True);thread.start()
     try:
         if env.get('REALSG_RESOURCE_BROKER'):

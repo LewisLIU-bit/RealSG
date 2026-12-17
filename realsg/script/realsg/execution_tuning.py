@@ -60,33 +60,188 @@ def automatic():
     return os.environ.get('REALSG_EXECUTION', 'fixed') == 'auto'
 
 
-def cpu_plan(stage, slots):
-    # Independent geometry queries scale better than small dense BLAS calls.
-    usable = slots - max(1, slots//8) if slots > 3 else slots
-    if stage in ('targets', 'dino_visual'):
-        usable = max(1, usable//2)
-    threads = min(usable, 8 if stage in ('source','superpoints','normals','segmentation',
-                                       'fine_point_grow','attributes') else 4)
-    return dict(threads=threads, query_workers=min(32, usable))
+def _cpu_list(value):
+    cpus = set()
+    for field in value.split(','):
+        lo, sep, hi = field.strip().partition('-')
+        if not lo.isdecimal() or (sep and not hi.isdecimal()):
+            return set()
+        cpus.update(range(int(lo), int(hi or lo)+1))
+    return cpus
+
+
+def cpu_topology(allowed=None, devices=Path('/sys/devices')):
+    """Count visible cores, not all host sockets. Never infer core type from CPU order."""
+    if allowed is None:
+        try:
+            allowed = os.sched_getaffinity(0)
+        except (AttributeError, OSError):
+            allowed = set(range(os.cpu_count() or 1))
+    allowed = set(allowed)
+    groups = set()
+    for cpu in allowed:
+        path = devices/'system/cpu'/f'cpu{cpu}'/'topology'
+        siblings = _cpu_list(_read(path/'core_cpus_list') or _read(path/'thread_siblings_list'))
+        if cpu not in siblings:
+            groups.clear()
+            break
+        groups.add(frozenset(siblings & allowed))
+    valid = bool(groups) and sum(map(len, groups)) == len(allowed)
+    p = _cpu_list(_read(devices/'cpu_core/cpus')) & allowed
+    e = _cpu_list(_read(devices/'cpu_atom/cpus')) & allowed
+    known = valid and (p | e) == allowed and all(g <= p or g <= e for g in groups) and not (p & e)
+    return dict(logical_cpus=len(allowed), physical_cores=len(groups) if valid else None,
+                smt_visible=len(groups)<len(allowed) if valid else None,
+                performance_cores=sum(g <= p for g in groups) if known else None,
+                efficiency_cores=sum(g <= e for g in groups) if known else None)
+
+
+def cpu_plan(stage, slots, topology=None):
+    topo = topology or {}
+    physical = min(slots, topo.get('physical_cores') or slots)
+    # Avoid nesting a machine-wide BLAS team under image readers or pair workers.
+    # Leave scheduling to Linux; P/E information is not a CPU affinity mask.
+    p, e = topo.get('performance_cores'), topo.get('efficiency_cores')
+    capacity = physical if p is None or e is None else min(physical, p+(e+1)//2)
+    geometry = stage in ('source','superpoints','normals','segmentation','fine_point_grow','attributes')
+    threads = max(1, capacity//(2 if geometry else 3))
+    query = max(1, slots//2) if stage in ('targets','dino_visual') else slots
+    return dict(threads=threads, query_workers=query)
 
 
 def stage_environment(stage, env, info=None):
     if env.get('REALSG_EXECUTION') != 'auto':
         return env
     info = hardware() if info is None else info
-    plan = cpu_plan(stage, info['cpu_slots'])
+    topo = cpu_topology()
+    plan = cpu_plan(stage, info['cpu_slots'], topo)
+    if 'REALSG_QUERY_WORKERS' in env:
+        plan['query_workers'] = min(plan['query_workers'], max(1, int(env['REALSG_QUERY_WORKERS'])))
     threads = str(plan['threads'])
-    print(json.dumps(dict(event='execution_resources', stage=stage, **info, **plan)), flush=True)
+    print(json.dumps(dict(event='execution_resources', stage=stage, **info, **topo, **plan)), flush=True)
     return {**env, 'OMP_NUM_THREADS':threads, 'OPENBLAS_NUM_THREADS':threads,
             'MKL_NUM_THREADS':threads, 'REALSG_QUERY_WORKERS':str(plan['query_workers'])}
+
+
+def _query_limit(info):
+    # Bound thread stacks separately from the returned distances and indices.
+    slots = info['cpu_slots']
+    cap = int(os.environ.get('REALSG_QUERY_WORKERS', slots))
+    return max(1, min(slots, cap, (info['available_bytes']-GIB)//(16*1024**2)))
 
 
 def workers(size, default=4):
     if not automatic():
         return default
-    limit = os.environ.get('REALSG_QUERY_WORKERS')
-    count = int(limit) if limit is not None else cpu_plan('', hardware()['cpu_slots'])['query_workers']
-    return max(1, min(count, size//2048))
+    return max(1, min(_query_limit(hardware()), size//2048))
+
+
+def query_candidates(limit, topo):
+    # Include a physical-core trial before assuming SMT siblings are beneficial.
+    counts = {1, 2, 4, 8, 12, 16, 20, 24, 32, limit, limit//2,
+              topo.get('physical_cores'), topo.get('performance_cores')}
+    return sorted(w for w in counts if w and 0 < w <= limit)
+
+
+_query_plans = {}
+
+
+def query_workers(tree, points, k, task, *, upper=float('inf'), default=4, block=None):
+    """Probe actual query coordinates. Do not change the tree, distances or tie order."""
+    if not automatic():
+        return default
+    import numpy as np
+    from time import perf_counter
+    from statistics import median
+    info = hardware()
+    n = len(points)
+    rows = min(n, block or n)
+    limit = max(1, min(_query_limit(info), rows//1024))
+    if n < 131072 or limit < 2:
+        return max(1, min(limit, rows//2048))
+    sample_rows = min(rows, 49152, max(8192, n//32))
+    if info['available_bytes'] < 2*GIB + sample_rows*(64+48*k):
+        return 1
+    key = (task, k, upper, limit, block)
+    if key in _query_plans:
+        return _query_plans[key]
+    topo = cpu_topology()
+    counts = query_candidates(limit, topo)
+    # Include both edges of the scene without copying the entire point array.
+    try:
+        sample = points[np.linspace(0, n-1, sample_rows, dtype=np.int64)]
+    except MemoryError:
+        return 1
+    timings = {c:[] for c in counts}
+    start = perf_counter()
+    def run(count):
+        return tree.query(sample, k=k, distance_upper_bound=upper, workers=count)
+    try:
+        ref = run(1)
+    except MemoryError:
+        return 1
+    rejected = set()
+    for order in (counts, counts[::-1], counts):
+        for c in order:
+            if c in rejected:
+                continue
+            try:
+                before = perf_counter()
+                got = run(c)
+                elapsed = perf_counter()-before
+                if not all(np.array_equal(a,b) for a,b in zip(ref,got)):
+                    rejected.add(c)
+                else:
+                    timings[c].append(elapsed)
+                del got
+            except (MemoryError, RuntimeError) as exc:
+                if isinstance(exc, RuntimeError) and 'start new thread' not in str(exc):
+                    raise
+                rejected.update(w for w in counts if w >= c)
+        if perf_counter()-start > 2.0:
+            break
+    times = {c:median(t) for c,t in timings.items() if t and c not in rejected}
+    # Close results favor the smaller team, especially on asymmetric processors.
+    best = min(times.values(), default=0.)
+    selected = min((c for c,t in times.items() if t <= 1.05*best), default=1)
+    _query_plans[key] = selected
+    print(json.dumps(dict(event='cpu_query_calibration', task=task, k=k, rows=n,
+                          sample_rows=sample_rows, limit=limit, selected=selected,
+                          median_ms={c:round(1000*t,3) for c,t in times.items()},
+                          rejected=sorted(rejected), wall_s=perf_counter()-start, **topo)), flush=True)
+    return selected
+
+
+def resource_sample(pid, *, gpu=False):
+    """Worker counters and separately labeled whole-device metrics; best effort."""
+    import subprocess
+    proc = Path('/proc')/str(pid)
+    values = {'pid':pid, 'available_bytes':hardware()['available_bytes']}
+    for path, fields, scale in ((proc/'status', {'VmRSS':'rss_bytes','VmHWM':'peak_rss_bytes'},1024),
+                                (proc/'io', {'read_bytes':'read_bytes','write_bytes':'write_bytes'},1)):
+        for line in _read(path).splitlines():
+            key, _, value = line.partition(':')
+            if key in fields and value.split() and value.split()[0].isdigit():
+                values[fields[key]] = int(value.split()[0])*scale
+    stat = _read(proc/'stat')
+    parts = stat[stat.rfind(')')+2:].split()
+    if len(parts)>12:
+        values['cpu_seconds'] = (int(parts[11])+int(parts[12]))/os.sysconf('SC_CLK_TCK')
+    if gpu:
+        try:
+            result = subprocess.run(['nvidia-smi','--query-gpu=index,utilization.gpu,memory.used,memory.total',
+                                     '--format=csv,noheader,nounits'],capture_output=True,text=True,
+                                    timeout=1,check=True)
+            devices = []
+            for line in result.stdout.splitlines():
+                fields = [v.strip() for v in line.split(',')]
+                if len(fields)==4:
+                    devices.append(dict(zip(('index','busy_percent','used_mib','total_mib'),
+                                            (int(v) if v.isdecimal() else None for v in fields))))
+            values['whole_devices'] = devices
+        except (OSError,subprocess.SubprocessError):
+            pass
+    return values
 
 
 def cache_budget(available):
@@ -131,8 +286,14 @@ def gpu_plan(free, available):
     host = max(0, available-2*GIB)
     scale = min(8, max(1, min(gpu//(3*GIB), host//(4*GIB))))
     factor = 1 << (int(scale).bit_length()-1)
-    return dict(max_prompts=16, max_images=factor, projection_rows=262144*factor,
-                pool_masks=min(64,16*factor), max_pairs=factor)
+    prompts = 16
+    for count, minimum in ((32, 4), (64, 9), (128, 18)):
+        if gpu >= minimum*GIB and host >= 3*GIB:
+            prompts = count
+    # Small mask-pooling tiles need far less VRAM than a second full decoder.
+    pool = max(32 if gpu >= 4*GIB and host >= 3*GIB else 16, min(64,16*factor))
+    return dict(max_prompts=prompts, max_images=factor, projection_rows=262144*factor,
+                pool_masks=pool, max_pairs=factor)
 
 
 def cuda_plan(torch, stage):
@@ -151,7 +312,8 @@ def cuda_plan(torch, stage):
 
 if __name__ == '__main__':
     info = hardware()
-    print(json.dumps({**info, **cpu_plan('segmentation', info['cpu_slots']),
+    topo = cpu_topology()
+    print(json.dumps({**info, **topo, **cpu_plan('segmentation', info['cpu_slots'], topo),
                       'cache_bytes':cache_budget(info['available_bytes'])}, indent=2))
     import torch
     if torch.cuda.is_available():

@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from realsg.execution_tuning import workers
+from realsg.execution_tuning import query_workers
 
 def sha(path):
     h=hashlib.sha256()
@@ -44,7 +44,9 @@ def main():
     magnitude=np.linalg.norm(sums,axis=1);ambiguous=magnitude<=1e-6
     flip=(np.einsum('ij,ij->i',normal,sums)<0)&~ambiguous
     oriented=source['normals'].copy();oriented[flip]*=-1
-    _,nn=cKDTree(xyz).query(xyz,k=2,workers=workers(len(xyz)));neighbor=nn[:,1]
+    tree = cKDTree(xyz)
+    _,nn=tree.query(xyz,k=2,workers=query_workers(tree,xyz,2,'normals'));neighbor=nn[:,1]
+    del tree
     old_dot=np.einsum('ij,ij->i',source['normals'],source['normals'][neighbor])
     new_dot=np.einsum('ij,ij->i',oriented,oriented[neighbor])
     source['normals']=oriented
