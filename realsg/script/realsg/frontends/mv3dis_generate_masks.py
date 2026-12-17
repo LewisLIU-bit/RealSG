@@ -77,6 +77,16 @@ def load_frame_checkpoint(frame,dst,receipt):
     return saved
 
 
+def check_parts_receipt(policy, row):
+    recipe = policy.get('shared_parts')
+    record = row.get('shared_parts')
+    if recipe is None and record is None:
+        return
+    if (not recipe or not record or record.get('version') != recipe['version']
+            or len(record.get('outputs', [])) != row['mask_count']):
+        raise ValueError('Frame does not match frozen shared AMG recipe')
+
+
 def main():
     import cv2
     import torch
@@ -84,7 +94,7 @@ def main():
     from sam2.build_sam import build_sam2
     from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
     from sam2.sam2_image_predictor import SAM2ImagePredictor
-    from realsg.frontends import amg_refine
+    from realsg.frontends import amg_refine, amg_parts
 
     ap=argparse.ArgumentParser();ap.add_argument('--reuse-mask-pool');ap.add_argument('--source-manifest',required=True);ap.add_argument('--output',required=True);ap.add_argument('--limit',type=int,default=0);ap.add_argument('--rotate-clockwise90',action='store_true');ap.add_argument('--crop-n-layers',type=int,default=0);a=ap.parse_args()
     source=json.loads(Path(a.source_manifest).read_text());out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
@@ -99,7 +109,12 @@ def main():
     # Freeze the AMG recipe separately from the input/model checks. Existing
     # runs can finish with the same grid and refinement recipe they started with.
     saved=json.loads(policy_path.read_text()) if policy_path.is_file() else None
-    if saved is not None:
+    if saved is None or 'shared_parts' in saved:
+        if saved is None and (any(out.glob('*.npz')) or (out/'mask_manifest.json').exists()):
+            raise ValueError('AMG archive lacks frozen policy; use a clean output directory')
+        policy['shared_parts']=amg_parts.POLICY
+        policy['parts_source_sha256']=sha(amg_parts.__file__)
+    else:
         policy['points_per_side']=saved['points_per_side']
         policy['generator_sha256']=saved['generator_sha256']
         refinement=saved.get('large_mask_refinement')
@@ -111,16 +126,18 @@ def main():
     policy=freeze_policy(policy_path,policy)
     reused={}
     if a.reuse_mask_pool:
-        import shutil
         origin=Path(a.reuse_mask_pool).resolve(strict=True)
         prior=json.loads((origin/'mask_manifest.json').read_text())
-        ignored={'source_manifest_sha256','generator_sha256','refinement_source_sha256'}
+        ignored={'source_manifest_sha256'}
+        if 'shared_parts' not in policy:
+            ignored.update({'generator_sha256','refinement_source_sha256'})
         if {k:v for k,v in prior['policy'].items() if k not in ignored} != {k:v for k,v in policy.items() if k not in ignored}:
             raise ValueError('AMG reuse model/code/generation parameters differ')
         old={str(f['frame_id']):f for f in prior['frames']}
         for f in source['frames']:
             fid=str(f['frame_id']);row=old.get(fid)
             if row is None or row['rgb_sha256']!=sha(f['rgb']):continue
+            check_parts_receipt(policy,row)
             source_mask=Path(row['mask_path'])
             if sha(source_mask)!=row['mask_sha256']:raise ValueError('AMG reuse mask changed')
             dst=out/(fid+'.npz');receipt=out/(fid+'.json')
@@ -140,6 +157,7 @@ def main():
         fid=frame['frame_id'];dst=out/(fid+'.npz');receipt=out/(fid+'.json')
         saved=load_frame_checkpoint(frame,dst,receipt)
         if saved is not None:
+            check_parts_receipt(policy,saved)
             rows.append(saved);continue
         if dst.exists() or receipt.exists():
             print(json.dumps({'frame_id':fid,'status':'recomputing_incomplete_amg_checkpoint'}),flush=True)
@@ -150,13 +168,16 @@ def main():
                 crop_amg=SAM2AutomaticMaskGenerator(model,points_per_side=policy['large_mask_refinement']['crop_grid'],
                     points_per_batch=policy['points_per_batch'],pred_iou_thresh=policy['pred_iou_thresh'],
                     stability_score_thresh=policy['stability_score_thresh'],output_mode='binary_mask')
+            if 'large_mask_refinement' in policy or 'shared_parts' in policy:
                 predictor=SAM2ImagePredictor(model)
         image=cv2.cvtColor(cv2.imread(frame['rgb']),cv2.COLOR_BGR2RGB)
         model_image=np.rot90(image,k=3).copy() if a.rotate_clockwise90 else image
         torch.cuda.reset_peak_memory_stats();torch.cuda.synchronize();start=time.perf_counter()
-        refinement=None
+        refinement=parts=None
         with torch.inference_mode(),torch.autocast('cuda',dtype=torch.bfloat16):
             anns=amg.generate(model_image)
+            if 'shared_parts' in policy:
+                anns,parts=amg_parts.decompose(model_image,anns,predictor,policy['shared_parts'])
             if 'large_mask_refinement' in policy:
                 anns,refinement=amg_refine.refine_large_masks(model_image,anns,crop_amg,predictor,policy['large_mask_refinement'])
         torch.cuda.synchronize();elapsed=time.perf_counter()-start
@@ -175,6 +196,7 @@ def main():
         row={'frame_id':fid,'rgb':frame['rgb'],'rgb_sha256':sha(frame['rgb']),'mask_path':str(dst),'mask_sha256':sha(dst),
              'mask_count':len(anns),'elapsed_s':elapsed,'peak_allocated_bytes':torch.cuda.max_memory_allocated(),
              'peak_reserved_bytes':torch.cuda.max_memory_reserved(),'width':image.shape[1],'height':image.shape[0],'rotation_inverse_checked':True,'model_input_shape':list(model_image.shape)}
+        if parts is not None:row['shared_parts']=parts
         if refinement is not None:row['large_mask_refinement']=refinement
         atomic_json(receipt,row);rows.append(row);print(json.dumps(row),flush=True)
     report(len(frames),len(frames),'frames','AMG',force=True)

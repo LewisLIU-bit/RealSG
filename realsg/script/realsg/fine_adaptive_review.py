@@ -63,7 +63,11 @@ def point_witnesses(points,rows,reason,owner,runner,locked):
     rows=np.asarray(rows);reason=np.asarray(reason);owner=np.asarray(owner);runner=np.asarray(runner)
     # Isolated missing normals/long paths alone are insufficient to spend GPT.
     eligible=(reason.astype(int)&(2|8|32))>0
-    eligible &= (np.asarray(locked)==0)&(runner>0)&(runner!=owner)
+    eligible &= (runner>0)&(runner!=owner)
+    # Joint growth flags long disconnected fallback with bits 1 and 64.
+    # It has no runner, but deserves a visible witness if budget permits.
+    eligible |= (reason.astype(int)&65)==65
+    eligible &= np.asarray(locked)==0
     idx=np.flatnonzero(eligible)
     if not len(idx):return np.array([],np.int64),{'eligible_points':0,'regions':0}
     cells=np.floor(points[rows[idx]]/POLICY['point_region_size_m']).astype(np.int64)
@@ -97,6 +101,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
     from .runtime_profile import PROFILE
     out=Path(out);folder=out/'point_review';folder.mkdir(exist_ok=True)
     with np.load(out/'point_growth_draft.npz') as z:state={k:z[k].copy() for k in z.files}
+    vetoes={int(k[5:]):v for k,v in state.items() if k.startswith('veto_')}
     owner=state['owner'].copy();original_lock=state['locked_owner'].copy();locked=original_lock.copy();origin=state['assignment_origin'].copy()
     coarse_owner=np.load(Path(coarse)/'final_owner.npy')
     metadata=json.loads((out/'mask_assignment_receipt.json').read_text())['metadata']
@@ -175,6 +180,18 @@ def review_joint_points(out,coarse,inventory,tables,settings):
         # roots are checked against the full required set below, even on replay.
         pending=set(map(int,targets)).intersection(choices)
         audits[p]['without_visible_evidence']=len(targets)-len(pending)
+        def allowed_ids(row):
+            result=[]
+            for key,entity in metadata.items():
+                if int(entity['parent_id']) != pid:
+                    continue
+                denied=vetoes.get(int(key))
+                if denied is not None:
+                    pos=np.searchsorted(denied,row)
+                    if pos<len(denied) and denied[pos]==row:
+                        continue
+                result.append(entity['entity_id'])
+            return result
         parent_plans=[]
         # Bounded local cover. Persist the exact plan before any dispatch for resume.
         saved_plan=folder/('parent_'+p+'_plan.json');reserved=ledger
@@ -199,7 +216,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                 pts=[]
                 for r in selected:
                     point={'point_id':'p'+p+'s'+str(r),'parent_id':int(pid),'source_row':r,'frame_id':fid,
-                        'candidates':[e['entity_id'] for e in table['entities']],
+                        'candidates':allowed_ids(r),
                         'observations':[next(o for o in choices[r] if o['frame_id']==fid)]}
                     if r in roots:
                         point['root_candidate']=True
@@ -241,7 +258,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                 pts=[]
                 for r in selected:
                     point={'point_id':'p'+p+'s'+str(r),'parent_id':int(pid),'source_row':r,'frame_id':fid,
-                        'candidates':[e['entity_id'] for e in table['entities']],
+                        'candidates':allowed_ids(r),
                         'observations':[next(o for o in choices[r] if o['frame_id']==fid)]}
                     if r in required:
                         point['root_candidate']=True;point['root_identity_candidates']=list(point['candidates'])
@@ -269,9 +286,9 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                 fid=max(candidates,key=lambda f:(sum(any(o['frame_id']==f for o in choices.get(r,[])) for r in pending),f in reserved.get('task_frames',[]),f))
                 selected=sorted(r for r in pending if any(o['frame_id']==fid for o in choices.get(r,[])))[:24]
                 pts=[{'point_id':'p'+p+'s'+str(r),'parent_id':int(pid),'source_row':r,'frame_id':fid,
-                      'candidates':[e['entity_id'] for e in table['entities']],
+                      'candidates':allowed_ids(r),
                       'observations':[next(o for o in choices[r] if o['frame_id']==fid)],
-                      'root_candidate':True,'root_identity_candidates':[e['entity_id'] for e in table['entities']]}
+                      'root_candidate':True,'root_identity_candidates':allowed_ids(r)}
                      for r in selected]
                 plan={'points':pts,'parent_id':int(pid),'reference_frames':table['seed_frames'],
                       'entities':table['entities'],'seed_labels':table['labels']}
@@ -295,6 +312,8 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                     or (not continue_points and not is_mandatory)):
                 continue
             if not allowance(inventory,tables,ledger,batch)['accepted']:raise ValueError('Saved point plan exceeds shared allowance')
+            if any(not set(pt['candidates']) <= set(allowed_ids(pt['source_row'])) for pt in batch['points']):
+                raise ValueError('Stale point review candidates violate spatial veto')
             target=folder/p/str(n)
             cached=completed_point_review(target,batch)
             if cached is None:
@@ -316,8 +335,11 @@ def review_joint_points(out,coarse,inventory,tables,settings):
     for pid in sorted(affected):
         rows=np.flatnonzero(coarse_owner==pid);ids=[int(k) for k,v in metadata.items() if v['parent_id']==pid]
         with PROFILE.span('local.fine_point_review_regrowth',parent_id=pid):
-            owner[rows],detail=complete_parent_points(points,normals,colors,rows,locked[rows],ids)
+            owner[rows],detail=complete_parent_points(points,normals,colors,rows,locked[rows],ids,vetoes=vetoes)
+        audits[str(pid)]['regrowth']=detail
         origin[rows[locked[rows]==0]]=ORIGIN['geometry']
+    if any(np.any(owner[idx]==eid) for eid,idx in vetoes.items()):
+        raise ValueError('Point review reintroduced a spatially vetoed identity')
     # Each required root's accepted GPT assignment above becomes its actual
     # reviewed lock. If any such task lacks a response, fail before completion.
     reviewed_rows={int(point['source_row']) for batch in plans for point in batch['points']}

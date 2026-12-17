@@ -46,6 +46,8 @@ def freeze_mask_assignments(inventory,tables,drafts):
         for e in sorted(table['entities'],key=lambda x:x['entity_id']):
             count+=1;metadata[str(count)]={**e,'parent_id':int(pid)}
         excluded=set(draft.get('withheld_point_masks',[]))
+        if not set(draft.get('spatial_rejections',{})) <= excluded:
+            raise ValueError('Spatial rejection missing from withheld masks')
         if not excluded<=set(draft['labels'])-set(table['labels']):
             raise ValueError('Invalid withheld point mask')
         withheld.update(excluded)
@@ -67,7 +69,7 @@ class SeedState:
     audit: dict
 
 
-def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,original_seed_keys=()):
+def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,original_seed_keys=(),vetoes=None):
     """Independent view-group votes for voxel collisions; raw labels stay intact."""
     coarse=np.asarray(coarse_owner);n=len(coarse);groups=frame_groups or {}
     metadata=receipt['metadata'];numeric={v['entity_id']:int(k) for k,v in metadata.items()}
@@ -81,6 +83,8 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
             rows=rows_of(m);value=numeric[receipt['labels'][key]]
             low[rows]=np.minimum(low[rows],value);high[rows]=np.maximum(high[rows],value)
         seed_owner=np.where(low==high,high,0)
+    vetoes=vetoes or {}
+    denied_count=0
     grouped={};withheld=set(receipt.get('withheld_point_masks',[]));deferred=[];usable=[];blocked=0
     for m in records:
         key=mask_key(m);eid=receipt['labels'][key];value=numeric[eid]
@@ -110,8 +114,14 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
     for value in sorted(map(int,metadata)):
         counts=np.zeros(n,np.uint16)
         for (v,group),parts in grouped.items():
-            if v==value:
-                sr=np.unique(np.concatenate(parts));counts[sr]+=1
+            if v!=value:
+                continue
+            sr=np.unique(np.concatenate(parts))
+            if value in vetoes:
+                allowed = np.setdiff1d(sr,vetoes[value],assume_unique=True)
+                denied_count += len(sr)-len(allowed)
+                sr = allowed
+            counts[sr]+=1
         hit=counts>0;lower[hit]=np.minimum(lower[hit],value);upper[hit]=np.maximum(upper[hit],value)
         total+=counts;better=counts>best
         second=np.where(better,best,np.maximum(second,counts))
@@ -137,7 +147,7 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
         sr=np.unique(np.concatenate(parts));sr=sr[conflict[sr]]
         owner[sr]=0;unresolved[sr]=True;chosen[sr]=False
     origin=np.zeros(n,np.uint8);origin[owner>0]=ORIGIN['mask'];origin[chosen]=ORIGIN['source_vote']
-    audit={'mask_supported_points':int((upper>0).sum()),'voxel_collisions':int(conflict.sum()),
+    audit={'spatial_veto_group_votes':denied_count,'mask_supported_points':int((upper>0).sum()),'voxel_collisions':int(conflict.sum()),
            'raw_boundary_review_points':len(raw_boundary),
            'voted_collision_points':int(chosen.sum()),'collision_review_points':int(unresolved.sum()),
            'independent_group_counts':{str(v):len({g for k,g in grouped if k==v}) for v in sorted(map(int,metadata))},
@@ -323,16 +333,26 @@ def build_parent_point_graph(points,normals,colors,parent_rows,policy=None):
     return PointGraph(rows,matrix,geometric,valid,p)
 
 
-def _compete(matrix,locked,fixed_ids):
+def _compete(matrix,locked,fixed_ids,*,vetoes=None):
     unknown=np.flatnonzero(locked==0);anchors=np.flatnonzero(locked>0);n=len(unknown)
     uu=matrix[unknown][:,unknown].tocsr();edge=matrix[unknown][:,anchors].tocoo()
     best=np.full(n,np.inf);second=best.copy();winner=np.zeros(n,np.int32);runner=winner.copy();weakest=np.full(n,np.inf)
     for identity in sorted(fixed_ids):
+        allowed = None
+        if vetoes and identity in vetoes:
+            allowed = ~np.isin(unknown, vetoes[identity], assume_unique=True)
         selected=locked[anchors[edge.col]]==identity;initial=np.full(n,np.inf)
+        if allowed is not None:
+            selected &= allowed[edge.row]
         np.minimum.at(initial,edge.row[selected],edge.data[selected]);b=np.flatnonzero(np.isfinite(initial))
         if not len(b):continue
         root=coo_matrix((initial[b],(np.zeros(len(b),int),b)),shape=(1,n)).tocsr()
-        extended=vstack([hstack([uu,csr_matrix((n,1))]),hstack([root,csr_matrix((1,1))])],format='csr')
+        # Remove forbidden destinations before Dijkstra: they cannot relay
+        # the identity to other points, not even as intermediate hops.
+        edges = uu if allowed is None else uu.multiply(allowed[None,:]).tocsr()
+        if allowed is not None:
+            edges.eliminate_zeros()
+        extended=vstack([hstack([edges,csr_matrix((n,1))]),hstack([root,csr_matrix((1,1))])],format='csr')
         all_dist,pred=dijkstra(extended,directed=True,indices=n,return_predecessors=True)
         dist=all_dist[:n];parent=pred[:n];reachable=np.isfinite(dist)
         # Pointer doubling computes the maximum edge cost along each winning
@@ -353,7 +373,7 @@ def _compete(matrix,locked,fixed_ids):
     return unknown,winner,runner,best,second,weakest
 
 
-def grow_points_fixed_ids(graph,locked_owner,fixed_ids,conflict_rows=()):
+def grow_points_fixed_ids(graph,locked_owner,fixed_ids,conflict_rows=(),*,vetoes=None):
     """Return local parent arrays. Locks are excluded from every writable path."""
     locked=np.asarray(locked_owner,np.int32)
     if locked.shape!=(len(graph.rows),) or not set(locked[locked>0])<=set(fixed_ids) or not fixed_ids:
@@ -364,7 +384,7 @@ def grow_points_fixed_ids(graph,locked_owner,fixed_ids,conflict_rows=()):
     if len(fixed_ids)==1:
         owner[u]=fixed_ids[0]
     elif len(u):
-        u,win,r,d1,d2,weakest=_compete(graph.matrix,locked,fixed_ids)
+        u,win,r,d1,d2,weakest=_compete(graph.matrix,locked,fixed_ids,vetoes=vetoes)
         owner[u]=win;best[u]=d1;second[u]=d2;runner[u]=r
         finite=np.isfinite(d1);both=finite&np.isfinite(d2);margin=np.ones(len(u))
         margin[both]=(d2[both]-d1[both])/np.maximum(d1[both]+d2[both],1e-12)
@@ -373,7 +393,7 @@ def grow_points_fixed_ids(graph,locked_owner,fixed_ids,conflict_rows=()):
         reason[u[finite&(d1>graph.policy['maximum_cost'])]]|=4
         # One bounded perturbation checks sensitivity to evidence coefficients.
         altered=graph.geometric+(graph.matrix-graph.geometric)*(1-graph.policy['stability_scale'])
-        _,other,_,_,_,_=_compete(altered.tocsr(),locked,fixed_ids)
+        _,other,_,_,_,_=_compete(altered.tocsr(),locked,fixed_ids,vetoes=vetoes)
         reason[u[finite&(other!=win)]]|=8
         reason[u[~graph.normal_valid[u]]]|=16
         reason[u[finite&(weakest>graph.policy['maximum_single_edge_cost'])]]|=128

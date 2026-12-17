@@ -53,6 +53,34 @@ class SegMASt3RAdapter:
         self.pool=masked_average_pooling
         self.load_seconds=time.perf_counter()-start
 
+    def mutual_score(self, pair, first, second):
+        """Published Sinkhorn+dustbin reciprocal decision on cached descriptors.
+
+        An original AMG region can occur in several parents. Compete once per
+        original region, with the parent-local 3-D check done by the caller.
+        """
+        import torch
+        self._load()
+        def unique(side, record):
+            indices = {}
+            desc = pair['desc_'+side]
+            for i, mask in enumerate(pair['masks_'+side]):
+                if np.isfinite(desc[i]).all():
+                    indices.setdefault(mask['amg_index'], i)
+            if record['amg_index'] not in indices:
+                return None, None
+            x = torch.from_numpy(desc[list(indices.values())].T[None]).to(self.model.device)
+            return x, list(indices).index(record['amg_index'])
+        a, i = unique('a', first)
+        b, j = unique('b', second)
+        if i is None or j is None:
+            return 0.
+        with torch.inference_mode():
+            prob = self.model.feature_matcher(a, b).exp()[0]
+            if int(prob[i].argmax()) != j or int(prob[:, j].argmax()) != i:
+                return 0.
+            return float(prob[i, j])
+
     def infer_mask_features(self,frame_a,frame_b,masks_a,masks_b):
         self._load()
         import torch,cv2

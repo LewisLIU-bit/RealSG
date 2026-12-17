@@ -45,6 +45,13 @@ of door IDs under a hob for another pair around the corner beside a sink.
 Use stable neighbors, hinges, and visible seams, not image-side or category alone.
 Multiple fragments of one item are not separate instances. A broad mask spanning
 several items is not evidence that their individually visible parts are one item.
+CABINET HARDWARE: a drawer pull belongs to that exact drawer front; a cabinet
+handle or knob belongs to the exact door it is mounted on. Use ONE ID for the
+panel and its hardware, never a separate handle ID or the fixed cabinet body.
+If one view shows the panel with its pull and another separates them, keep the
+combined mask intact and give both separate masks that same panel ID. Locate the
+mounting panel by seams and the full stack across views, not visible row number.
+Do not merge different panels or absorb loose objects such as game controllers.
 '''
 SEED_PROMPT=_SEED_TASK.replace('{mask_instruction}',
     'Check each mask against the other views before assigning it.')+INSTANCE_CHECK+'''

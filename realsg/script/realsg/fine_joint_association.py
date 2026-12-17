@@ -17,7 +17,11 @@ from .stage_evidence import asset,nested_assets
 from .gpt_vision import atomic_json
 from .runtime_profile import timed,PROFILE
 
-POLICY={'schema':'joint_fixed_k_candidate_v1','appearance_temperature':.05,
+POLICY={'schema':'joint_metric_veto_review_v3','hard_max_m':.30,
+        'hard_near_m':.02,'hard_relative_m':.06,'hard_ratio':4.,
+        'hard_point_near_m':.05,'bridge_min_rows':128,'bridge_min_score':.5,
+        'bridge_radius_m':.02,'bridge_max_checks':4,'bridge_max_per_parent':2,
+        'appearance_temperature':.05,
         'spatial_scale_m':.05,'spatial_weight':.5,'samples_per_mask':128,
         'alternative_graph_alpha':.8,'graph_iterations':100,
         'graph_overlap_fraction':.15,'review_gap':.15,'review_maximum_frames':20,
@@ -55,7 +59,38 @@ def joint_distribution(appearance,distances,policy=None):
     return softmax(a/p['appearance_temperature']+p['spatial_weight']*geo,axis=1)
 
 
-def direct_anchor_evidence(supports, indices, labels, entities, point_count, policy):
+def spatial_veto(distance, policy=POLICY):
+    """No appearance score can buy a physically incompatible association.
+
+    A missing exclusive anchor is unknown, not zero distance. A row with
+    no physically supported candidate must abstain, not pick the least bad.
+    """
+    d = np.asarray(distance, float)
+    nearest = d.min(axis=1, keepdims=True)
+    return (~np.isfinite(d) | (d > policy['hard_max_m']) |
+            ((nearest < policy['hard_near_m']) & (d > policy['hard_relative_m']) &
+             (d > policy['hard_ratio'] * nearest)))
+
+
+def exclusive_trees(points, supports, index, anchors, entities):
+    owner = np.full(len(points), -1, np.int32)
+    for key, eid in anchors.items():
+        rows = supports[index[key]]
+        code = entities.index(eid)
+        owner[rows] = np.where((owner[rows] == -1) | (owner[rows] == code), code, -2)
+    return {code: cKDTree(points[owner == code]) for code in range(len(entities))
+            if np.any(owner == code)}
+
+
+def anchor_distances(points, samples, trees, count):
+    distance = np.full((len(samples), count), np.inf)
+    for i, rows in enumerate(samples):
+        for code, tree in trees.items():
+            distance[i, code] = np.median(tree.query(points[rows])[0])
+    return distance
+
+
+def direct_anchor_evidence(supports, indices, labels, entities, point_count, policy, supplemental=None):
     """Vote only with exact fused source rows claimed by one seed identity."""
     low=np.full(point_count,len(entities),np.int32);high=np.full(point_count,-1,np.int32)
     codes={eid:i for i,eid in enumerate(entities)}
@@ -64,10 +99,16 @@ def direct_anchor_evidence(supports, indices, labels, entities, point_count, pol
         low[rows]=np.minimum(low[rows],code);high[rows]=np.maximum(high[rows],code)
     anchors=np.where(low==high,high,-1)
     results=[]
-    for rows in supports:
+    for row_index,rows in enumerate(supports):
         values=anchors[rows];counts=np.bincount(values[values>=0],minlength=len(entities));n=len(rows)
         mixed=np.count_nonzero((counts>=policy['mixed_min_points']) & (counts>=n*policy['mixed_min_fraction']))>=2
         best=int(counts.argmax());hits=int(counts[best])
+        # A coarse body answer must not annex several separately observed
+        # parts merely because none covers 15% of the whole broad mask.
+        if supplemental and row_index in supplemental:
+            chosen = counts[supplemental[row_index]]
+            mixed |= (np.count_nonzero(counts >= max(24, .05*n)) >= 2 and
+                      hits >= .10*n and hits >= 2*max(1, chosen))
         strong=(not mixed and hits>=policy['anchor_min_points'] and hits>=n*policy['anchor_min_fraction']
                 and hits>=counts.sum()*policy['anchor_dominance'])
         results.append((entities[best] if strong else None,bool(mixed)))
@@ -330,6 +371,7 @@ def group_cross_frame_masks(records, supports, predictions, confidence, protecte
 
 class ParentEvidence:
     def __init__(self,inventory,parent_id,table,pair_cache,out,points,policy=None,*,normals=None):
+        self.pair_cache=pair_cache
         self.normals=normals
         self.inventory=inventory;self.pid=int(parent_id);self.table=table;self.policy={**POLICY,**(policy or {})}
         self.records=[m for m in inventory['masks'] if int(m['parent_id'])==self.pid]
@@ -385,6 +427,86 @@ class ParentEvidence:
         model.appearance=np.column_stack(columns)
         return model.infer({k:aliases.get(e,e) for k,e in extra_labels.items()})
 
+    def reviewed_bridges(self, extra, rejected, withheld, direct, distance):
+        """One non-recursive extension of a reviewed planar part, never a seed rewrite.
+
+        A separate camera must see the two reviewed pieces in ONE surface mask.
+        Both links must be reciprocal under the official head. No transitive
+        closure, no two weak guesses bootstrapping each other.
+        """
+        p = self.policy
+        minimum = p['bridge_min_rows']
+        radius = p['bridge_radius_m']
+        eligible = {k for k in extra if k not in withheld and len(self.supports[self.index[k]]) >= minimum}
+        result = {}
+        indoor = {e['entity_id'] for e in self.table['entities'] if e.get('disposition') != 'exclude_outdoor'}
+        def group(i):
+            f = self.records[i]['frame_id']
+            return self.groups.get(f,f)
+        def link(i,j):
+            a,b = self.records[i],self.records[j]
+            pair = self.pair_cache.get_or_compute(a['frame_id'],b['frame_id'])
+            return self.pair_cache.backend.mutual_score(pair,a,b)
+        def plane(i):
+            x = self.points[self.supports[i]].astype(float)
+            x -= x.mean(0)
+            normal = np.linalg.eigh(x.T @ x)[1][:,0]
+            return normal if np.quantile(np.abs(x @ normal),.9) <= .01 else None
+        def coverage(tree,x):
+            return np.isfinite(tree.query(x,distance_upper_bound=radius)[0])
+        tasks = []
+        for key in sorted(eligible.intersection(rejected)):
+            i = self.index[key]
+            eid = extra[key]
+            # Relative conflicts, mixed surfaces and distant isolated objects
+            # are not candidates for this repair.
+            if eid not in indoor or distance[i].min() < .05 or direct[i][0] is not None:
+                continue
+            normal = plane(i)
+            if normal is None:
+                continue
+            src = self.points[self.supports[i]]
+            a = cKDTree(src)
+            for ref in sorted(eligible.difference(rejected)):
+                j = self.index[ref]
+                if extra[ref] != eid or group(i) == group(j):
+                    continue
+                other = plane(j)
+                if other is None or abs(normal @ other) < .98:
+                    continue
+                b = cKDTree(self.points[self.supports[j]])
+                if np.median(b.query(src)[0]) > p['hard_max_m']:
+                    continue
+                for t, rows in enumerate(self.supports):
+                    if (len(rows) < minimum or group(t) in (group(i), group(j)) or
+                        self.keys[t] in extra or self.keys[t] in self.table['labels'] or
+                        direct[t][1] or direct[t][0] not in (None, eid)):
+                        continue
+                    x = self.points[rows]
+                    left = coverage(a,x)
+                    if left.mean() < .2:
+                        continue
+                    right = coverage(b,x)
+                    balance = min(left.mean(), right.mean())
+                    if balance < .2 or (left | right).mean() < .85:
+                        continue
+                    middle = plane(t)
+                    if middle is None or abs(normal @ middle) < .98:
+                        continue
+                    seen = coverage(cKDTree(x),src).mean()
+                    if seen >= .8:
+                        tasks.append((-balance,-seen,key,ref,t))
+        for _,_,key,ref,t in sorted(tasks)[:p['bridge_max_checks']]:
+            if key in result or len(result) >= p['bridge_max_per_parent']:
+                continue
+            first = link(self.index[key],t)
+            if first < p['bridge_min_score']:
+                continue
+            second = link(t,self.index[ref])
+            if second >= p['bridge_min_score']:
+                result[key] = {'reference':ref,'via':self.keys[t], 'mutual_scores':[first,second]}
+        return result
+
     @timed("local.fine_identity_inference")
     def infer(self,extra_labels=None):
         labels={**self.table['labels']};extra_labels=extra_labels or {}
@@ -394,29 +516,64 @@ class ParentEvidence:
         if K==1:
             return {'labels':{k:self.entities[0] for k in self.keys},'confidence':{},'weak_keys':[],
                     'seed_keys':sorted(self.table['labels']),'review_keys':[],'candidates':{},'audit':{'single_identity':True},'proposal_only':True}
-        direct=direct_anchor_evidence(self.supports,self.index,self.table['labels'],self.entities,len(self.points),self.policy)
+        direct=direct_anchor_evidence(self.supports,self.index,self.table['labels'],self.entities,len(self.points),self.policy,
+            {self.index[k]:self.entities.index(e) for k,e in extra_labels.items()})
         withheld={k for k,(winner,mixed) in zip(self.keys,direct)
                   if k not in self.table['labels'] and (mixed or
                       (k in extra_labels and winner is not None and extra_labels[k]!=winner))}
-        # A disputed supplemental mask keeps its recorded label but cannot
-        # seed distance estimates or spread its label through the graph.
-        graph_labels={k:e for k,e in labels.items() if k not in withheld}
-        low=np.full(len(self.points),K,np.int32);high=np.full(len(self.points),-1,np.int32)
-        for k,e in graph_labels.items():
-            r=self.supports[self.index[k]];value=self.entities.index(e)
-            np.minimum.at(low,r,value);np.maximum.at(high,r,value)
-        known=(low==high)&(high>=0)
-        trees={e:cKDTree(self.points[np.flatnonzero(known&(high==e))]) for e in range(K) if np.any(known&(high==e))}
-        distance=np.full((n,K),np.inf)
-        for i,r in enumerate(self.samples):
-            for e,tr in trees.items():distance[i,e]=np.median(tr.query(self.points[r],workers=1)[0])
-        q=joint_distribution(self.appearance,distance,self.policy)
+        # A supplemental answer must pass against the original anchors BEFORE
+        # adding its own measurements. Otherwise it certifies itself at zero m.
+        seeds = self.table['labels']
+        trees = exclusive_trees(self.points, self.supports, self.index, seeds, self.entities)
+        distance = anchor_distances(self.points, self.samples, trees, K)
+        veto = spatial_veto(distance, self.policy)
+        rejected = {}
+        for k, eid in extra_labels.items():
+            if k not in seeds and veto[self.index[k], self.entities.index(eid)]:
+                rejected[k] = eid
+        bridges = self.reviewed_bridges(extra_labels,rejected,withheld,direct,distance) if rejected else {}
+        for key in bridges:
+            rejected.pop(key)
+        withheld.update(rejected)
+        graph_labels = {k:e for k,e in labels.items() if k not in withheld}
+        if graph_labels != seeds:
+            trees = exclusive_trees(self.points, self.supports, self.index, graph_labels, self.entities)
+            distance = anchor_distances(self.points, self.samples, trees, K)
+            # Only the measured footprint of a separately verified bridge may
+            # extend the anchor surface. A close rival still retains its veto.
+            for key,proof in bridges.items():
+                code = self.entities.index(extra_labels[key])
+                surface = np.union1d(self.supports[self.index[key]], self.supports[self.index[proof['via']]])
+                tree = cKDTree(self.points[surface])
+                for row in np.flatnonzero(veto[:,code] & (distance[:,code] < self.policy['bridge_radius_m'])):
+                    coverage = tree.query(self.points[self.samples[row]])[0]
+                    if np.mean(coverage < self.policy['bridge_radius_m']) >= .85:
+                        veto[row,code] = False
+            veto |= spatial_veto(distance, self.policy)
+        q = joint_distribution(self.appearance, distance, self.policy)
+        codes = {e:i for i,e in enumerate(self.entities)}
+        for i,k in enumerate(self.keys):
+            # Preserve the unconstrained proposal for diagnosis, but abstain
+            # instead of renormalizing weak alternatives into certain votes.
+            candidate = direct[i][0] or self.entities[int(q[i].argmax())]
+            if k not in labels and veto[i, codes[candidate]]:
+                rejected[k] = candidate
+                withheld.add(k)
+        for k,eid in graph_labels.items():
+            veto[self.index[k], codes[eid]] = False
+        evidence = np.where(veto, 0., q)
+        inactive = np.array([k in withheld for k in self.keys], dtype=bool)
+        evidence[inactive] = 0.
         graph=self.graph;w=diags(1/np.maximum(graph.sizes,1))@graph.counts;w=w.maximum(w.T).tocsr()
         w.data=np.minimum(w.data,1);w.data[w.data<self.policy['graph_overlap_fraction']]=0;w.eliminate_zeros()
+        if inactive.any():
+            active = diags((~inactive).astype(float))
+            w = (active @ w @ active).tocsr()
         degree=np.asarray(w.sum(1)).ravel();P=diags(1/np.maximum(degree,1e-12))@w
-        alpha=self.policy['alternative_graph_alpha'];alternative=q.copy()
+        alpha=self.policy['alternative_graph_alpha'];alternative=evidence.copy()
         for _ in range(self.policy['graph_iterations']):
-            new=(1-alpha)*q+alpha*(P@alternative);new[degree==0]=q[degree==0]
+            new=(1-alpha)*evidence+alpha*(P@alternative);new[degree==0]=evidence[degree==0]
+            new[veto]=0.
             for k,e in graph_labels.items():new[self.index[k]]=0;new[self.index[k],self.entities.index(e)]=1
             delta=np.max(np.abs(new-alternative));alternative=new
             if delta<1e-6:break
@@ -426,11 +583,12 @@ class ParentEvidence:
         for k,e in graph_labels.items():reach[self.index[k],self.entities.index(e)]=1
         anchor=reach.copy()
         for _ in range(self.policy['graph_iterations']):
-            nxt=np.maximum(anchor,alpha*(P@reach))
+            nxt=np.maximum(anchor,alpha*(P@reach));nxt[veto]=0.
             if np.max(np.abs(nxt-reach))<1e-6:reach=nxt;break
             reach=nxt
         strength=reach.max(axis=1);trust=np.minimum(.5,strength)[:,None]
-        proposal=(1-trust)*q+trust*alternative
+        proposal=(1-trust)*evidence+trust*alternative
+        proposal[inactive]=q[inactive]  # diagnostic labels only, never votes
         predictions={};confidence={}
         for i,k in enumerate(self.keys):
             best=int(proposal[i].argmax());order=np.sort(proposal[i]);gap=float(order[-1]-order[-2]);unstable=int(alternative[i].argmax())!=best
@@ -450,6 +608,12 @@ class ParentEvidence:
         anchors={key:direct[i][0] for i,key in enumerate(self.keys) if key not in labels and direct[i][0] is not None}
         groups=enforce_raw_equivalence(self.records,predictions,labels,confidence,self.entities,anchors,
             supports=self.supports,policy=self.policy)
+        def check_spatial_winners():
+            for k, eid in predictions.items():
+                if k not in labels and veto[self.index[k], codes[eid]]:
+                    rejected.setdefault(k, eid)
+                    withheld.add(k)
+        check_spatial_winners()
         for key,winner in anchors.items():
             if predictions[key]!=winner:
                 withheld.add(key);confidence[key]['flags'].append('raw_equivalence_anchor_conflict')
@@ -459,11 +623,19 @@ class ParentEvidence:
         grouping = group_cross_frame_masks(self.records, self.supports, predictions, confidence,
             labels, self.entities, groups, withheld, self.groups, self.policy,
             points=self.points, normals=getattr(self, 'normals', None), seed_labels=self.table['labels'])
+        check_spatial_winners()
+        for k in rejected:
+            if k in confidence:
+                confidence[k]['flags'].append('spatial_veto')
+        for equivalent in groups:
+            if withheld.intersection(equivalent):
+                withheld.update(set(equivalent) - seeds.keys())
         weak = sorted(k for k,c in confidence.items() if set(c['flags']) - {'surface_group_reassigned'})
         return {'labels':predictions,'confidence':confidence,'weak_keys':weak,'review_keys':[],
                 'seed_keys':sorted(self.table['labels']),'supplemental_anchor_keys':sorted(extra_labels),
                 'raw_equivalence_groups':groups,'withheld_point_masks':sorted(withheld),
-                'candidates':{},'audit':{'policy':self.policy,'fixed_K':K,'surface_grouping':grouping,'unreviewed_weak_masks':len(weak)},'proposal_only':True}
+                'spatial_rejections':rejected,'reviewed_bridges':bridges,
+                'candidates':{},'audit':{'policy':self.policy,'fixed_K':K,'spatial_rejections':len(rejected),'surface_grouping':grouping,'unreviewed_weak_masks':len(weak)},'proposal_only':True}
 
 def enforce_raw_equivalence(records,predictions,protected,confidence,entities,anchors=None,*,supports=None,policy=POLICY):
     """Same-frame near-identical measurements are one variable, not two votes."""
@@ -541,8 +713,14 @@ def plan_supplemental_frames(inventory,tables,drafts,maximum_frames=12,excluded_
         witnesses = {k for g in conflicts for k in (g['targets'] or g['references'][:1])}
         for k in sorted(set(d.get('weak_keys', [])) | witnesses):
             if k in excluded:continue
+            rejected = k in d.get('spatial_rejections',{})
+            if rejected:
+                dist = d['confidence'].get(k,{}).get('distances_m',[])
+                if (bykey[k].get('source_count',0) < POLICY['bridge_min_rows'] or
+                        min((v for v in dist if v is not None),default=0.) < .05):
+                    continue
             m=bykey[k];f=m['frame_id'];c=d['confidence'].get(k, {});flags=set(c.get('flags',[]));area=int(m.get('source_count',0))
-            if k in witnesses:flags.add('surface_group_conflict')
+            if k in witnesses or rejected:flags.add('surface_group_conflict')
             if f in excluded_frames or (area<threshold and k not in witnesses):continue
             conflict=bool(flags&{'raw_graph_alternative_disagrees','raw_equivalent_variable','mixed_anchor_support','raw_equivalence_anchor_conflict','surface_group_conflict'})
             # Descriptor absence alone or a comfortably separated proposal is no task.
@@ -580,28 +758,111 @@ def plan_supplemental_frames(inventory,tables,drafts,maximum_frames=12,excluded_
         'requested_masks':sum(map(len,tasks.values())),'complete_review_coverage':False,
         'quality_accepted':False,'parents_without_supplement':sorted(pending-covered,key=int)}
 
+def point_vetoes(points, coarse, inventory, tables, metadata, policy=POLICY):
+    """Sparse per-parent row gates. Do not turn a mixed mask into a blanket ban.
+
+    Recheck individual points against independent seed surfaces. Where no
+    surface is nearby, allow graph completion of a large object's unseen side.
+    Original seed observations are protected (including disputed seed rows).
+    """
+    numeric = {v['entity_id']:int(k) for k,v in metadata.items()}
+    vetoes = {}
+    for pid, table in tables.items():
+        entities = [e['entity_id'] for e in table['entities']]
+        if len(entities) < 2:
+            continue
+        seed = table['labels']
+        masks = [m for m in inventory['masks'] if str(m['parent_id']) == pid and mask_key(m) in seed]
+        support = [rows_of(m) for m in masks]
+        index = {mask_key(m):i for i,m in enumerate(masks)}
+        trees = exclusive_trees(points, support, index, seed, entities)
+        rows = np.flatnonzero(coarse == int(pid))
+        if not trees:
+            continue
+        rows = np.setdiff1d(rows, np.concatenate(support))
+        # Only distances below the absolute cutoff matter. No dense N x K
+        # scene-wide matrix is retained.
+        near = np.full(len(rows), np.inf)
+        # An exterior reference must never eliminate every indoor candidate
+        # on an indoor surface near a window. Outdoor evidence is not an
+        # admissible reason to discard indoor geometry.
+        for code,tree in trees.items():
+            if metadata[str(numeric[entities[code]])].get('disposition') == 'exclude_outdoor':
+                continue
+            near = np.minimum(near, tree.query(points[rows], distance_upper_bound=policy['hard_point_near_m'])[0])
+        valid = np.isfinite(near)
+        near, rows = near[valid], rows[valid]
+        for i,tree in trees.items():
+            d = tree.query(points[rows], distance_upper_bound=policy['hard_max_m'] + 1e-8)[0]
+            denied = spatial_veto(np.column_stack((near,d)), policy)[:,1]
+            if denied.any():
+                vetoes[numeric[entities[i]]] = rows[denied]
+    return vetoes
+
+
+def local_vetoes(rows, fixed_ids, vetoes):
+    """Translate global source rows into the parent's local graph indices."""
+    result = {}
+    for eid in fixed_ids:
+        if eid not in vetoes:
+            continue
+        ids = np.searchsorted(rows, vetoes[eid])
+        if np.any(ids >= len(rows)) or np.any(rows[ids] != vetoes[eid]):
+            raise ValueError('Point veto outside parent')
+        result[eid] = ids
+    return result
+
+
+def allowed_fallback(xyz, locked, missing, vetoes):
+    # Disconnected islands are still covered. An inadmissible nearest lock
+    # is never used, even when the graph has no path to a legal identity.
+    best = np.full(len(missing), np.inf)
+    owner = np.zeros(len(missing), np.int32)
+    for eid in np.unique(locked[locked > 0]):
+        allowed = ~np.isin(missing, vetoes.get(eid, ()))
+        if not allowed.any():
+            continue
+        d = cKDTree(xyz[locked == eid]).query(xyz[missing[allowed]])[0]
+        better = d < best[allowed]
+        update = np.flatnonzero(allowed)[better]
+        best[update] = d[better]
+        owner[update] = eid
+    if np.any(owner == 0):
+        raise ValueError('No admissible same-parent lock for point completion')
+    return owner, best
+
+
 @timed("local.fine_point_growth")
-def complete_parent_points(points,normals,colors,rows,locked,fixed_ids,policy=None,return_diagnostics=False):
+def complete_parent_points(points,normals,colors,rows,locked,fixed_ids,policy=None,return_diagnostics=False,*,vetoes=None):
     """Existing fixed-ID growth; disconnected support gets explicit spatial inference."""
     from .fine_point_growth import build_parent_point_graph,grow_points_fixed_ids
     rows=np.asarray(rows,np.int64);locked=np.asarray(locked,np.int32)
     if len(fixed_ids)==1:
         owner=np.full(len(rows),fixed_ids[0],np.int32);audit={'inferred_points':int(np.count_nonzero(locked==0)),
-            'disconnected_fallback_points':0,'low_confidence_points':0,'quality_accepted':False}
+            'disconnected_fallback_points':0,'fallback_over_30cm':0,'low_confidence_points':0,'quality_accepted':False}
         diagnostics={'review_reason':np.zeros(len(rows),np.uint8),'runner_id':np.zeros(len(rows),np.int32)}
         return (owner,audit,diagnostics) if return_diagnostics else (owner,audit)
+    denied = local_vetoes(rows, fixed_ids, vetoes or {})
+    if any(np.any(locked[ids] == eid) for eid,ids in denied.items()):
+        raise ValueError('Point lock contradicts spatial veto')
     graph=build_parent_point_graph(points,normals,colors,rows,policy)
-    draft=grow_points_fixed_ids(graph,locked,fixed_ids);owner=draft['owner'];missing=np.flatnonzero(owner==0)
+    draft=grow_points_fixed_ids(graph,locked,fixed_ids,vetoes=denied);owner=draft['owner'];missing=np.flatnonzero(owner==0)
+    gap=np.array([],float)
     if len(missing):
         # Work only inside this parent. RGB and normal penalties are already used
         # by graph growth; remaining components have no finite path to any root.
-        anchors=np.flatnonzero(locked>0)
-        if not len(anchors):raise ValueError('No same-parent measured identity support')
-        _,nearest=cKDTree(points[rows[anchors]]).query(points[rows[missing]],workers=1)
-        owner[missing]=locked[anchors[nearest]]
+        owner[missing],gap=allowed_fallback(points[rows],locked,missing,denied)
+    if any(np.any(owner[ids] == eid) for eid,ids in denied.items()):
+        raise ValueError('Rejected identity returned through point completion')
     if np.any(owner[locked>0]!=locked[locked>0]) or np.any(owner<=0) or not set(owner)<=set(fixed_ids):raise ValueError('Invalid complete point proposal')
     reason=draft['review_reason'].copy();reason[missing]|=1
+    # A distant, disconnected component has no supported mask match. Keep
+    # its provisional full coverage, but make it eligible for bounded review.
+    reason[missing[gap > POLICY['hard_max_m']]] |= 64
     audit={'inferred_points':int(np.count_nonzero(locked==0)),'disconnected_fallback_points':len(missing),
+           'fallback_over_30cm':int(np.count_nonzero(gap>.30)),
+           'maximum_fallback_m':float(gap.max(initial=0.)),
+           'spatial_veto_pairs':sum(map(len,denied.values())),
            'low_confidence_points':int(np.count_nonzero(reason)),'quality_accepted':False}
     diagnostics={'review_reason':reason,'runner_id':draft['runner_id']}
     return (owner,audit,diagnostics) if return_diagnostics else (owner,audit)
@@ -656,6 +917,7 @@ def _add_group_references(batch, drafts, bykey, requested):
 
 def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
     from .fine_review_plan import build_global_batches,check_joint_review_budget
+    from .fine_seed_pages import parent_evidence, PARENT_RULE
     from .fine_adaptive_review import POLICY as REVIEW_POLICY,allowance,dispatch,second_round_useful
     from .fine_mask_review import (render_frames,request_json,REVIEW_PROMPT,validate_review,apply_outdoor_review,
         validate_identity_merges,resolve_merge_decisions,apply_identity_merges)
@@ -690,6 +952,13 @@ def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
                         for k in sorted(relevant):constraints.setdefault(p,{})[k]={'must_agree_with_seed_entities':sorted(fixed),'must_agree_with_mask_keys':sorted(relevant-{k})}
                 batch['source_constraints']=constraints
                 _add_group_references(batch, drafts, bykey, requested)
+                # Review uses global mask keys, not the seed sheet's per-frame numbers.
+                # Always consult the full inventory, never just the rendered subset.
+                context = parent_evidence(inventory,batch['masks'])
+                if context:
+                    batch = {**batch,'parent_ownership':[
+                        {'parent_id':pid,'frame_id':fid,**evidence}
+                        for (pid,fid),evidence in sorted(context.items())]}
                 if not allowance(inventory,tables,reserved,batch)['accepted']:continue
                 reserved=dispatch(reserved,batch,inventory,tables);accepted.append(batch)
             batches=accepted;atomic_json(path,{'selection':plan,'batches':batches})
@@ -706,7 +975,13 @@ def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
             with PROFILE.span('local.fine_mask_review_render'):
                 images,views=render_frames(display,batch['review_frames']+batch['reference_frames'],list(map(int,batch['parents'])),target/'images')
             ledger=dispatch(ledger,batch,inventory,tables);atomic_json(folder/'ledger.json',ledger)
-            prompt = REVIEW_PROMPT
+            prompt = REVIEW_PROMPT + PARENT_RULE + (
+                '\nIn parent_ownership, shared is keyed by mask_uid within parent_id and frame_id. '
+                'Use existing same-parent candidates only. Do not output an object list. '
+                '\nCheck each repeated part against the full stack and surrounding seams. '
+                'Never renumber a stack after a part is cropped out. Compare complementary '
+                'views of long surfaces; a similar color alone is not evidence. A broad '
+                'target covering distinct moving parts is not a reason to merge them.')
             if batch.get('surface_conflicts'):
                 prompt += ('\nCompare the exact masks in surface_conflicts across views. Shared '
                            '3D support is a clue, not a merge instruction. Check for a broad '
@@ -750,15 +1025,16 @@ def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
     out=Path(out);coarse_owner=np.load(Path(coarse)/'final_owner.npy')
     receipt=freeze_mask_assignments(inventory,tables,drafts);atomic_json(out/'mask_assignment_receipt.json',receipt)
     protected={k:e for table in tables.values() for k,e in table['labels'].items()}
+    with np.load(inventory['source_geometry']['path']) as z:
+        points=z['points'].copy();colors=z['colors'].copy();normals=z['normals'].copy() if 'normals' in z else None
+    vetoes=point_vetoes(points,coarse_owner,inventory,tables,receipt['metadata'])
     state=build_locked_support(receipt,inventory['masks'],coarse_owner,
-        inventory.get('view_groups',{}).get('frame_to_group',{}),original_seed_keys=protected)
+        inventory.get('view_groups',{}).get('frame_to_group',{}),original_seed_keys=protected, vetoes=vetoes)
     for batch in json.loads((out/'review/plan.json').read_text()):
         for m in batch['masks']:
             k=mask_key(m);protected[k]=receipt['labels'][k]
     state=restore_nested_mask_roots(state,receipt,inventory['masks'],protected,coarse_owner)
     root_review_rows=state.audit.get('missing_identity_root_review_rows',{})
-    with np.load(inventory['source_geometry']['path']) as z:
-        points=z['points'].copy();colors=z['colors'].copy();normals=z['normals'].copy() if 'normals' in z.files else None
     result=state.owner.copy();origin=state.origin.copy();audits={}
     root_review={int(k):np.asarray(v,np.int64) for k,v in state.audit.get('missing_identity_root_review_rows',{}).items()}
     reasons=np.zeros(len(result),np.uint8);runners=np.zeros(len(result),np.int32)
@@ -775,7 +1051,7 @@ def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
                 owner=z['owner'].copy();diagnostics={k:z[k].copy() for k in ('review_reason','runner_id')}
             detail=saved['audit']
         else:
-            owner,detail,diagnostics=complete_parent_points(points,normals,colors,rows,state.owner[rows],fixed,return_diagnostics=True)
+            owner,detail,diagnostics=complete_parent_points(points,normals,colors,rows,state.owner[rows],fixed,return_diagnostics=True,vetoes=vetoes)
             diagnostics['review_reason'][np.isin(rows,state.conflict_rows)]|=32
             detail['low_confidence_points']=int(np.count_nonzero(diagnostics['review_reason']))
             write_npz(arrays,source_rows=rows,owner=owner,**diagnostics);atomic_json(cp,{'binding':key,'arrays':asset(arrays),'audit':detail})
@@ -794,9 +1070,13 @@ def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
     pending_root_ids={identity for identity,rows in root_review_rows.items() if len(rows)}
     provisional_metadata={k:v for k,v in receipt['metadata'].items() if k not in pending_root_ids}
     validate_completed_owner(result,state.owner,coarse_owner,provisional_metadata)
-    write_npz(out/'point_growth_draft.npz',owner=result,locked_owner=state.owner,assignment_origin=origin,review_rows=np.flatnonzero(reasons),review_reason=reasons,runner_id=runners)
+    # Bind sparse exclusions to the draft so GPT review/regrowth uses the
+    # identical gates, not anchors rebuilt from its own answers.
+    sparse = {'veto_'+str(e):idx for e,idx in vetoes.items()}
+    write_npz(out/'point_growth_draft.npz',**sparse,owner=result,locked_owner=state.owner,assignment_origin=origin,review_rows=np.flatnonzero(reasons),review_reason=reasons,runner_id=runners)
     atomic_json(out/'point_growth_audit.json',{'parents':audits,'seed_audit':state.audit,
         'missing_identity_root_review_rows':root_review_rows,'quality_accepted':False,
         'low_confidence_points':sum(a['low_confidence_points'] for a in audits.values()),
         'disconnected_fallback_points':sum(a['disconnected_fallback_points'] for a in audits.values()),
+        'fallback_over_30cm':sum(a.get('fallback_over_30cm',0) for a in audits.values()),
         'complete_review_coverage':False,'association_mode':'joint_camera_metric'})

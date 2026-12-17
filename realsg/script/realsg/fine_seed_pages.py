@@ -14,7 +14,7 @@ from .fine_mask_inventory import mask_key, validate_seed_response
 from .gpt_vision import atomic_json
 from .stage_evidence import asset
 
-PROTOCOL = 'object_contact_sheets_v1'
+PROTOCOL = 'object_contact_sheets_v4_panel_hardware'
 QUALITIES = (None, 95, 90, 85, 80)
 COLORS = [(0, 232, 255), (255, 97, 194), (255, 190, 36), (128, 248, 95)]
 
@@ -35,6 +35,80 @@ def fit(image, size, *, pixelated=False):
 
 def tile(canvas, image, x, y, width, height):
     canvas.paste(image, (x + (width-image.width)//2, y + (height-image.height)//2))
+
+
+def parent_evidence(inventory, targets):
+    """Frame-local neighbours and exact same-contour measurements, never fine predictions.
+
+    Count unique RGB pixels per parent, not depth samples, repeated proposals
+    or all pixels in a crop. Equal class names do not imply equal parent IDs.
+    """
+    from collections import defaultdict
+    ref = inventory.get('coarse_semantics')
+    if not ref or not targets:
+        return {}
+    semantics = json.loads(Path(ref['path']).read_text())
+    names = {int(pid):row['name'] for pid,row in semantics.items() if str(pid).isdigit()}
+    frames = {m['frame_id'] for m in targets}
+    requested = {(m['frame_id'],m['mask_uid']) for m in targets}
+    visible = defaultdict(set)
+    counts = defaultdict(dict)
+    for record in inventory['masks']:
+        fid = record['frame_id']
+        if fid not in frames:
+            continue
+        pid = int(record['parent_id'])
+        visible[fid].add(pid)
+        key = (fid, record['mask_uid'])
+        if key in requested:
+            counts[key][pid] = record
+    # No additional support reads for unshared contours.
+    shared = {}
+    for key, records in counts.items():
+        if len(records) < 2:
+            continue
+        shared[key] = {}
+        for pid, record in records.items():
+            with np.load(record['support']['path'],allow_pickle=False) as data:
+                shared[key][pid] = int(np.unique(data['pixel_index']).size)
+    result = {}
+    for target in targets:
+        pid, fid = int(target['parent_id']), target['frame_id']
+        context = result.setdefault((pid,fid), {
+            'other_parents': {str(k):names[k] for k in sorted(visible[fid]-{pid})},
+            'shared': {}})
+        uid = target['mask_uid']
+        pixels = shared.get((fid,uid))
+        if pixels:
+            context['shared'][uid] = {
+                'here_px':pixels[pid],
+                'elsewhere_px':{str(k):pixels[k] for k in sorted(pixels) if k!=pid}}
+    return result
+
+
+# Applies after physical-instance instructions, including in correction calls.
+PARENT_RULE = """
+FIXED PARENT BOUNDARY — priority over literal object recognition for indoor edge spill:
+other_parents lists other coarse parent IDs and names measured in this frame, NOT
+objects to add. shared links a target to the SAME original AMG mask in other parents.
+here_px and elsewhere_px count measured RGB pixels per parent, not 3-D point counts.
+These are context, not a partition of every image pixel. An absent entry proves nothing.
+Coarse boundaries are frozen. You cannot move a target to another parent, merge it
+with that parent's object, or create a local duplicate to compensate. If the object
+is mainly supported elsewhere and only an incidental rim is inside THIS parent,
+assign that rim to the existing local body it borders. Do not defer or start a new
+identity for it, even if recognizable, repeated across views or magnified in a tile.
+Example: in a radiator parent, if the armrest mask is mostly in the office-chair
+parent, assign its tiny local edge to the radiator, NOT a new chair. Treat
+an incidental wall sliver beside that radiator the same way. This is an ownership
+convention, not a claim that the chair or wall physically belongs to the radiator.
+Check all views: shared masks can genuinely span several objects. Never absorb on
+pixel count, name or overlap alone. Preserve an independent small item with its own
+local extent (even in one view), real contents and separate movable panels.
+Retain explicit outdoor rules. Audit each proposed object:
+if its ONLY evidence is incidental spill, move those targets to the local body and
+omit the duplicate object. Other parent IDs are never valid answer IDs.
+"""
 
 
 def read_targets(records, rgb):
@@ -66,7 +140,7 @@ def marked(rgb, hit, color):
     return Image.fromarray(data)
 
 
-def page(natural, overview, targets, fid, start, total):
+def page(natural, overview, targets, fid, start, total, shared=None):
     # The unmarked native frame is sent separately. Each tile pairs a location
     # map with an enlarged exact target. Overlapping masks get separate tiles.
     w, h = natural.size
@@ -80,12 +154,17 @@ def page(natural, overview, targets, fid, start, total):
     for i, image in enumerate((natural, overview)):
         tile(canvas, fit(image,(508,304),pixelated=bool(i)), 374+i*524, 10, 508, 304)
     thumb = fit(natural, (126, 156))
-    for i, (box, pixels, _, _) in enumerate(targets):
+    for i, (box, pixels, _, record) in enumerate(targets):
         x, y = 8+356*(i%4), 324+208*(i//4)
         color = COLORS[i%4]
         draw.rectangle((x,y,x+347,y+199), fill='#223244')
         draw.text((x+10,y+3), f'{start+i:02d}', fill=color, font=font(25))
         draw.text((x+68,y+8), f'{len(pixels)} px', fill='#d4e0ed', font=font(16))
+        split = (shared or {}).get(record['mask_uid'])
+        if split:
+            other, count = max(split['elsewhere_px'].items(), key=lambda kv:kv[1])
+            note = f'P{other}: {count}px'
+            draw.text((x+338,y+8), note, fill='#ffd591', font=font(15), anchor='ra')
         a,b,c,d = box
         pad = max(5, round(max(c-a,d-b)*.16))
         left,top,right,bottom = max(0,a-pad),max(0,b-pad),min(w,c+pad),min(h,d+pad)
@@ -113,7 +192,7 @@ def page(natural, overview, targets, fid, start, total):
     return canvas
 
 
-def render_view(inventory, fid, records, out):
+def render_view(inventory, fid, records, out, ownership=None):
     ref = inventory['frames'][fid]['rgb']
     with Image.open(ref['path']) as im:
         natural = im.convert('RGB')
@@ -128,11 +207,16 @@ def render_view(inventory, fid, records, out):
     overview = marked(rgb, hit, COLORS[0])
     images = [ref]
     for offset in range(0,len(targets),32):
-        sheet = page(natural,overview,targets[offset:offset+32],fid,offset+1,len(targets))
+        sheet = page(natural,overview,targets[offset:offset+32],fid,offset+1,len(targets),
+                     (ownership or {}).get('shared'))
         path = out / f'{fid}_{offset//32:02d}.png'
         sheet.save(path, compress_level=4)
         images.append(asset(path))
     view = dict(frame_id=fid, rgb=ref['path'], bbox_xyxy=[0,0,*natural.size], images=images, mask_table=table)
+    if ownership:
+        view['other_parents'] = ownership['other_parents']
+        view['shared'] = {str(t['display_label']):ownership['shared'][t['mask_uid']]
+                          for t in table if t['mask_uid'] in ownership['shared']}
     return view, np.unique(np.concatenate([t[2] for t in targets]))
 
 
@@ -142,12 +226,21 @@ The cyan overview is the union of measured targets, not one object. For each num
 cell the left box only locates the crop. ONLY tinted pixels on the right are the target.
 Numbers restart per frame; colors are reused and NEVER indicate identity. px is native
 pixel count, not object size. Zoom adds no evidence. Use the RGB to see true appearance.
+surface_pairs are [[frame,target],[frame,target],mutual_3D_coverage]. Check these
+against the full photos first. They suggest the same physical surface, not necessarily
+the whole object. Do not renumber repeated parts when the first one leaves view:
+use the complete stack, seams and hardware to identify each drawer across views.
+Absence of a pair says nothing. Keep distinct small items even in a single view.
+inside_hint lists [small target, larger target] in the SAME frame sharing at least
+95% of the smaller target's raw samples. If RGB confirms a pull and its single
+mounting panel, check that both have the SAME panel ID before returning. This is
+NOT must_agree: overlap alone proves nothing; a broad mask can span several panels.
 Group by object, not mask: collect ALL fragments belonging to one item under one entry,
 even across frames or disconnected regions. A chair includes its legs, back and seat;
 a laptop includes screen and base. Separate movable contents, individual cabinet doors,
-drawers and door leaves; attach handles to their own door or drawer. Keep fitted cushions
-with their sofa. Absorb negligible neighboring edge spill into the dominant parent body,
-not real small objects. Do not invent identities for context, patches or hidden objects.
+drawers and door leaves. Keep fitted cushions with their sofa. Absorb negligible
+neighboring edge spill into the dominant parent body, not real small objects.
+Do not invent identities for context, patches or hidden objects.
 Track clearly exterior surfaces seen through openings separately as exclude_outdoor even
 for tiny fragments. Windows, glazing, indoor plants and curtains themselves stay indoor.
 For mixed targets spanning different objects or genuinely insufficient evidence, use
@@ -164,19 +257,90 @@ If retrying, correct the validation error and return the entire answer with the 
 """
 
 
+def surface_pairs(records, points, load_rows, min_rows=16, radius=.015, min_cover=.65):
+    """Mutual-best, bidirectional 3-D surface matches between two seed views.
+
+    Never chain the pairs or infer negative evidence from missing observations.
+    This is a hint for visual verification, not a fixed ID or a seed admission test.
+    """
+    from scipy.spatial import cKDTree
+    if len({int(m['parent_id']) for m in records}) > 1:
+        raise ValueError('Seed surface hints cross coarse parents')
+    clouds, trees, boxes = {}, {}, {}
+    for record in records:
+        key = mask_key(record)
+        rows = load_rows(record)
+        if len(rows) < min_rows:
+            continue
+        xyz = points[rows]
+        trees[key] = cKDTree(xyz)
+        boxes[key] = (xyz.min(0), xyz.max(0))
+        clouds[key] = xyz[np.linspace(0,len(rows)-1,min(len(rows),192),dtype=int)]
+    best = {}
+    pairs = []
+    for i, a in enumerate(records):
+        ka = mask_key(a)
+        if ka not in clouds:
+            continue
+        for b in records[:i]:
+            if a['frame_id'] == b['frame_id']:
+                continue
+            kb = mask_key(b)
+            if kb not in clouds:
+                continue
+            lo, hi = boxes[ka]
+            other_lo, other_hi = boxes[kb]
+            if np.any(lo > other_hi + radius) or np.any(other_lo > hi + radius):
+                continue
+            def coverage(src,dst):
+                d = trees[dst].query(clouds[src],distance_upper_bound=radius)[0]
+                return np.isfinite(d).mean()
+            fraction = min(coverage(ka,kb),coverage(kb,ka))
+            if fraction < min_cover:
+                continue
+            key_a, key_b = (ka,b['frame_id']), (kb,a['frame_id'])
+            pairs.append((key_a,key_b,fraction))
+            for key,peer in ((key_a,kb),(key_b,ka)):
+                best[key] = max(best.get(key,(-1,'')), (fraction,peer))
+    return [(a[0],b[0],round(float(score),3)) for a,b,score in pairs
+            if best[a] == (score,b[0]) and best[b] == (score,a[0])]
+
+
+def display_pairs(views, pairs):
+    by_key = {mask_key(m):[m['frame_id'],m['display_label']]
+              for view in views for m in view['mask_table']}
+    return [[by_key[a],by_key[b],score] for a,b,score in pairs if a in by_key and b in by_key]
+
+
 def public_text(request):
     from .fine_mask_review import INSTANCE_CHECK
     frames = []
     for view in request['views']:
         fid = view['frame_id']
         ids = {m['mask_uid']:m['display_label'] for m in view['mask_table']}
-        pairs = [[ids[k] for k in pair['mask_uids']] for pair in request['same_frame_raw_overlap']
-                 if pair['frame_id']==fid and pair['must_agree']]
-        frames.append(dict(frame_id=fid, targets_1_through=len(ids), must_agree=pairs))
-    data = dict(request_sha=request['request_sha'], coarse_parent=request['coarse_parent'], frames=frames)
+        pairs, inside = [], []
+        for pair in request['same_frame_raw_overlap']:
+            if pair['frame_id'] != fid:
+                continue
+            u,v = (ids[k] for k in pair['mask_uids'])
+            if pair['must_agree']:
+                pairs.append([u,v])
+                continue
+            # One-way containment is a visual hint, not raw equivalence.
+            a,b = pair['raw_counts']
+            if max(a,b) >= 2*min(a,b) and pair['shared_raw_count'] >= .95*min(a,b):
+                inside.append([u,v] if a < b else [v,u])
+        frames.append(dict(frame_id=fid, targets_1_through=len(ids), must_agree=pairs, inside_hint=inside,
+                           other_parents=view.get('other_parents',{}),shared=view.get('shared',{})))
+    data = dict(request_sha=request['request_sha'], parent_id=request['parent_id'],
+                coarse_parent=request['coarse_parent'], frames=frames)
+    data['surface_pairs'] = request.get('surface_pairs', [])
     if 'validation_error' in request:
         data.update(validation_error=request['validation_error'][:512], retry=request['correction_number'])
-    return PROMPT + INSTANCE_CHECK + '\n' + json.dumps(data, separators=(',',':'))
+    return (PROMPT + INSTANCE_CHECK + PARENT_RULE +
+            'In each frame shared is keyed by the displayed target number. The amber '
+            'P-number on a tile shows the largest other contribution, not the answer.\n' +
+            json.dumps(data, separators=(',',':')))
 
 
 def normalize(request, response):
@@ -274,14 +438,20 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     frames = list(selection['frames'])
     records = [m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]
     overlap = seed_raw_overlap(records)
+    from .fine_mask_inventory import rows_of
+    with np.load(inventory['source_geometry']['path'], allow_pickle=False) as source:
+        pairs = surface_pairs(records, source['points'], rows_of)
+    ownership = parent_evidence(inventory,records)
     views, supports, encoded = {}, {}, {}
     for fid in frames:
-        views[fid],supports[fid] = render_view(inventory,fid,[m for m in records if m['frame_id']==fid],images_dir)
+        views[fid],supports[fid] = render_view(inventory,fid,[m for m in records if m['frame_id']==fid],
+                                                images_dir,ownership.get((int(parent_id),fid)))
     dropped = []
     while frames:
         selected = [views[f] for f in frames]
         request = dict(kind='fine_seed_identities',parent_id=int(parent_id),inventory_sha=inventory['inventory_sha'],
                        seed_frames=list(frames), coarse_parent=context,display_protocol=PROTOCOL,
+                       surface_pairs=display_pairs(selected,pairs),
                        outdoor_disposition_protocol=OUTDOOR_DISPOSITION_PROTOCOL,
                        views=[{k:v for k,v in view.items() if k!='images'} for view in selected],
                        masks=[m for m in records if m['frame_id'] in frames],

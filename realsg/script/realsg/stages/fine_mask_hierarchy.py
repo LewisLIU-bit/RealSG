@@ -462,6 +462,10 @@ def main():
         if not frozen.exists() or 'seed_max_mib' in read(frozen)['inputs']:
             inputs['seed_max_mib']=args.seed_max_mib
             inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
+    if joint and phase in {'seeds','review'}:
+        from realsg.fine_seed_pages import PROTOCOL
+        inputs['parent_ownership_protocol']=PROTOCOL
+        if phase=='review':inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
     if args.match_head=='lgv2':
         if not joint:raise ValueError('LGv2 requires joint camera metric association')
         from realsg.fine_match_evidence import lgv2_binding

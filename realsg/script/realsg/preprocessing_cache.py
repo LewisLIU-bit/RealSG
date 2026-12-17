@@ -141,7 +141,7 @@ def algorithm_assets(*, progress=None):
     names = ("geometry.py", "mask_entities.py", "mv3dis_trace.py", "mv3dis_lineage.py",
              "spatial_boundary.py", "spatial_layout.py", "mirror_detection.py",
              "frontends/mv3dis_prepare_source.py", "frontends/mv3dis_orient_normals.py",
-             "frontends/aq3d_source_superpoints.py", "frontends/mv3dis_generate_masks.py",
+             "frontends/aq3d_source_superpoints.py", "frontends/mv3dis_generate_masks.py", "frontends/amg_parts.py",
              "frontends/mv3dis_run.py", "color_superpoints.py", "color_superpoints.cpp", "stages/spatial_layout_prediction.py")
     paths = [SCRIPT / "realsg" / name for name in names]
     for folder in (SCRIPT / "thirdparty/sam2/sam2", SCRIPT / "thirdparty/MV3DIS",
