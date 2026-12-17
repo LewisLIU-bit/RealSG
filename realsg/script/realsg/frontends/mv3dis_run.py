@@ -18,6 +18,7 @@ sys.path.insert(0,str(ROOT/'realsg/script'))
 sys.path.insert(0,str(UPSTREAM))
 from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids
 from realsg.mv3dis_lineage import capture_mask_updates
+from realsg.execution_tuning import workers, cuda_plan
 from realsg.mv3dis_trace import capture_complete_mv_trace, stable_geometry_order
 from mv3dis_main import ScanNetMV3DIS,build_argument_parser
 from helpers import mv3dis_utils as utils
@@ -99,7 +100,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         edge_rows=[];edge_cols=[]
         for lo in range(0,len(self.points),50000):
             hi=min(lo+50000,len(self.points))
-            point_neighbors=tree.query(self.points[lo:hi],k=k_graph,workers=20)[1]
+            point_neighbors=tree.query(self.points[lo:hi],k=k_graph,workers=workers(hi-lo, default=20))[1]
             source_segments=np.repeat(seg_ids[lo:hi],k_graph)
             neighbor_segments=seg_ids[np.asarray(point_neighbors).reshape(-1)]
             edge_rows.append(source_segments);edge_cols.append(neighbor_segments)
@@ -236,10 +237,11 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             inverse=torch.linalg.inv(torch.as_tensor(poses,device=utils.device,dtype=torch.float32))
             ci=torch.as_tensor(color_intrinsics,device=utils.device,dtype=torch.float32)
             di=torch.as_tensor(depth_intrinsics,device=utils.device,dtype=torch.float32)
+            block = cuda_plan(torch, 'segmentation')['projection_rows']
             for frame in range(M):
                 report(frame,M,'frames','projection_visibility')
-                for lo in range(0,self.N,262144):
-                    hi=min(lo+262144,self.N)
+                for lo in range(0,self.N,block):
+                    hi=min(lo+block,self.N)
                     world=torch.as_tensor(points[lo:hi],device=utils.device,dtype=torch.float32)
                     homogeneous=torch.cat((world,torch.ones((len(world),1),device=utils.device,dtype=torch.float32)),1)
                     transformed=torch.matmul(inverse[None,frame:frame+1],homogeneous[:,None,:,None])[...,0]

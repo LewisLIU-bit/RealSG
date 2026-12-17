@@ -486,6 +486,21 @@ def main():
                                          'assignments.json','mask_assignment_receipt.json')]
     if not joint:previous=[p for p in previous if p not in {'review/ledger.json','review/audit.json'}]
     inputs['upstream']=[asset(out/p) for p in previous]
+    # The review worker reopens match caches. Never choose a different pooling
+    # batch simply because GPU headroom changed between those two stages.
+    pool_batch = 16
+    if phase in ('match', 'review'):
+        from realsg.execution_tuning import automatic, cuda_plan
+        match_record = out/'match_binding.json'
+        if match_record.exists():
+            pool_batch = read(match_record)['inputs'].get('pool_batch', 16)
+            if type(pool_batch) is not int or pool_batch not in (16, 32, 64):
+                raise ValueError('Unsupported frozen mask pooling batch')
+        elif phase == 'match' and automatic():
+            import torch
+            pool_batch = cuda_plan(torch, 'mask_pooling')['pool_masks']
+        if pool_batch != 16:
+            inputs['pool_batch'] = pool_batch
     binding,reused=phase_binding(out,phase,inputs)
     if reused:return
     paths=[]
@@ -512,7 +527,7 @@ def main():
         if phase=='match':
             from realsg.segmast3r_adapter import SegMASt3RAdapter
             from realsg.pair_feature_cache import PairFeatureCache
-            backend=SegMASt3RAdapter();cache=PairFeatureCache(out/'pair_features',inventory,backend)
+            backend=SegMASt3RAdapter(pool_batch);cache=PairFeatureCache(out/'pair_features',inventory,backend)
             if joint:
                 from realsg.fine_joint_association import match_joint_parents
                 cache.matcher=matcher
@@ -525,7 +540,7 @@ def main():
                 from realsg.fine_joint_association import review_joint_parents
                 from realsg.segmast3r_adapter import SegMASt3RAdapter
                 from realsg.pair_feature_cache import PairFeatureCache
-                backend=SegMASt3RAdapter();cache=PairFeatureCache(out/'pair_features',inventory,backend)
+                backend=SegMASt3RAdapter(pool_batch);cache=PairFeatureCache(out/'pair_features',inventory,backend)
                 cache.matcher=matcher
                 reviews=review_joint_parents(out,inventory,tables,drafts,Settings.load(args.gpt_config),backend,cache)
             else:

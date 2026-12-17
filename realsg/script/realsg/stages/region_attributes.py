@@ -230,7 +230,9 @@ def main():
 
     texts = sorted(set(text_input_by_region.values()))
     import torch
-    torch.set_num_threads(2)
+    from realsg.execution_tuning import automatic
+    if not automatic():
+        torch.set_num_threads(2)
     model = SentenceTransformer(str(TEXT_DIR), device="cpu")
     vectors = model.encode(texts, convert_to_numpy=True, normalize_embeddings=False,
                            show_progress_bar=False).astype(np.float32)

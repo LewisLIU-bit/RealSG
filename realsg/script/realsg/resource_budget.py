@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from .execution_tuning import hardware, GIB
 import socket
 import threading
 import time
@@ -36,11 +37,8 @@ def estimate(stage, frames=300):
 
 
 def snapshot():
-    ram=None
-    with open('/proc/meminfo') as stream:
-        for line in stream:
-            if line.startswith('MemAvailable:'):ram=int(line.split()[1])/1024**2;break
-    if ram is None:raise RuntimeError('Cannot read available RAM')
+    ram=hardware()['available_bytes']/GIB
+    if not ram:raise RuntimeError('No available RAM in current process limits')
     gpu=None
     try:
         r=subprocess.run(['nvidia-smi','--query-gpu=memory.free','--format=csv,noheader,nounits'],
@@ -53,12 +51,7 @@ def snapshot():
 
 def total_capacity():
     """Physical ceilings distinguish an impossible request from a busy device."""
-    ram = None
-    with open('/proc/meminfo') as stream:
-        for line in stream:
-            if line.startswith('MemTotal:'):
-                ram = int(line.split()[1]) / 1024**2
-                break
+    ram = hardware()['ram_bytes']/GIB
     gpu = None
     try:
         result = subprocess.run(['nvidia-smi', '--query-gpu=memory.total',

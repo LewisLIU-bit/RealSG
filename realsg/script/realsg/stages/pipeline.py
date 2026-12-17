@@ -1045,7 +1045,8 @@ def main():
         raise ValueError("Unknown stop stage")
 
     env = {
-        **os.environ, "REALSG_RESOURCE_FRAMES": str(len(capture["frames"])), "PYTHONPATH": str(SCRIPT), "PYTHONDONTWRITEBYTECODE": "1",
+        **os.environ, "REALSG_EXECUTION":policy.get('execution_mode','fixed'),
+        "REALSG_RESOURCE_FRAMES": str(len(capture["frames"])), "PYTHONPATH": str(SCRIPT), "PYTHONDONTWRITEBYTECODE": "1",
         "REALSG_DINO_PATCH_CACHE": str(out / "dino_patch_cache"),
         "PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "4",
         "OPENBLAS_NUM_THREADS": "4", "HF_HUB_OFFLINE": "1",
@@ -1108,17 +1109,20 @@ def main():
             recover_interrupted_dino(name, out, records, outputs, expected)
             recover_interrupted_fine_export(name, out, records, outputs, expected)
             started = time.monotonic()
+            from realsg.execution_tuning import stage_environment
+            stage_env = stage_environment(name, env)
             save(records / (name + "_preflight.json"), {
                 "binding": expected, "started_utc": utc(),
-                "env_overrides": {key: env[key] for key in
+                "env_overrides": {key: stage_env[key] for key in
                                   ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
-                                   "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE")},
+                                   "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "REALSG_EXECUTION",
+                                   "MKL_NUM_THREADS", "REALSG_QUERY_WORKERS") if key in stage_env},
                 "GT_used": False, "holdout_opened": False,
             })
             TERMINAL.event({"stage": name, "status": "running", "utc": utc()})
             with (records / (name + ".stdout.log")).open("a", encoding="utf-8") as stdout, \
                  (records / (name + ".stderr.log")).open("a", encoding="utf-8") as stderr:
-                result = run_logged_stage(command, name=name, cwd=ROOT, env=env, stdout=stdout, stderr=stderr)
+                result = run_logged_stage(command, name=name, cwd=ROOT, env=stage_env, stdout=stdout, stderr=stderr)
             if result.returncode:
                 TERMINAL.event({"stage": name, "status": "interrupted" if result.returncode < 0 else "failed",
                                   "elapsed_s": time.monotonic() - started})

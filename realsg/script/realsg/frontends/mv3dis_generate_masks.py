@@ -220,15 +220,55 @@ def main():
                 raise ValueError('Unsupported frozen AMG refinement recipe')
             policy['large_mask_refinement']=refinement
             policy['refinement_source_sha256']=saved['refinement_source_sha256']
+    from realsg.execution_tuning import automatic, cuda_plan
+    from realsg.frontends import amg_tuning
+    model = predictor = amg = None
+
+    def load_model():
+        nonlocal model
+        if model is None:
+            model=build_sam2(policy['config'],str(ckpt),device='cuda',apply_postprocessing=False)
+        return model
+
+    def generator():
+        keys=('points_per_side','points_per_batch','pred_iou_thresh','stability_score_thresh',
+              'box_nms_thresh','crop_n_layers','min_mask_region_area','output_mode')
+        return SAM2AutomaticMaskGenerator(load_model(), **{k:policy[k] for k in keys})
+
+    # Batch can affect floating-point results. Bind it before the first archive
+    # write. Resumes and explicit pool reuse must never calibrate again.
+    prior = None
+    if a.reuse_mask_pool:
+        origin = Path(a.reuse_mask_pool).resolve(strict=True)
+        prior = json.loads((origin/'mask_manifest.json').read_text())
+    previous = saved if saved is not None else (prior['policy'] if prior else None)
+    if previous is not None:
+        batch = previous['points_per_batch']
+        if type(batch) is not int or batch not in (16, 32, 64, 128):
+            raise ValueError('Unsupported recorded AMG batch size')
+        policy['points_per_batch'] = batch
+    elif automatic() and len(frames) >= 12:
+        limit = cuda_plan(torch, 'amg')['max_prompts']
+        if limit > policy['points_per_batch']:
+            samples = []
+            for idx in (0, len(frames)//2, len(frames)-1):
+                image = cv2.cvtColor(cv2.imread(frames[idx]['rgb']),cv2.COLOR_BGR2RGB)
+                samples.append(np.rot90(image, -1).copy() if a.rotate_clockwise90 else image)
+            amg = generator()
+            with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
+                selected, trials = amg_tuning.tune(amg, samples, limit, torch.cuda)
+            del samples
+            policy['points_per_batch'] = amg.points_per_batch = selected
+            atomic_json(out/'prompt_calibration.json',dict(selected=selected, trials=trials))
+    if 'surface_guidance' in policy:
+        policy['tuning_source_sha256']=sha(amg_tuning.__file__)
     policy=freeze_policy(policy_path,policy)
     guided='surface_guidance' in policy
     base_dir=out/'base' if guided else out
     if base_dir.is_symlink():raise ValueError('Unsafe AMG base directory')
     base_dir.mkdir(exist_ok=True)
     reused={}
-    if a.reuse_mask_pool:
-        origin=Path(a.reuse_mask_pool).resolve(strict=True)
-        prior=json.loads((origin/'mask_manifest.json').read_text())
+    if prior is not None:
         ignored={'source_manifest_sha256'}
         if 'shared_parts' not in policy:
             ignored.update({'generator_sha256','refinement_source_sha256'})
@@ -256,13 +296,10 @@ def main():
             atomic_json(receipt,row);reused[fid]=row
         atomic_json(out/'reuse_receipt.json',{'origin':str(origin),'frames':list(reused),
             'validation':'matching observations, calibration and AMG policy' if guided else 'matching RGB and legacy AMG parameters'})
-    model=predictor=None
     def get_predictor():
-        nonlocal model, predictor
-        if model is None:
-            model=build_sam2(policy['config'],str(ckpt),device='cuda',apply_postprocessing=False)
+        nonlocal predictor
         if predictor is None:
-            predictor=SAM2ImagePredictor(model)
+            predictor=SAM2ImagePredictor(load_model())
         return predictor
 
     rows=[]
@@ -280,15 +317,14 @@ def main():
             rows.append(saved);continue
         if dst.exists() or receipt.exists():
             print(json.dumps({'frame_id':fid,'status':'recomputing_incomplete_amg_checkpoint'}),flush=True)
-        if model is None:
-            model=build_sam2(policy['config'],str(ckpt),device='cuda',apply_postprocessing=False)
-            amg=SAM2AutomaticMaskGenerator(model,**{k:policy[k] for k in ('points_per_side','points_per_batch','pred_iou_thresh','stability_score_thresh','box_nms_thresh','crop_n_layers','min_mask_region_area','output_mode')})
+        if amg is None:
+            amg = generator()
             if 'large_mask_refinement' in policy:
                 crop_amg=SAM2AutomaticMaskGenerator(model,points_per_side=policy['large_mask_refinement']['crop_grid'],
                     points_per_batch=policy['points_per_batch'],pred_iou_thresh=policy['pred_iou_thresh'],
                     stability_score_thresh=policy['stability_score_thresh'],output_mode='binary_mask')
-            if 'large_mask_refinement' in policy or 'shared_parts' in policy:
-                get_predictor()
+        if 'large_mask_refinement' in policy or 'shared_parts' in policy:
+            get_predictor()
         image=cv2.cvtColor(cv2.imread(frame['rgb']),cv2.COLOR_BGR2RGB)
         model_image=np.rot90(image,k=3).copy() if a.rotate_clockwise90 else image
         torch.cuda.reset_peak_memory_stats();torch.cuda.synchronize();start=time.perf_counter()

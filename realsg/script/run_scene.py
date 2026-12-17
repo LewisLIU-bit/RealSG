@@ -204,7 +204,9 @@ def main(argv=None):
             raise ValueError('REALSG_MATCH_HEAD must be auto, lgv2 or cosine')
         if head == 'lgv2':
             reciprocal_matcher_binding()
+        from realsg.execution_tuning import mode
         policy = {
+            "execution_mode": mode(),
             "schema": "realsg_single_command_policy_v1",
             "mask_source": "SAM2.1_AMG_only",
             "amg_reuse_pool":str(Path(args.reuse_amg_from).resolve()) if args.reuse_amg_from else None,

@@ -14,7 +14,7 @@ CHECKPOINT=installed_path('segmast3r_checkpoint', '/home/lewisliu/models/segmast
 
 MODEL_PYTHON=installed_path('segmast3r_python', Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python')
 
-def model_binding():
+def model_binding(pool_batch=16):
     if not MODEL_PYTHON.is_file():raise RuntimeError('SegMASt3R runtime missing: '+str(MODEL_PYTHON))
     lock_path=configuration('segmast3r_model')
     lock=json.loads(lock_path.read_text())
@@ -26,11 +26,12 @@ def model_binding():
             'checkpoint':lock['checkpoint'],'upstream_commit':UPSTREAM_COMMIT,
             'preprocess':{'id':'official_gradio_square512_rgb01_nearest_v1','resolution':512,'full_frame':True},
             'runtime':{'python':str(MODEL_PYTHON),'torch':'2.14.0+cu130','huggingface_hub':'0.25.2'},
-            'precision':'float32_weights_bfloat16_encoder_autocast_heads_float32','pooling':'original_masked_average_pooling_chunk16'}
+            'precision':'float32_weights_bfloat16_encoder_autocast_heads_float32','pooling':f'original_masked_average_pooling_chunk{pool_batch}'}
 
 class SegMASt3RAdapter:
-    def __init__(self):
-        self.binding=model_binding();self.model=None;self.timings=[];self.load_seconds=0.
+    def __init__(self, pool_batch=16):
+        self.pool_batch = pool_batch
+        self.binding=model_binding(self.pool_batch);self.model=None;self.timings=[];self.load_seconds=0.
 
     def _load(self):
         if self.model is not None:return
@@ -114,12 +115,13 @@ class SegMASt3RAdapter:
         for i,m in enumerate(records):groups.setdefault(m['mask_source']['path'],[]).append((i,m['amg_index']))
         for path,items in groups.items():
             with mapped_masks(path) as masks:
-                for start in range(0,len(items),16):
-                    block=items[start:start+16]
+                for start in range(0,len(items),self.pool_batch):
+                    block=items[start:start+self.pool_batch]
                     values=np.stack([masks[j] for _,j in block]).astype(np.float32)
                     masks_gpu=torch.nn.functional.interpolate(torch.from_numpy(values).unsqueeze(1).cuda(),size=(size,size),mode='nearest').squeeze(1)
                     valid=masks_gpu.flatten(1).sum(1)>0
                     pooled=self.pool(features,masks_gpu.unsqueeze(0)).squeeze(0).T.cpu().numpy().astype(np.float32)
-                    for n,(i,_) in enumerate(block):
-                        if bool(valid[n]):result[i]=pooled[n]
+                    valid_cpu = valid.cpu().numpy()
+                    for n, (i, _) in enumerate(block):
+                        if valid_cpu[n]:result[i]=pooled[n]
         return result

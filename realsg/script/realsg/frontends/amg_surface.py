@@ -63,8 +63,14 @@ class SurfaceViews:
         self.inverse = np.linalg.inv(self.poses)
         self.centers = self.poses[:, :3, 3]
         self.cells = np.floor(self.centers / POLICY['camera_cell_m']).astype(np.int64)
-        self.depth = lru_cache(maxsize=32)(self._depth)
-        self.reference_masks = lru_cache(maxsize=16)(self._reference_masks)
+        from ..execution_tuning import automatic, hardware, array_cache, cache_budget
+        if automatic():
+            budget = cache_budget(hardware()['available_bytes'])
+            self.depth = array_cache(self._depth, budget//4)
+            self.reference_masks = array_cache(self._reference_masks, budget*3//4)
+        else:
+            self.depth = lru_cache(maxsize=32)(self._depth)
+            self.reference_masks = lru_cache(maxsize=16)(self._reference_masks)
 
     def _depth(self, index):
         frame = self.frames[index]
