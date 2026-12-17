@@ -7,6 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
 
+import time
 import cv2
 import numpy as np
 
@@ -255,7 +256,27 @@ def _sample(region, limit):
     return points
 
 
-def _decode(predictor, positive, negative):
+def _guided_predictions(predictor, xy, labels, box, prior, combine):
+    # A box and a no-box prompt have different token lengths. Keep both decoder
+    # calls unchanged, but transfer their outputs together, without unused low-res masks.
+    if not combine:
+        for bounds in (box, None):
+            logits, scores, _ = predictor.predict(point_coords=xy, point_labels=labels, box=bounds,
+                mask_input=prior, multimask_output=True, return_logits=True)
+            yield bounds, logits, scores
+        return
+    import torch
+    results = []
+    for bounds in (box, None):
+        dense, coords, classes, boxes = predictor._prep_prompts(xy, labels, bounds, prior, True)
+        logits, scores, _ = predictor._predict(coords, classes, boxes, dense, True, return_logits=True)
+        results.append((logits.squeeze(0), scores.squeeze(0)))
+    masks = torch.stack([r[0] for r in results]).float().cpu().numpy()
+    scores = torch.stack([r[1] for r in results]).float().cpu().numpy()
+    yield from zip((box, None), masks, scores)
+
+
+def _decode(predictor, positive, negative, combine=False):
     distance = cv2.distanceTransform((~positive).astype(np.uint8), cv2.DIST_L2, 5)
     radius = np.clip(np.sqrt(_count(positive))*.7, 16, 50)
     foreground = _sample(positive, 3)
@@ -272,9 +293,7 @@ def _decode(predictor, positive, negative):
     prior = positive.astype(np.float32) - negative.astype(np.float32)
     prior = 4*cv2.resize(cv2.GaussianBlur(prior, (5, 5), 1.2), (256, 256))[None]
     best = None
-    for bounds in (box, None):
-        logits, scores, _ = predictor.predict(point_coords=xy, point_labels=labels, box=bounds,
-            mask_input=prior, multimask_output=True, return_logits=True)
+    for bounds, logits, scores in _guided_predictions(predictor, xy, labels, box, prior, combine):
         for logit, score in zip(logits, scores):
             if not np.isfinite(score) or score < POLICY['min_score'] or not np.isfinite(logit).all():
                 continue
@@ -345,23 +364,32 @@ def split_masks(masks, proposals, limit, minimum):
     return np.stack(pieces) if len(pieces) > len(masks) else masks, lineage, decisions
 
 
-def refine(scene, index, masks, get_predictor, recipe, input_count, rotate=False):
+def refine(scene, index, masks, get_predictor, recipe, input_count, rotate=False, *, cached=None, timing=None):
+    timing = {} if timing is None else timing
+    start = time.perf_counter()
     limit = min(recipe['max_masks'], input_count + recipe['max_added'])
     refs, guides, proposals = [], [], []
     if len(masks) < limit and any(_count(m) >= POLICY['min_input_px'] for m in masks):
         refs = scene.correspondences(index)
         if len(refs) >= POLICY['min_groups']:
             guides = scene.guides(index, masks, refs)
+    timing['surface_guides'] = time.perf_counter()-start
+    start = time.perf_counter()
     if guides:
-        image = cv2.cvtColor(cv2.imread(scene.frames[index]['rgb']), cv2.COLOR_BGR2RGB)
         predictor = get_predictor()
         try:
-            predictor.set_image(np.rot90(image, -1).copy() if rotate else image)
+            if cached is None:
+                image = cv2.cvtColor(cv2.imread(scene.frames[index]['rgb']), cv2.COLOR_BGR2RGB)
+                predictor.set_image(np.rot90(image, -1).copy() if rotate else image)
+            else:
+                from .amg_stream import activate
+                shape = masks.shape[1:][::-1] if rotate else masks.shape[1:]
+                activate(predictor, shape, tuple(v.to(predictor.device) for v in cached))
             for parent, pos, neg, sources in guides:
                 pos, neg = _resize(pos, masks.shape[1:]), _resize(neg, masks.shape[1:])
                 if rotate:
                     pos, neg = np.rot90(pos, -1).copy(), np.rot90(neg, -1).copy()
-                result = _decode(predictor, pos, neg)
+                result = _decode(predictor, pos, neg, combine=cached is not None and pos.size <= 1024**2)
                 if result is None:
                     continue
                 grade, region, evidence = result
@@ -371,8 +399,11 @@ def refine(scene, index, masks, get_predictor, recipe, input_count, rotate=False
                 proposals.append((grade + .02*min(8, len(sources)), parent, region, evidence))
         finally:
             predictor.reset_predictor()
+    timing['surface_predict'] = time.perf_counter()-start
+    start = time.perf_counter()
     result, lineage, decisions = split_masks(masks, proposals, limit, recipe['min_component_px'])
     audit = dict(method=POLICY['method'], reference_count=len(refs), guide_count=len(guides),
                  base_count=len(masks), lineage=lineage, decisions=decisions,
                  sibling_votes=scene.sibling_votes(index, result, lineage, refs))
+    timing['surface_split_vote'] = time.perf_counter()-start
     return result, audit

@@ -129,13 +129,9 @@ def gpu_plan(free, available):
     # values are execution ceilings, not allocations or predicted speedups.
     gpu = max(0, free-GIB)
     host = max(0, available-2*GIB)
-    prompts = 16
-    for size, minimum in ((32, 7), (64, 11), (128, 19)):
-        if gpu >= minimum*GIB and host >= 4*GIB:
-            prompts = size
     scale = min(8, max(1, min(gpu//(3*GIB), host//(4*GIB))))
     factor = 1 << (int(scale).bit_length()-1)
-    return dict(max_prompts=prompts, projection_rows=262144*factor,
+    return dict(max_prompts=16, max_images=factor, projection_rows=262144*factor,
                 pool_masks=min(64,16*factor), max_pairs=factor)
 
 

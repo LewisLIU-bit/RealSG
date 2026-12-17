@@ -125,7 +125,39 @@ def check_surface_receipt(row, binding):
         raise ValueError('Missing or incompatible cross-view AMG receipt')
 
 
-def publish_refined(source, frames, base, out, policy, get_predictor):
+def base_checkpoint(frame, out):
+    fid = frame['frame_id']
+    row = load_frame_checkpoint(frame, out/(fid+'.npz'), out/(fid+'.json'))
+    grid = out/(fid+'.grid.npz')
+    if (row is None or row.get('grid_path') != str(grid) or grid.is_symlink()
+            or not grid.is_file() or sha(grid) != row.get('grid_digest')):
+        return None
+    return row
+
+
+def save_base(frame, out, rotate, shape, anns, parts, audit, times, peak):
+    start = time.perf_counter()
+    fid = frame['frame_id']
+    grid, dst = out/(fid+'.grid.npz'), out/(fid+'.npz')
+    def stack(items):
+        masks = np.stack([a['segmentation'] for a in items]) if items else np.empty((0,*shape[:2]), bool)
+        return np.rot90(masks, axes=(1,2)) if rotate else masks
+    atomic_write(grid, lambda handle: np.savez_compressed(handle, masks=np.ascontiguousarray(stack(anns))))
+    masks = stack(parts)
+    if list(masks.shape[1:]) != frame['rgb_shape'][:2]:
+        raise ValueError('AMG inverse rotation mismatch')
+    write_masks(dst, masks, [a['predicted_iou'] for a in parts], [a['stability_score'] for a in parts])
+    row = dict(frame_id=fid, rgb=frame['rgb'], rgb_sha256=sha(frame['rgb']), mask_path=str(dst),
+               mask_sha256=sha(dst), grid_path=str(grid), grid_digest=sha(grid), mask_count=len(parts),
+               peak_allocated_bytes=peak[0], peak_reserved_bytes=peak[1], width=masks.shape[2], height=masks.shape[1],
+               rotation_inverse_checked=True, model_input_shape=list(shape), shared_parts=audit)
+    times['base_write'] = time.perf_counter()-start
+    row.update(stage_seconds=times, elapsed_s=sum(v for k,v in times.items() if not k.endswith('_cuda')))
+    atomic_json(out/(fid+'.json'), row)
+    return row
+
+
+def publish_refined(source, frames, base, out, policy, get_predictor, streams=None):
     import torch
     from realsg.frontends import amg_surface
     from realsg.progress import report
@@ -134,7 +166,7 @@ def publish_refined(source, frames, base, out, policy, get_predictor):
     scene = amg_surface.SurfaceViews(source, frames, refs)
     base_binding = hashlib.sha256(json.dumps([
         (r['frame_id'], r['grid_digest'], r['mask_sha256']) for r in base]).encode()).hexdigest()
-    final = []
+    final = [None]*len(frames)
     for index, (frame, row) in enumerate(zip(frames, base)):
         report(index, len(frames), 'frames', 'AMG surface refinement')
         fid = frame['frame_id']
@@ -144,33 +176,56 @@ def publish_refined(source, frames, base, out, policy, get_predictor):
             check_parts_receipt(policy, saved)
             check_surface_receipt(saved, observations)
             if saved['surface_refinement'].get('base_binding') == base_binding:
-                final.append(saved)
+                final[index] = saved
+                if streams:
+                    streams.embeddings.take(index)
                 continue
         start = time.perf_counter()
         torch.cuda.reset_peak_memory_stats()
         with np.load(row['mask_path'], allow_pickle=False) as archive:
             masks, scores, stability = (archive[k] for k in ('masks','scores','stability_scores'))
         parts = row['shared_parts']
+        timing = {'surface_read':time.perf_counter()-start}
+        cached = None
+        if streams:
+            streams.embeddings.trim()
+            cached = streams.embeddings.take(index)
         with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
             refined, audit = amg_surface.refine(scene, index, masks, get_predictor,
-                policy['shared_parts'], parts['input_count'], policy['rotate_clockwise90_for_model'])
-        lineage = audit['lineage']
-        write_masks(dst, refined, scores[lineage], stability[lineage])
-        audit.update(observations=observations, base_binding=base_binding,
-                     elapsed_s=time.perf_counter()-start)
-        result = {k:v for k,v in row.items() if k not in ('grid_path', 'grid_digest')}
-        outputs = [dict(parts['outputs'][i], base_index=i) for i in lineage]
-        result.update(mask_path=str(dst), mask_sha256=sha(dst), mask_count=len(refined),
-            elapsed_s=row['elapsed_s']+audit['elapsed_s'], surface_refinement=audit,
-            peak_allocated_bytes=max(row['peak_allocated_bytes'], torch.cuda.max_memory_allocated()),
-            peak_reserved_bytes=max(row['peak_reserved_bytes'], torch.cuda.max_memory_reserved()),
-            shared_parts={**parts, 'outputs':outputs})
-        atomic_json(receipt, result)
-        final.append(result)
-        print(json.dumps({'frame_id':fid,'base_count':len(masks),'mask_count':len(refined),
-                          'guide_count':audit['guide_count'],'elapsed_s':result['elapsed_s']}),flush=True)
+                policy['shared_parts'], parts['input_count'], policy['rotate_clockwise90_for_model'],
+                cached=cached, timing=timing)
+        if streams and cached is not None and audit['guide_count']:
+            streams.embeddings.hits += 1
+        del cached
+        peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
+        args = (row, refined, scores, stability, audit, peak, timing, observations, base_binding, dst, receipt)
+        if streams:
+            streams.submit(final, index, 2*refined.nbytes, save_surface, *args)
+        else:
+            final[index] = save_surface(*args)
+    if streams:
+        streams.flush()
     report(len(frames), len(frames), 'frames', 'AMG surface refinement', force=True)
     return final
+
+
+def save_surface(row, refined, scores, stability, audit, peak, timing, observations, binding, dst, receipt):
+    start = time.perf_counter()
+    lineage = audit['lineage']
+    write_masks(dst, refined, scores[lineage], stability[lineage])
+    timing['surface_write'] = time.perf_counter()-start
+    audit.update(observations=observations, base_binding=binding, elapsed_s=sum(timing.values()))
+    result = {k:v for k,v in row.items() if k not in ('grid_path', 'grid_digest')}
+    parts = row['shared_parts']
+    outputs = [dict(parts['outputs'][i], base_index=i) for i in lineage]
+    result.update(mask_path=str(dst), mask_sha256=sha(dst), mask_count=len(refined),
+                  elapsed_s=row['elapsed_s']+audit['elapsed_s'], surface_refinement=audit,
+                  stage_seconds={**row.get('stage_seconds', {}), **timing},
+                  peak_allocated_bytes=max(row['peak_allocated_bytes'], peak[0]),
+                  peak_reserved_bytes=max(row['peak_reserved_bytes'], peak[1]),
+                  shared_parts={**parts, 'outputs':outputs})
+    atomic_json(receipt, result)
+    return result
 
 
 def main():
@@ -221,7 +276,8 @@ def main():
             policy['large_mask_refinement']=refinement
             policy['refinement_source_sha256']=saved['refinement_source_sha256']
     from realsg.execution_tuning import automatic, cuda_plan
-    from realsg.frontends import amg_tuning
+    from realsg.frontends import amg_tuning, amg_stream
+    from realsg.execution_tuning import hardware
     model = predictor = amg = None
 
     def load_model():
@@ -247,19 +303,31 @@ def main():
         if type(batch) is not int or batch not in (16, 32, 64, 128):
             raise ValueError('Unsupported recorded AMG batch size')
         policy['points_per_batch'] = batch
-    elif automatic() and len(frames) >= 12:
-        limit = cuda_plan(torch, 'amg')['max_prompts']
-        if limit > policy['points_per_batch']:
-            samples = []
-            for idx in (0, len(frames)//2, len(frames)-1):
-                image = cv2.cvtColor(cv2.imread(frames[idx]['rgb']),cv2.COLOR_BGR2RGB)
-                samples.append(np.rot90(image, -1).copy() if a.rotate_clockwise90 else image)
+        if 'grid_execution' in previous:
+            policy['grid_execution'] = previous['grid_execution']
+    elif automatic() and 'surface_guidance' in policy and not a.crop_n_layers:
+        execution = dict(images=1, direct=False)
+        if len(frames) >= 12:
+            calibration_start = time.perf_counter()
+            plan = cuda_plan(torch, 'amg')
+            limit = plan['max_images']
             amg = generator()
+            indexes = [0, len(frames)//2, len(frames)-1]
+            indexes.extend(j for j in range(1,limit) if j not in indexes)
+            samples = [amg_stream.read_rgb((j, frames[j], a.rotate_clockwise90))[1]
+                       for j in indexes[:max(3,limit)]]
             with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
-                selected, trials = amg_tuning.tune(amg, samples, limit, torch.cuda)
+                execution, trials = amg_stream.calibrate(amg, samples, limit)
             del samples
-            policy['points_per_batch'] = amg.points_per_batch = selected
-            atomic_json(out/'prompt_calibration.json',dict(selected=selected, trials=trials))
+            record = dict(selected=policy['points_per_batch'], execution=execution, trials=trials,
+                          wall_s=time.perf_counter()-calibration_start)
+            atomic_json(out/'prompt_calibration.json', record)
+            print(json.dumps(dict(event='amg_calibration', **record)), flush=True)
+        policy['grid_execution'] = execution
+    if 'grid_execution' in policy:
+        if a.crop_n_layers or 'surface_guidance' not in policy:
+            raise ValueError('Streamed grid requires original full-frame surface guidance')
+        policy['stream_source_sha256'] = sha(amg_stream.__file__)
     if 'surface_guidance' in policy:
         policy['tuning_source_sha256']=sha(amg_tuning.__file__)
     policy=freeze_policy(policy_path,policy)
@@ -304,7 +372,33 @@ def main():
 
     rows=[]
     from realsg.progress import report
-    generate = [] if guided and reused else frames
+    streamed = 'grid_execution' in policy and not reused
+    if streamed:
+        def get_generator():
+            nonlocal amg
+            if amg is None:
+                amg = generator()
+            return amg
+        def check(frame, folder):
+            row = base_checkpoint(frame, folder)
+            if row is not None:
+                check_parts_receipt(policy, row)
+            return row
+        start = time.perf_counter()
+        streams = amg_stream.Streams(amg_stream.resources(hardware()))
+        try:
+            base = amg_stream.generate_base(frames, base_dir, policy, streams, get_generator,
+                                            get_predictor, check, save_base, report)
+            grid_end = time.perf_counter()
+            rows = publish_refined(source, frames, base, out, policy, get_predictor, streams)
+        finally:
+            streams.close()
+        profile = dict(**streams.report(), grid_wall_s=grid_end-start,
+                       surface_wall_s=time.perf_counter()-grid_end, frames=len(rows))
+        if streams.written or not (out/'stream_profile.json').exists():
+            atomic_json(out/'stream_profile.json', profile)
+        print(json.dumps(dict(event='amg_stream', **profile)), flush=True)
+    generate = [] if streamed or (guided and reused) else frames
     for frame_index,frame in enumerate(generate):
         report(frame_index,len(frames),'frames','AMG grid' if guided else 'AMG')
         fid=frame['frame_id'];dst=base_dir/(fid+'.npz');receipt=base_dir/(fid+'.json')
@@ -356,7 +450,7 @@ def main():
         if refinement is not None:row['large_mask_refinement']=refinement
         atomic_json(receipt,row);rows.append(row)
         if not guided:print(json.dumps(row),flush=True)
-    if guided:
+    if guided and not streamed:
         if reused:
             rows=[reused[f['frame_id']] for f in frames]
         else:
