@@ -58,6 +58,44 @@ def _collect_call_paths(value):
     return paths
 
 
+def _split_seed_sheets(row, images, cache):
+    """A numbered sheet is a separate canvas, not an overlay on a camera crop."""
+    ref = row.get("request")
+    if not ref or row.get("provider") != "GPT_fixed_parent_mask_identity" or len(images) < 2:
+        return images, []
+    path = Path(ref["path"])
+    key = (path, ref["sha256"])
+    if key not in cache:
+        if sha256_file(path) != ref["sha256"]:
+            raise ContractError("Fine request digest mismatch")
+        binding = load_json(path)
+        request = binding["request"]
+        groups = {}
+        if request.get("display_protocol") == "object_contact_sheets_v1":
+            if request["request_sha"] != json_sha({k:v for k,v in request.items() if k != "request_sha"}):
+                raise ContractError("Fine sheet request binding mismatch")
+            refs = binding["images"]
+            if [r["sha256"] for r in refs] != request["seed_transport"]["original_sha256"]:
+                raise ContractError("Fine sheet image order or digest mismatch")
+            offset = 0
+            for view in request["views"]:
+                fid = view["frame_id"]
+                count = 1 + (len(view["mask_table"]) + 31) // 32
+                group = refs[offset:offset+count]
+                if len(group) != count or group[0]["path"] != view["rgb"] or fid in groups:
+                    raise ContractError("Invalid fine sheet frame binding")
+                groups[fid] = group
+                offset += count
+            if offset != len(refs):
+                raise ContractError("Unbound fine sheet images")
+        cache[key] = groups
+    if not cache[key]:
+        return images, []
+    if images != cache[key].get(row["frame_id"]) or images[0]["path"] != row["rgb"]:
+        raise ContractError("Fine sheet observation differs from its request")
+    return images[:1], images[1:]
+
+
 def _evidence_base(rgb, image, bbox, digest, row):
     """Retain exact natural full-frame context alongside a separate member crop."""
     if bbox is None:
@@ -453,12 +491,23 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             for k,v in load_json(fine_history).items():naming_history['fine_'+k]=v
         observations.update({'naming_'+k:v for k,v in naming_history.items()})
         evidence = {}
+        sheet_requests = {}
+        sheet_assets = {}
         for rows in observations.values():
             for row in rows:
-                image_rows = row.pop("images", [])
+                image_rows, sheets = _split_seed_sheets(row, row.pop("images", []), sheet_requests)
                 standalone = row.pop("standalone_images", [])
                 if standalone:
                     row["standalone_images"]=[product.copy(Path(ref["path"]), "construction/evidence/"+ref["sha256"]+".png", "gpt_metric_context") for ref in standalone]
+                for sheet in sheets:
+                    key = (sheet["path"], sheet["sha256"])
+                    if key not in sheet_assets:
+                        saved = product.copy(sheet["path"], "construction/evidence/"+sheet["sha256"]+".png",
+                                             "gpt_seed_contact_sheet")
+                        if saved["sha256"] != sheet["sha256"] or saved["bytes"] != sheet["bytes"]:
+                            raise ContractError("Fine contact sheet changed")
+                        sheet_assets[key] = saved
+                    row.setdefault("standalone_images", []).append(sheet_assets[key])
                 depth_source = (row.get("depth_display") or {}).get("source")
                 if depth_source:
                     depth_path = Path(depth_source["path"])
