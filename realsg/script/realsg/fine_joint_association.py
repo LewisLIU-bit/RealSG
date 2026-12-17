@@ -398,10 +398,12 @@ class ParentEvidence:
             seeds=table['seed_frames'];tensor=np.full((len(self.records),len(seeds),len(self.entities)),np.nan)
             frames=sorted({m['frame_id'] for m in self.records});total=len(seeds)*(len(frames)-1);done=0
             from .progress import report
-            for fid in frames:
-                for j,sf in enumerate(seeds):
-                    if fid==sf:continue
-                    pair=pair_cache.get_or_compute(sf,fid)
+            tasks = [(j, sf, fid) for fid in frames for j, sf in enumerate(seeds) if fid != sf]
+            batch = pair_cache.backend.pair_batch
+            for start in range(0, len(tasks), batch):
+                group = tasks[start:start+batch]
+                pairs = pair_cache.get_many([(sf, fid) for _, sf, fid in group])
+                for (j, _, _), pair in zip(group, pairs):
                     for k,v in score_identity_views(pair,self.pid,table['labels'],self.entities,matcher).items():
                         tensor[self.index[k],j]=[np.nan if x is None else x for x in v]
                     done+=1;report(done,total,'pairs','joint_parent_'+str(self.pid))
@@ -887,7 +889,8 @@ def match_joint_parents(out,inventory,tables,binding,backend,cache):
         'lgv2_pairs_this_run':matcher.pairs if matcher else 0,
         'lgv2_reciprocal_this_run':matcher.reciprocal if matcher else 0,
         'unreviewed_weak_masks':sum(len(d['weak_keys']) for d in drafts.values()),'quality_accepted':False,
-        'cache_new_pairs':cache.computes,'cache_hits':cache.hits})
+        'cache_new_pairs':cache.computes,'cache_hits':cache.hits,
+        'segmast3r':backend.execution_report()})
 
 
 def _add_group_references(batch, drafts, bykey, requested):

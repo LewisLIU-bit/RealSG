@@ -1,10 +1,11 @@
 """SegMASt3R dense head + original masked mean; fixed K decoding lives elsewhere."""
 from __future__ import annotations
 import json,sys,time
+from collections import OrderedDict
 from pathlib import Path
 import numpy as np
 from .stage_evidence import asset
-from .frontend_contract import json_sha
+from .execution_tuning import hardware, cache_budget
 from .deployment import installed_path, configuration
 
 UPSTREAM_COMMIT='cd6583ec507ad6365a9e30bc94192e254d2d0002'
@@ -29,9 +30,85 @@ def model_binding(pool_batch=16):
             'precision':'float32_weights_bfloat16_encoder_autocast_heads_float32','pooling':f'original_masked_average_pooling_chunk{pool_batch}'}
 
 class SegMASt3RAdapter:
-    def __init__(self, pool_batch=16):
+    def __init__(self, pool_batch=16, pair_batch=1, reuse_tokens=False):
         self.pool_batch = pool_batch
         self.binding=model_binding(self.pool_batch);self.model=None;self.timings=[];self.load_seconds=0.
+
+        self.tokens = OrderedDict()
+        self.encoded = self.reused = 0
+        self.configure_pairs(pair_batch, reuse_tokens)
+
+    def configure_pairs(self, batch, reuse):
+        if type(batch) is not int or batch not in (1, 2, 4, 8) or type(reuse) is not bool:
+            raise ValueError('Unsupported frozen SegMASt3R execution plan')
+        self.pair_batch = batch
+        self.token_budget = cache_budget(hardware()['available_bytes']) if reuse else 0
+        self.tokens.clear()
+        self.token_bytes = 0
+        self.binding.update(pair_batch=batch, reuse_tokens=reuse)
+
+    def execution_report(self):
+        return dict(pair_batch=self.pair_batch, token_budget=self.token_budget,
+                    token_bytes=self.token_bytes, encoded_frames=self.encoded,
+                    reused_frames=self.reused, batches=len(self.timings),
+                    inference_seconds=sum(t['seconds'] for t in self.timings),
+                    peak_allocated_bytes=max((t['peak_bytes'] for t in self.timings), default=0))
+
+    def calibrate(self, requests, ceiling):
+        """Compare raw pooled descriptors; never publish probe results as pair evidence."""
+        import torch
+        cuda = torch.cuda
+        trials = []
+        def measure(batch):
+            start = time.perf_counter()
+            result = []
+            for i in range(0, len(requests), batch):
+                result.extend(self.infer_pairs(requests[i:i+batch]))
+            return result, time.perf_counter()-start
+
+        def matches(result):
+            return len(result) == len(reference) and all(
+                np.array_equal(x, y, equal_nan=True)
+                for a, b in zip(reference, result) for x, y in zip(a, b))
+
+        self.configure_pairs(1, False)
+        self.infer_pairs(requests[:1])  # kernel warm-up, no cache
+        reference, best = measure(1)
+        trials.append(dict(batch=1, cache=False, seconds=best, status='baseline'))
+        choice = (1, False)
+        self.configure_pairs(1, True)
+        if self.token_budget:
+            # Check cold misses (including one-sided hits) and warm reloads separately.
+            cold, _ = measure(1)
+            warm, elapsed = measure(1)
+            equal = matches(cold) and matches(warm)
+            trials.append(dict(batch=1, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
+            if equal and elapsed < .95*best:
+                choice, best = (1, True), elapsed
+        for batch in (2, 4, 8):
+            if batch > ceiling or len(requests) % batch or not choice[1]:
+                break
+            try:
+                result, elapsed = measure(batch)
+                equal = matches(result)
+                if equal and elapsed < .95*best:
+                    # A cold batch also needs room for uncached images and encoding.
+                    self.configure_pairs(1, True)
+                    cold, _ = measure(batch)
+                    equal = matches(cold)
+            except cuda.OutOfMemoryError:
+                trials.append(dict(batch=batch, cache=True, status='out_of_memory'))
+                break
+            trials.append(dict(batch=batch, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
+            if equal and elapsed < .95*best:
+                choice, best = (batch, True), elapsed
+        self.configure_pairs(*choice)
+        self.timings.clear()
+        self.encoded = self.reused = 0
+        cuda.empty_cache()
+        print(json.dumps(dict(event='fine_match_calibration', pair_batch=choice[0],
+                              reuse_tokens=choice[1], trials=trials)), flush=True)
+        return choice
 
     def _load(self):
         if self.model is not None:return
@@ -82,30 +159,78 @@ class SegMASt3RAdapter:
                 return 0.
             return float(prob[i, j])
 
-    def infer_mask_features(self,frame_a,frame_b,masks_a,masks_b):
-        self._load()
-        import torch,cv2
+    def infer_mask_features(self, frame_a, frame_b, masks_a, masks_b):
+        return self.infer_pairs([(frame_a, frame_b, masks_a, masks_b)])[0]
+
+    def _encode(self, frames, size):
+        """Only pre-cross-attention tokens are independent of the other image."""
+        import torch, cv2
         from PIL import Image
-        size=self.binding['preprocess']['resolution']
-        def view(frame):
-            im=cv2.resize(np.asarray(Image.open(frame['rgb']['path']).convert('RGB')),(size,size),interpolation=cv2.INTER_LINEAR)
-            return {'img':torch.from_numpy(im).permute(2,0,1).float().unsqueeze(0).cuda()/255.,
-                    'true_shape':torch.tensor([[size,size]],device='cuda'),'instance':[frame['frame_id']]}
-        torch.cuda.synchronize();start=time.perf_counter();torch.cuda.reset_peak_memory_stats()
-        with torch.inference_mode():
-            va,vb=view(frame_a),view(frame_b)
-            encoder=self.model.encoder
-            with torch.autocast('cuda',dtype=torch.bfloat16):
-                (shape_a,shape_b),(feat_a,feat_b),(pos_a,pos_b)=encoder._encode_symmetrized(va,vb)
-                dec_a,dec_b=encoder._decoder(feat_a,pos_a,feat_b,pos_b)
-            with torch.autocast('cuda',enabled=False):
-                ha=encoder._downstream_head(1,[x.float() for x in dec_a],shape_a)['desc']
-                hb=encoder._downstream_head(2,[x.float() for x in dec_b],shape_b)['desc']
-            da=self._pool_masks(ha.permute(0,3,1,2).float(),masks_a,size)
-            db=self._pool_masks(hb.permute(0,3,1,2).float(),masks_b,size)
+        def image(frame):
+            with Image.open(frame['rgb']['path']) as source:
+                im = cv2.resize(np.asarray(source.convert('RGB')), (size, size), interpolation=cv2.INTER_LINEAR)
+            return torch.from_numpy(im).permute(2, 0, 1).float().unsqueeze(0).cuda()/255.
+
+        keys = [(f['frame_id'], f['rgb']['sha256']) for f in frames]
+        ready, missing = {}, {}
+        for key, frame in zip(keys, frames):
+            if key in self.tokens:
+                self.tokens.move_to_end(key)
+                ready[key] = self.tokens[key]
+            else:
+                missing[key] = frame
+        self.reused += len(keys) - len(missing)
+        self.encoded += len(missing)
+        items = list(missing.items())
+        shape = torch.tensor([[size, size]], device='cuda')
+        # Keep the original two-image encoder shape even for an odd final miss.
+        for offset in range(0, len(items), 2):
+            group = items[offset:offset+2]
+            left = image(group[0][1])
+            right = image(group[1][1]) if len(group) == 2 else left
+            a, b, pa, pb = self.model.encoder._encode_image_pairs(left, right, shape, shape)
+            for (key, _), value in zip(group, ((a, pa), (b, pb))):
+                ready[key] = value
+                cost = sum(x.numel()*x.element_size() for x in value)
+                if cost <= self.token_budget:
+                    while self.token_bytes + cost > self.token_budget:
+                        _, old = self.tokens.popitem(last=False)
+                        self.token_bytes -= sum(x.numel()*x.element_size() for x in old)
+                    self.tokens[key] = tuple(x.cpu() for x in value)
+                    self.token_bytes += cost
+        # Each unique cached image crosses the bus at most once per batch.
+        device = {k: tuple(x.cuda() for x in value) for k, value in ready.items()}
+        return [device[k] for k in keys]
+
+    def infer_pairs(self, requests):
+        self._load()
+        import torch
+        size = self.binding['preprocess']['resolution']
+        count = len(requests)
         torch.cuda.synchronize()
-        self.timings.append({'seconds':time.perf_counter()-start,'peak_bytes':torch.cuda.max_memory_allocated()})
-        return da,db
+        start = time.perf_counter()
+        torch.cuda.reset_peak_memory_stats()
+        with torch.inference_mode():
+            encoder = self.model.encoder
+            shape = torch.tensor([[size, size]]*count, device='cuda')
+            with torch.autocast('cuda', dtype=torch.bfloat16):
+                # Canonical pairs are not a symmetrized batch; never interleave them.
+                encoded = self._encode([f for req in requests for f in req[:2]], size)
+                def stack(side, part):
+                    if count == 1:
+                        return encoded[side][part]
+                    return torch.cat([v[part] for v in encoded[side::2]], dim=0)
+                dec_a, dec_b = encoder._decoder(stack(0, 0), stack(0, 1), stack(1, 0), stack(1, 1))
+            with torch.autocast('cuda', enabled=False):
+                ha = encoder._downstream_head(1, [x.float() for x in dec_a], shape)['desc']
+                hb = encoder._downstream_head(2, [x.float() for x in dec_b], shape)['desc']
+            left, right = (h.permute(0, 3, 1, 2).float() for h in (ha, hb))
+            results = [(self._pool_masks(left[i:i+1], ma, size), self._pool_masks(right[i:i+1], mb, size))
+                       for i, (_, _, ma, mb) in enumerate(requests)]
+        torch.cuda.synchronize()
+        self.timings.append(dict(seconds=time.perf_counter()-start, pairs=count,
+                                 peak_bytes=torch.cuda.max_memory_allocated()))
+        return results
 
     def _pool_masks(self,features,records,size):
         import torch

@@ -1,6 +1,7 @@
 """Scene-wide, canonical pair-conditioned descriptors; identity-free cache boundary."""
 from __future__ import annotations
-import fcntl,json,os
+import fcntl,json
+from contextlib import ExitStack
 from pathlib import Path
 import numpy as np
 from .frontend_contract import json_sha
@@ -12,35 +13,98 @@ class PairFeatureCache:
     def __init__(self,root,inventory,backend):
         self.root=Path(root);self.root.mkdir(parents=True,exist_ok=True)
         self.inventory=inventory;self.backend=backend;self.hits=0;self.computes=0
-        self.byframe={f:sorted([m for m in inventory['masks'] if m['frame_id']==f],key=mask_key) for f in inventory['frames']}
+        self.byframe = {f: [] for f in inventory['frames']}
+        for mask in inventory['masks']:
+            self.byframe[mask['frame_id']].append(mask)
+        for masks in self.byframe.values():
+            masks.sort(key=mask_key)
+        self.adapter = asset(__file__)
 
-    def get_or_compute(self,frame_a,frame_b):
-        if frame_a==frame_b:raise ValueError('Seed-seed/self pair is unnecessary')
-        a,b=sorted((str(frame_a),str(frame_b)));ma,mb=self.byframe[a],self.byframe[b]
-        binding={'schema':'realsg_pair_features_v1','namespace':self.inventory['source']['sha256'],
+    def _binding(self, a, b):
+        ma, mb = self.byframe[a], self.byframe[b]
+        return {'schema':'realsg_pair_features_v1','namespace':self.inventory['source']['sha256'],
                  'frames':[a,b],'rgb':[self.inventory['frames'][f]['rgb'] for f in (a,b)],
-                 'model':self.backend.binding,'adapter':asset(__file__),
+                 'model':self.backend.binding,'adapter':self.adapter,
                  'masks':[[{'key':mask_key(m),'contour':m['mask_source'],'index':m['amg_index']} for m in ms] for ms in (ma,mb)]}
-        key=json_sha(binding);path=self.root/(key+'.npz');receipt=self.root/(key+'.json')
-        with (self.root/(key+'.lock')).open('a') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX)
-            if receipt.exists():
-                saved=json.loads(receipt.read_text())
-                if saved.get('binding')!=binding or saved.get('data')!=asset(path):raise ValueError('Pair cache integrity/binding mismatch')
-                self.hits+=1
-            else:
-                # A crash may leave uncommitted data. It is never considered a cache hit.
-                fa,fb=self.backend.infer_mask_features(self.inventory['frames'][a],self.inventory['frames'][b],ma,mb)
-                self._validate(fa,ma);self._validate(fb,mb)
-                write_npz(path,desc_a=fa,desc_b=fb)
-                atomic_json(receipt,{'binding':binding,'data':asset(path),'keys_a':[mask_key(m) for m in ma],
-                    'keys_b':[mask_key(m) for m in mb]});self.computes+=1
-            with np.load(path,allow_pickle=False) as z:da,db=z['desc_a'].copy(),z['desc_b'].copy()
-            self._validate(da,ma);self._validate(db,mb)
-        pair={'pair_key':key,'frames':(a,b),'masks_a':ma,'masks_b':mb,'desc_a':da,'desc_b':db}
-        if str(frame_a)!=a:
-            pair.update(frames=(b,a),masks_a=mb,masks_b=ma,desc_a=db,desc_b=da)
-        return pair
+
+    def request(self, a, b):
+        frames = self.inventory['frames']
+        return frames[a], frames[b], self.byframe[a], self.byframe[b]
+
+    def probes(self, tables, count):
+        """Sample real canonical seed-target requests, not arbitrary RGB frames."""
+        pairs = {}
+        for pid in self.inventory['parent_ids']:
+            table = tables[str(pid)]
+            if len(table['entities']) < 2:
+                continue
+            frames = sorted({m['frame_id'] for m in self.inventory['masks'] if int(m['parent_id']) == int(pid)})
+            for fid in frames:
+                for seed in table['seed_frames']:
+                    if fid != seed:
+                        pairs[tuple(sorted((fid, seed)))] = None
+                    if len(pairs) == count:
+                        return [self.request(*pair) for pair in pairs]
+        return []
+
+    def get_or_compute(self, frame_a, frame_b):
+        return self.get_many([(frame_a, frame_b)])[0]
+
+    def get_many(self, requests):
+        ordered = [(str(a), str(b)) for a, b in requests]
+        if any(a == b for a, b in ordered):
+            raise ValueError('Seed-seed/self pair is unnecessary')
+        pairs = dict.fromkeys(tuple(sorted(pair)) for pair in ordered)
+        bindings = {p: self._binding(*p) for p in pairs}
+        keys = {p: json_sha(value) for p, value in bindings.items()}
+        found, missing = {}, []
+        with ExitStack() as locks:
+            # All contenders take locks in the same order, including reversed requests.
+            for key in sorted(keys.values()):
+                lock = locks.enter_context((self.root/(key+'.lock')).open('a'))
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            for pair, key in keys.items():
+                path, receipt = self.root/(key+'.npz'), self.root/(key+'.json')
+                if not receipt.exists():
+                    missing.append(pair)
+                    continue
+                saved = json.loads(receipt.read_text())
+                if saved.get('binding') != bindings[pair] or saved.get('data') != asset(path):
+                    raise ValueError('Pair cache integrity/binding mismatch')
+                with np.load(path, allow_pickle=False) as z:
+                    found[pair] = z['desc_a'], z['desc_b']
+            batch = getattr(self.backend, 'pair_batch', 1)
+            for start in range(0, len(missing), batch):
+                group = missing[start:start+batch]
+                # Never run a partial batch at an uncalibrated intermediate size.
+                if batch > 1 and len(group) == batch:
+                    values = self.backend.infer_pairs([self.request(*p) for p in group])
+                else:
+                    values = [self.backend.infer_mask_features(*self.request(*p)) for p in group]
+                if len(values) != len(group):
+                    raise ValueError('Incomplete pair batch')
+                found.update(zip(group, values))
+            for (a, b), (da, db) in found.items():
+                self._validate(da, self.byframe[a])
+                self._validate(db, self.byframe[b])
+            for pair in missing:
+                a, b = pair
+                key = keys[pair]
+                path = self.root/(key+'.npz')
+                da, db = found[pair]
+                write_npz(path, desc_a=da, desc_b=db)
+                atomic_json(self.root/(key+'.json'), dict(binding=bindings[pair], data=asset(path),
+                            keys_a=[mask_key(m) for m in self.byframe[a]],
+                            keys_b=[mask_key(m) for m in self.byframe[b]]))
+                self.computes += 1
+        self.hits += len(ordered) - len(missing)
+        result = []
+        for a, b in ordered:
+            pair = tuple(sorted((a, b)))
+            da, db = found[pair] if a < b else found[pair][::-1]
+            result.append(dict(pair_key=keys[pair], frames=(a, b), masks_a=self.byframe[a],
+                               masks_b=self.byframe[b], desc_a=da, desc_b=db))
+        return result
 
     @staticmethod
     def _validate(desc,masks):
