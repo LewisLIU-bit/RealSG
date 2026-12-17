@@ -83,6 +83,9 @@ def _split_seed_sheets(row, images, cache):
             for view in request["views"]:
                 fid = view["frame_id"]
                 count = 1 + (len(view["mask_table"]) + 31) // 32
+                # The final sheet is the joint context map, not a new camera frame.
+                if 'seed_cloud' in request and fid == request['seed_frames'][-1]:
+                    count += 1
                 group = refs[offset:offset+count]
                 if len(group) != count or group[0]["path"] != view["rgb"] or fid in groups:
                     raise ContractError("Invalid fine sheet frame binding")

@@ -224,18 +224,42 @@ Missing votes give no evidence. Never override must_agree or frozen parents.
 """
 
 
-def render_view(inventory, fid, records, out, ownership=None):
+def millimetres(xyz):
+    return np.rint(np.asarray(xyz, dtype=np.float64) * 1000).astype(np.int64).tolist()
+
+
+def observed_geometry(points, rows, pose):
+    """Summarize only the displayed, parent-clipped support, not the entire AMG mask."""
+    if (rows.ndim != 1 or rows.dtype.kind not in 'iu' or not len(rows)
+            or rows.min() < 0 or rows.max() >= len(points)):
+        raise ValueError('Invalid seed geometry support')
+    xyz = points[rows].astype(np.float64, copy=False)
+    if xyz.shape != (len(rows), 3) or not np.isfinite(xyz).all():
+        raise ValueError('Invalid seed world coordinates')
+    low, median, high = np.percentile(xyz, [5, 50, 95], axis=0)
+    depth = (xyz - pose[:3, 3]) @ pose[:3, 2]
+    return dict(median=millimetres(median), p05=millimetres(low), p95=millimetres(high),
+                points=len(rows), depth=millimetres(np.median(depth)))
+
+
+def render_view(inventory, fid, records, out, ownership=None, *, points):
     ref = inventory['frames'][fid]['rgb']
     with Image.open(ref['path']) as im:
         natural = im.convert('RGB')
     rgb = np.asarray(natural)
     targets = read_targets(records, rgb)
+    pose = np.loadtxt(inventory['frames'][fid]['pose']['path'])
+    if pose.shape != (4, 4) or not np.isfinite(pose).all():
+        raise ValueError('Invalid seed camera pose')
+    camera = dict(position_mm=millimetres(pose[:3, 3]), right=pose[:3, 0].round(4).tolist(),
+                  forward=pose[:3, 2].round(4).tolist())
     hit = np.zeros(rgb.shape[:2], bool)
     table = []
-    for n, (box,pixels,_,record) in enumerate(targets,1):
+    for n, (box,pixels,rows,record) in enumerate(targets,1):
         hit.flat[pixels] = True
         table.append(dict(parent_id=record['parent_id'], frame_id=fid, mask_uid=record['mask_uid'],
-                          display_label=n, pixel_count=len(pixels), bbox_xyxy=list(box)))
+                          display_label=n, pixel_count=len(pixels), bbox_xyxy=list(box),
+                          geometry_mm=observed_geometry(points, rows, pose)))
     overview = marked(rgb, hit, COLORS[0])
     images = [ref]
     for offset in range(0,len(targets),32):
@@ -244,7 +268,7 @@ def render_view(inventory, fid, records, out, ownership=None):
         path = out / f'{fid}_{offset//32:02d}.png'
         sheet.save(path, compress_level=4)
         images.append(asset(path))
-    view = dict(frame_id=fid, rgb=ref['path'], bbox_xyxy=[0,0,*natural.size], images=images, mask_table=table)
+    view = dict(frame_id=fid, rgb=ref['path'], bbox_xyxy=[0,0,*natural.size], images=images, mask_table=table, camera=camera)
     votes = sibling_hints(inventory, fid, {m['mask_uid']:m['display_label'] for m in table})
     if votes:
         view['sibling_votes'] = votes
@@ -261,6 +285,20 @@ The cyan overview is the union of measured targets, not one object. For each num
 cell the left box only locates the crop. ONLY tinted pixels on the right are the target.
 Numbers restart per frame; colors are reused and NEVER indicate identity. px is native
 pixel count, not object size. Zoom adds no evidence. Use the RGB to see true appearance.
+Each frame has geometry_mm rows [target number, median XYZ, p05 XYZ, p95 XYZ,
+point count, median camera depth]. All positions use ONE world coordinate system
+in millimetres (1000 mm = 1 m), not crop coordinates. camera.position_mm uses the
+same axes; right and forward are unit directions. Depth is along that camera's
+forward axis, NOT world Z. Compare world positions across frames, not depths.
+The XYZ values are per-axis percentiles of the measured points on the tinted
+part only. p05 to p95 describes visible extent, NOT full size. Sparse observations
+and occlusion can shift the median; close or overlapping boxes do not prove identity.
+Before returning, check the most widely separated observations of EACH proposed
+ID against its plausible physical size, RGB landmarks and visible extent. Could
+these really be parts of the same item? Do not assign a large distant surface to
+a compact item just because their colors match. Distant fragments of a long object
+can still belong together. Never split on distance alone. If a target is mixed
+or the conflict cannot be resolved, use deferred rather than force it into an ID.
 surface_pairs are [[frame,target],[frame,target],mutual_3D_coverage]. Check these
 against the full photos first. They suggest the same physical surface, not necessarily
 the whole object. Do not renumber repeated parts when the first one leaves view:
@@ -347,8 +385,78 @@ def display_pairs(views, pairs):
     return [[by_key[a],by_key[b],score] for a,b,score in pairs if a in by_key and b in by_key]
 
 
+CLOUD_RULE = """
+The LAST image is a fused spatial reference for this parent, not another frame.
+It shows only the union of the listed targets' measured 3D points in source RGB,
+not predicted labels. The three orthographic panels look from +Z, -Y and +X;
+the oblique view is for context only. Each geometry_mm row ends with a THREE-DIGIT
+XYZ grid address of its median, one digit per axis. For example, "724" is column
+7 row 2 in XY, column 7 row 4 in XZ, and column 2 row 4 in YZ. Rows increase UP.
+Use the other projections to check apparent overlaps. A cell is a locator, NOT an
+ID. A median can fall in a gap; holes and occlusions do not prove objects differ.
+"""
+
+
+def cloud_sheet(points, colors, rows, path):
+    """Three registered orthographic grids plus a natural-color oblique view."""
+    xyz = points[rows].astype(np.float64) * 1000
+    rgb = colors[rows]
+    low, high = xyz.min(0), xyz.max(0)
+    cell = max(1, int(np.ceil((high - low).max() / 9.5)))
+    origin = np.floor((low + high) / 2 - 5 * cell).astype(np.int64)
+    center = origin + 5 * cell
+    canvas = Image.new('RGB', (1100, 1150), '#101923')
+    draw = ImageDraw.Draw(canvas, 'RGBA')
+    draw.text((22, 12), f'SEED CLOUD   /   {len(rows):,} points   /   grid cell = {cell} mm',
+              fill='white', font=font(23))
+    # The largest coordinate toward the viewer wins at each pixel.
+    diagonal = np.array([[1,1,0], [-1,1,2], [1,-1,1]], dtype=float)
+    diagonal /= np.linalg.norm(diagonal, axis=1, keepdims=True)
+    axes = np.eye(3)
+    panels = [('XY', axes), ('XZ', axes[[0,2,1]] * [[1],[1],[-1]]),
+              ('YZ', axes[[1,2,0]]), ('Oblique  /  no grid', diagonal)]
+    side = 460
+    for i, (name, basis) in enumerate(panels):
+        x, y = 64 + (i % 2)*550, 92 + (i // 2)*550
+        draw.text((x, y-34), name, fill='#d7edf8', font=font(21))
+        cloud = (xyz - center) @ basis.T
+        scale = side / (10 * cell)
+        if i == 3:
+            cloud[:, :2] -= (cloud[:, :2].max(0) + cloud[:, :2].min(0)) / 2
+            scale = (side-16) / max(1, np.ptp(cloud[:, :2], axis=0).max())
+        uv = np.floor(cloud[:, :2] * [scale, -scale] + side / 2).astype(int)
+        # Small point splats retain sparse regions without drawing connecting surfaces.
+        z = np.full((side, side), -np.inf)
+        pixels = np.empty((side, side, 3), dtype=np.uint8)
+        pixels[:] = [33, 47, 60]
+        for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1)):
+            u,v = (uv + [dx,dy]).clip(0,side-1).T
+            np.maximum.at(z, (v,u), cloud[:,2])
+            visible = z[v,u] == cloud[:,2]
+            pixels[v[visible],u[visible]] = rgb[visible]
+        canvas.paste(Image.fromarray(pixels), (x,y))
+        if i == 3:
+            continue
+        step = side // 10
+        for n in range(10):
+            cx, cy = x+n*step, y+side-n*step
+            draw.line((cx,y,cx,y+side), fill=(167,217,240,95))
+            draw.line((x,cy,x+side,cy), fill=(167,217,240,95))
+            draw.text((cx+step//2, y+15+side), name[0]+str(n), font=font(16), fill='white', anchor='mm')
+            draw.text((x-24, cy-step//2), name[1]+str(n), font=font(16), fill='white', anchor='mm')
+        draw.rectangle((x,y,x+side,y+side), outline='#adcbd9')
+    canvas.save(path, compress_level=4)
+    return dict(points=len(rows), origin_mm=origin.tolist(), cell_mm=cell), asset(path)
+
+
+def grid_address(median, grid):
+    digits = (np.asarray(median) - grid['origin_mm']) // grid['cell_mm']
+    return ''.join(map(str, digits.clip(0, 9)))
+
+
 def public_text(request):
     from .fine_mask_review import INSTANCE_CHECK
+    grid = request.get('seed_cloud')
     frames = []
     for view in request['views']:
         fid = view['frame_id']
@@ -367,15 +475,26 @@ def public_text(request):
                 inside.append([u,v] if a < b else [v,u])
         frames.append(dict(frame_id=fid, targets_1_through=len(ids), must_agree=pairs, inside_hint=inside,
                            other_parents=view.get('other_parents',{}),shared=view.get('shared',{})))
+        frames[-1]['camera'] = view['camera']
+        geometry = []
+        for target in view['mask_table']:
+            g = target['geometry_mm']
+            geometry.append([target['display_label'], g['median'], g['p05'], g['p95'],
+                             g['points'], g['depth']])
+            if grid:
+                geometry[-1].append(grid_address(g['median'], grid))
+        frames[-1]['geometry_mm'] = geometry
         if view.get('sibling_votes'):
             frames[-1]['sibling_votes'] = view['sibling_votes']
     sibling_rule = SIBLING_RULE if any('sibling_votes' in frame for frame in frames) else ''
     data = dict(request_sha=request['request_sha'], parent_id=request['parent_id'],
                 coarse_parent=request['coarse_parent'], frames=frames)
+    if grid:
+        data['seed_cloud'] = grid
     data['surface_pairs'] = request.get('surface_pairs', [])
     if 'validation_error' in request:
         data.update(validation_error=request['validation_error'][:512], retry=request['correction_number'])
-    return (PROMPT + INSTANCE_CHECK + PARENT_RULE + sibling_rule +
+    return (PROMPT + (CLOUD_RULE if grid else '') + INSTANCE_CHECK + PARENT_RULE + sibling_rule +
             'In each frame shared is keyed by the displayed target number. The amber '
             'P-number on a tile shows the largest other contribution, not the answer.\n' +
             json.dumps(data, separators=(',',':')))
@@ -478,12 +597,13 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     overlap = seed_raw_overlap(records)
     from .fine_mask_inventory import rows_of
     with np.load(inventory['source_geometry']['path'], allow_pickle=False) as source:
-        pairs = surface_pairs(records, source['points'], rows_of)
+        points, colors = source['points'], source['colors']
+        pairs = surface_pairs(records, points, rows_of)
     ownership = parent_evidence(inventory,records)
     views, supports, encoded = {}, {}, {}
     for fid in frames:
         views[fid],supports[fid] = render_view(inventory,fid,[m for m in records if m['frame_id']==fid],
-                                                images_dir,ownership.get((int(parent_id),fid)))
+                                                images_dir,ownership.get((int(parent_id),fid)), points=points)
     dropped = []
     while frames:
         selected = [views[f] for f in frames]
@@ -494,43 +614,52 @@ def plan(inventory, parent_id, selection, context, out, maximum):
                        views=[{k:v for k,v in view.items() if k!='images'} for view in selected],
                        masks=[m for m in records if m['frame_id'] in frames],
                        same_frame_raw_overlap=[p for p in overlap if p['frame_id'] in frames])
-        # Reserve enough escaped bytes for the bounded correction diagnostic.
-        text = public_text({**request,'request_sha':'0'*64})
+        rows = np.unique(np.concatenate([supports[f] for f in frames]))
+        grid, sheet = cloud_sheet(points, colors, rows, images_dir/f'seed_cloud_{len(frames)}.png')
+        # Keep the RGB and numbered sheets at the best available quality. Omit the
+        # optional map before reducing their quality or dropping a frame for it.
         originals = [ref for v in selected for ref in v['images']]
         native_paths = {v['rgb'] for v in selected}
+        variants = [({**request, 'seed_cloud':grid}, originals + [sheet]), (request, originals)]
+        options = [(payload, refs, public_text({**payload, 'request_sha':'0'*64}))
+                   for payload, refs in variants]
         for q in QUALITIES:
-            images = []
-            for ref in originals:
-                key = (ref['path'],q)
-                if key not in encoded:
-                    encoded[key] = encode(ref,q,images_dir)
-                images.append(encoded[key])
-            # Spend any headroom restoring original RGB pixels before marked pages.
-            bound = body_bound(images,text)+8192
-            if q is not None and bound <= maximum:
-                for i,ref in enumerate(originals):
-                    if ref['path'] not in native_paths:
-                        continue
-                    delta = body_bound([ref],'') - body_bound([images[i]],'')
-                    if bound + delta <= maximum:
-                        images[i] = ref
-                        bound += delta
-            if bound <= maximum:
+            for payload, refs, text in options:
+                images = []
+                for ref in refs:
+                    key = (ref['path'],q)
+                    if key not in encoded:
+                        encoded[key] = encode(ref,q,images_dir)
+                    images.append(encoded[key])
+                # Reserve enough escaped bytes for the bounded correction diagnostic.
+                bound = body_bound(images,text)+8192
+                if bound > maximum:
+                    continue
+                if q is not None:
+                    for i,ref in enumerate(refs):
+                        if ref['path'] not in native_paths:
+                            continue
+                        delta = body_bound([ref],'') - body_bound([images[i]],'')
+                        if bound + delta <= maximum:
+                            images[i] = ref
+                            bound += delta
+                if 'seed_cloud' in payload:
+                    selected[-1] = {**selected[-1], 'images':selected[-1]['images']+[sheet]}
                 receipt = dict(maximum_body_bytes=maximum,jpeg_quality=q,dimensions_preserved=True,
-                               image_count=len(images),lossy_transport=images!=originals,
-                               original_sha256=[r['sha256'] for r in originals],
+                               image_count=len(images),lossy_transport=images!=refs,
+                               original_sha256=[r['sha256'] for r in refs],
                                all_views_preserved=not dropped, dropped_frames=dropped,
                                original_rgb_count=sum(r==src and src['path'] in native_paths
-                                                      for r,src in zip(images,originals)))
-                request['seed_transport'] = receipt
+                                                      for r,src in zip(images,refs)))
+                payload['seed_transport'] = receipt
                 atomic_json(out/'view_selection.json', {**selection, 'sent_frames':frames,
-                    'sent_covered_points':len(np.unique(np.concatenate([supports[f] for f in frames]))),
+                    'sent_covered_points':len(rows), 'seed_cloud_sent':'seed_cloud' in payload,
                     'transport':receipt, 'reserved_body_bytes':bound})
                 used = {r['path'] for r in images}
                 for (source,quality),ref in encoded.items():
                     if quality and ref['path'] != source and ref['path'] not in used:
                         Path(ref['path']).unlink(missing_ok=True)
-                return request, images, selected
+                return payload, images, selected
         if len(frames)==1:
             raise ValueError(f'Anchor {frames[0]} alone needs {bound} bytes including reserves at JPEG 80; '
                              f'increase --seed-max-mib (limit {maximum} bytes); no request sent')
