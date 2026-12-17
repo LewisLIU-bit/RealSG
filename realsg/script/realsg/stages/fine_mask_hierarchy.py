@@ -489,11 +489,23 @@ def main():
     # Resume and review must reopen exactly the same descriptor namespace.
     pool_batch, pair_batch, reuse_tokens = 16, 1, False
     cache = None
+    prior = None
     if phase in ('match', 'review'):
         from realsg.execution_tuning import automatic, cuda_plan
         from realsg.segmast3r_adapter import SegMASt3RAdapter
         from realsg.pair_feature_cache import PairFeatureCache
         match_record = out/'match_binding.json'
+        restart_record = out/'match_restart.json'
+        if restart_record.exists():
+            prior = read(restart_record)
+            from realsg.cache_contract import completed_reuse
+            if prior.get('key') != json_sha(prior['inputs']) or not joint:
+                raise ValueError('Invalid explicit match restart')
+            if phase == 'match' and not completed_reuse(prior['inputs'], inputs):
+                raise ValueError('Restart changed model, inputs or policy')
+            if phase == 'review' and read(match_record)['inputs'].get('prior_match') != asset(restart_record):
+                raise ValueError('Review restart source mismatch')
+            inputs['prior_match'] = asset(restart_record)
         if match_record.exists():
             record = read(match_record)
             if record.get('key') != json_sha(record['inputs']):
@@ -504,6 +516,26 @@ def main():
             reuse_tokens = frozen.get('reuse_tokens', False)
             if type(pool_batch) is not int or pool_batch not in (16, 32, 64):
                 raise ValueError('Unsupported frozen mask pooling batch')
+        elif phase == 'match' and prior:
+            # Explicit scalar restart: keep the old pooling/decoder shape and use
+            # per-image caching only after checking prior outputs on this device.
+            inventory, tables = read(out/'inventory.json'), read(out/'seed_tables.json')
+            nested_assets(inventory); nested_assets(tables)
+            backend = SegMASt3RAdapter()
+            cache = PairFeatureCache(out/'pair_features', inventory, backend)
+            cache.import_completed_pairs(prior)
+            probes = cache.probes(tables, 4)
+            if probes:
+                previous_pairs = [(a['frame_id'],b['frame_id']) for a,b,_,_ in probes]
+                if all(cache.has_receipt(*p) for p in previous_pairs):
+                    expected = cache.get_many(previous_pairs)
+                    backend.configure_pairs(1, True)
+                    for req, old in zip(probes, expected):
+                        actual = backend.infer_mask_features(*req)
+                        if not all(np.array_equal(x, old[k], equal_nan=True) for x,k in zip(actual, ('desc_a','desc_b'))):
+                            raise ValueError('Scalar restart probe disagrees with completed pair')
+                    reuse_tokens = True
+                    print(json.dumps(dict(event='verified_match_restart', probes=len(probes))), flush=True)
         elif phase == 'match' and automatic():
             import torch
             plan = cuda_plan(torch, 'fine_match')
@@ -547,6 +579,8 @@ def main():
             if phase == 'match' or (phase == 'review' and joint):
                 backend = SegMASt3RAdapter(pool_batch, pair_batch, reuse_tokens)
                 cache = PairFeatureCache(out/'pair_features', inventory, backend)
+        if prior and cache is not None:
+            cache.import_completed_pairs(prior)
         if phase=='match':
             if joint:
                 from realsg.fine_joint_association import match_joint_parents

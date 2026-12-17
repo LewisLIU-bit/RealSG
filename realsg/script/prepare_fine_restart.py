@@ -13,7 +13,7 @@ from realsg.gpt_vision import atomic_json
 PHASES=('seeds','match','review','point_grow','point_review','export')
 FILES={
  'seeds':{'seeds','seed_tables.json'},
- 'match':{'parent_assignments','joint_evidence','assignment_drafts.json','matching_audit.json'},
+ 'match':{'match_restart.json','parent_assignments','joint_evidence','assignment_drafts.json','matching_audit.json'},
  'review':{'review','assignments.json'},
  'point_grow':{'point_growth','point_growth_draft.npz','point_growth_audit.json','mask_assignment_receipt.json'},
  'point_review':{'point_review','reviewed','completed_point_owner.npz'},
@@ -50,6 +50,37 @@ def plan_restart(build,phase):
     return build,sorted(set(paths))
 
 
+def retain_scalar_match(build, apply=False):
+    """Explicit upgrade of an interrupted original joint match. No re-signing of outputs."""
+    from realsg.frontend_contract import json_sha
+    from realsg.cache_contract import verify_completed_outputs
+    build = Path(build).resolve(strict=True)
+    root = build/'hierarchy'
+    source, target = root/'match_binding.json', root/'match_restart.json'
+    with acquire_build_lock(build):
+        if (not source.is_file() or source.is_symlink() or target.exists() or target.is_symlink()
+                or (root/'match_completion.json').exists() or (root/'review_binding.json').exists()
+                or (build/'execution/fine_match.json').exists() or root.is_symlink()):
+            raise ValueError('Expected an interrupted, unconverted match before review')
+        previous = json.loads(source.read_text())
+        inputs = previous['inputs']
+        if (json_sha(inputs) != previous['key'] or inputs.get('association_mode') != 'joint_camera_metric'
+                or {'pool_batch','pair_batch','reuse_tokens','prior_match'}.intersection(inputs)):
+            raise ValueError('Only the original scalar joint matching plan can be imported')
+        seeds = json.loads((root/'seeds_completion.json').read_text())
+        if seeds.get('status') != 'complete':
+            raise ValueError('Incomplete seeds')
+        verify_completed_outputs(seeds)
+        if inputs['upstream'] != [asset(root/f) for f in ('inventory.json','seed_tables.json')]:
+            raise ValueError('Seed inputs changed')
+        result = dict(action='retained' if apply else 'plan', prior_key=previous['key'],
+                      pair_receipts=sum(1 for _ in (root/'pair_features').glob('*.json')),
+                      parent_receipts=sum(1 for _ in (root/'parent_assignments').glob('*.json')))
+        if apply:
+            source.rename(target)
+        return result
+
+
 def prepare(build,phase,apply=False):
     build=Path(build).resolve(strict=True)
     lock=acquire_build_lock(build)
@@ -81,6 +112,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build',required=True);parser.add_argument('--from-stage',choices=PHASES,required=True)
     parser.add_argument('--apply',action='store_true',help='Archive affected derivatives; default only prints the plan')
-    args=parser.parse_args();print(json.dumps(prepare(args.build,args.from_stage,args.apply),ensure_ascii=False,indent=2))
+    parser.add_argument('--retain-scalar-match', action='store_true',
+        help='Only for an interrupted original joint match; preserve pair and parent receipts for validation')
+    args=parser.parse_args()
+    if args.retain_scalar_match and args.from_stage != 'match':
+        parser.error('--retain-scalar-match requires --from-stage match')
+    result = retain_scalar_match(args.build, args.apply) if args.retain_scalar_match else prepare(args.build,args.from_stage,args.apply)
+    print(json.dumps(result,ensure_ascii=False,indent=2))
 
 if __name__=='__main__':main()

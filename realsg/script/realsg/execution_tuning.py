@@ -95,6 +95,15 @@ def cache_budget(available):
     return min(6*GIB, max(0, available-3*GIB)//8)
 
 
+def require_host_space(extra, *, available=None):
+    """Stop before a known large allocation rather than rely on catching the OOM killer."""
+    if available is None:
+        available = hardware()['available_bytes']
+    if available < GIB + extra:
+        raise MemoryError(f'Insufficient host headroom: {available} bytes available, '
+                          f'{extra} requested plus 1 GiB reserve. Checkpoints retained.')
+
+
 def array_cache(load, budget):
     entries = OrderedDict()
     used = 0

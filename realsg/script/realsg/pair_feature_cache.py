@@ -19,6 +19,25 @@ class PairFeatureCache:
         for masks in self.byframe.values():
             masks.sort(key=mask_key)
         self.adapter = asset(__file__)
+        self.prior = None
+
+    def import_completed_pairs(self, previous):
+        """Read only exact, receipted scalar results from an explicit match restart."""
+        refs = {Path(r['path']).name:r for r in previous['inputs']['implementation']}
+        old = dict(self.backend.binding, adapter=refs['segmast3r_adapter.py'])
+        if 'pair_batch' not in previous['inputs']:
+            old.pop('pair_batch', None)
+            old.pop('reuse_tokens', None)
+        self.prior = dict(adapter=refs['pair_feature_cache.py'], model=old)
+
+    def _existing(self, binding):
+        key = json_sha(binding)
+        if self.prior and not (self.root/(key+'.json')).exists():
+            prior = {**binding, **self.prior}
+            old_key = json_sha(prior)
+            if (self.root/(old_key+'.json')).exists():
+                return old_key, prior
+        return key, binding
 
     def _binding(self, a, b):
         ma, mb = self.byframe[a], self.byframe[b]
@@ -26,6 +45,10 @@ class PairFeatureCache:
                  'frames':[a,b],'rgb':[self.inventory['frames'][f]['rgb'] for f in (a,b)],
                  'model':self.backend.binding,'adapter':self.adapter,
                  'masks':[[{'key':mask_key(m),'contour':m['mask_source'],'index':m['amg_index']} for m in ms] for ms in (ma,mb)]}
+
+    def has_receipt(self, a, b):
+        key, _ = self._existing(self._binding(*sorted((str(a), str(b)))))
+        return (self.root/(key+'.json')).is_file()
 
     def request(self, a, b):
         frames = self.inventory['frames']
@@ -55,8 +78,9 @@ class PairFeatureCache:
         if any(a == b for a, b in ordered):
             raise ValueError('Seed-seed/self pair is unnecessary')
         pairs = dict.fromkeys(tuple(sorted(pair)) for pair in ordered)
-        bindings = {p: self._binding(*p) for p in pairs}
-        keys = {p: json_sha(value) for p, value in bindings.items()}
+        keys, bindings = {}, {}
+        for pair in pairs:
+            keys[pair], bindings[pair] = self._existing(self._binding(*pair))
         found, missing = {}, []
         with ExitStack() as locks:
             # All contenders take locks in the same order, including reversed requests.
@@ -73,12 +97,17 @@ class PairFeatureCache:
                     raise ValueError('Pair cache integrity/binding mismatch')
                 with np.load(path, allow_pickle=False) as z:
                     found[pair] = z['desc_a'], z['desc_b']
+            probes = getattr(self.backend, 'probe_features', {})
+            for pair in missing:
+                if pair in probes:
+                    found[pair] = probes.pop(pair)
+            infer = [p for p in missing if p not in found]
             batch = getattr(self.backend, 'pair_batch', 1)
-            for start in range(0, len(missing), batch):
-                group = missing[start:start+batch]
+            for start in range(0, len(infer), batch):
+                group = infer[start:start+batch]
                 # Never run a partial batch at an uncalibrated intermediate size.
                 if batch > 1 and len(group) == batch:
-                    values = self.backend.infer_pairs([self.request(*p) for p in group])
+                    values = self.backend.run_pairs([self.request(*p) for p in group])
                 else:
                     values = [self.backend.infer_mask_features(*self.request(*p)) for p in group]
                 if len(values) != len(group):

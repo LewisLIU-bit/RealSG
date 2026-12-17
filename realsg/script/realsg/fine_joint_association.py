@@ -369,6 +369,146 @@ def group_cross_frame_masks(records, supports, predictions, confidence, protecte
     return audit
 
 
+def appearance_binding(inventory, table, cache):
+    binding = dict(inventory=inventory['inventory_sha'], table=json_sha(table), module=asset(__file__),
+                   cache_code=asset(Path(__file__).with_name('pair_feature_cache.py')), model=cache.backend.binding)
+    if getattr(cache, 'matcher', None) is not None:
+        binding['match_head'] = cache.matcher.binding
+    return binding
+
+
+def verify_appearance(folder, inventory, table, pair_cache):
+    binding = appearance_binding(inventory, table, pair_cache)
+    receipt = folder/'appearance.json'
+    path = folder/'appearance.npz'
+    if not receipt.is_file():
+        raise ValueError('Missing precomputed parent appearance; resume fine_match before review')
+    saved = json.loads(receipt.read_text())
+    from .cache_contract import completed_reuse
+    if not completed_reuse(saved['binding'], binding):
+        prior = getattr(pair_cache, 'prior', None)
+        if not prior or not completed_reuse(saved['binding'], {**binding, 'model':prior['model']}):
+            raise ValueError('Joint appearance data/model dependencies changed')
+    if saved['arrays'] != asset(path):
+        raise ValueError('Parent appearance integrity mismatch')
+    return path
+
+
+def prepare_appearances(out, inventory, tables, cache, phase_key):
+    """One disk-backed work list per scene. Only the active batch and frame are dense."""
+    import sqlite3, tempfile
+    from contextlib import closing
+    from .progress import report
+    from .execution_tuning import require_host_space
+    root = Path(out)/'joint_evidence'
+    root.mkdir(parents=True, exist_ok=True)
+    pending = {}
+    for pid in inventory['parent_ids']:
+        p = str(pid)
+        if len(tables[p]['entities']) <= 1:
+            continue
+        if (root/p/'appearance.json').exists():
+            verify_appearance(root/p, inventory, tables[p], cache)
+        else:
+            pending[p] = tables[p]
+    if not pending:
+        return dict(unique_pairs=0, scored_views=0, reused_views=0)
+    # The journal survives interruptions, not a source of input for a different phase.
+    journal = Path(out)/'runtime_match'/('scores_'+phase_key+'.sqlite')
+    journal.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=journal.parent, prefix='frame_tokens_') as token_dir, \
+            closing(sqlite3.connect(journal)) as db:
+        cache.backend.token_dir = Path(token_dir)
+        db.executescript("""
+            PRAGMA cache_size=-8192;
+            PRAGMA temp_store=FILE;
+            CREATE TABLE IF NOT EXISTS scores(
+                a TEXT, b TEXT, parent TEXT, target TEXT, seed INTEGER, payload BLOB, digest TEXT,
+                PRIMARY KEY(a,b,parent,target,seed)) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS by_target ON scores(parent,target,seed);
+            CREATE TEMP TABLE active(parent TEXT PRIMARY KEY);
+        """)
+        with db:
+            for p, table in pending.items():
+                db.execute('INSERT INTO active VALUES(?)', (p,))
+                frames = sorted({m['frame_id'] for m in inventory['masks'] if str(m['parent_id']) == p})
+                db.executemany('INSERT OR IGNORE INTO scores(a,b,parent,target,seed) VALUES(?,?,?,?,?)',
+                    ((*sorted((sf, fid)), p, fid, j) for fid in frames
+                     for j, sf in enumerate(table['seed_frames']) if sf != fid))
+        select = (' FROM scores JOIN active USING(parent) WHERE payload IS NULL ')
+        total = db.execute('SELECT count(*) FROM (SELECT a,b'+select+'GROUP BY a,b)').fetchone()[0]
+        resumed = db.execute('SELECT count(*) FROM scores JOIN active USING(parent) WHERE payload IS NOT NULL').fetchone()[0]
+        done = scored = 0
+        report(0, total, 'pairs', 'unique_frame_pairs')
+        # Keyset pagination avoids holding a cursor over records changed by this batch.
+        after = ('', '')
+        while True:
+            keys = db.execute('SELECT a,b'+select+'AND (a,b)>(?,?) GROUP BY a,b ORDER BY a,b LIMIT ?',
+                              (*after, cache.backend.pair_batch)).fetchall()
+            if not keys:
+                break
+            require_host_space(64*1024**2)
+            pairs = cache.get_many(keys)
+            with db:
+                for (a, b), pair in zip(keys, pairs, strict=True):
+                    tasks = db.execute('SELECT parent,target,seed'+select+'AND a=? AND b=?', (a, b)).fetchall()
+                    for p, fid, j in tasks:
+                        # LGv2 updates the two sides sequentially. Reverse scores are
+                        # not a transpose, and other parents must never compete here.
+                        view = pair if fid == b else dict(frames=(b, a), masks_a=pair['masks_b'],
+                            masks_b=pair['masks_a'], desc_a=pair['desc_b'], desc_b=pair['desc_a'])
+                        table = pending[p]
+                        entities = [e['entity_id'] for e in table['entities']]
+                        rows = len(view['masks_a'])
+                        cols = len(view['masks_b'])
+                        worst = 64*rows*cols + 128*cols*len(entities)
+                        if worst >= 32*1024**2:
+                            cache.backend.guard_host(worst)
+                        values = score_identity_views(view, int(p), table['labels'], entities, getattr(cache,'matcher',None))
+                        payload = json.dumps(values, allow_nan=False, separators=(',', ':'))
+                        digest = json_sha([phase_key, p, fid, j, payload])
+                        db.execute('UPDATE scores SET payload=?,digest=? WHERE a=? AND b=? AND parent=? AND target=? AND seed=?',
+                                   (payload, digest, a, b, p, fid, j))
+                        scored += 1
+            after = keys[-1]
+            done += len(keys)
+            report(done, total, 'pairs', 'unique_frame_pairs')
+            del pairs
+        if done != total:
+            raise ValueError('Incomplete frame-pair scoring')
+        # Release token memory before geometry, support arrays or camera pooling.
+        cache.backend.release_tokens()
+        cache.backend.token_index.clear()
+        cache.backend.token_dir = None
+        groups = inventory.get('view_groups', {}).get('frame_to_group', {})
+        for p, table in pending.items():
+            records = [m for m in inventory['masks'] if str(m['parent_id']) == p]
+            keys = [mask_key(m) for m in records]
+            by_frame = {}
+            for row, m in enumerate(records):
+                by_frame.setdefault(m['frame_id'], []).append(row)
+            seeds = table['seed_frames']
+            width = len(table['entities'])
+            require_host_space(len(keys)*width*8 + max(map(len, by_frame.values()))*len(seeds)*width*64)
+            appearance = np.full((len(keys), width), np.nan)
+            for fid, rows in by_frame.items():
+                block = np.full((len(rows), len(seeds), width), np.nan)
+                expected = {j for j, sf in enumerate(seeds) if sf != fid}
+                for j, payload, digest in db.execute('SELECT seed,payload,digest FROM scores WHERE parent=? AND target=?', (p, fid)):
+                    if j not in expected or not payload or digest != json_sha([phase_key, p, fid, j, payload]):
+                        raise ValueError('Invalid frame score checkpoint')
+                    expected.remove(j)
+                    values = json.loads(payload)
+                    block[:, j] = [[np.nan if v is None else v for v in values[keys[r]]] for r in rows]
+                if expected:
+                    raise ValueError('Missing seed view scores')
+                appearance[rows] = pool_camera_views(block, seeds, groups)
+            path = root/p/'appearance.npz'
+            write_npz(path, keys=np.array(keys), appearance=appearance)
+            atomic_json(path.with_suffix('.json'), dict(binding=appearance_binding(inventory, table, cache), arrays=asset(path)))
+        return dict(unique_pairs=done, scored_views=scored, reused_views=resumed)
+
+
 class ParentEvidence:
     def __init__(self,inventory,parent_id,table,pair_cache,out,points,policy=None,*,normals=None):
         self.pair_cache=pair_cache
@@ -377,39 +517,19 @@ class ParentEvidence:
         self.records=[m for m in inventory['masks'] if int(m['parent_id'])==self.pid]
         self.keys=[mask_key(m) for m in self.records];self.index={k:i for i,k in enumerate(self.keys)}
         self.entities=[e['entity_id'] for e in table['entities']];self.points=points
+        from .execution_tuning import require_host_space
+        # Reserve space for support indices, sampled world coordinates and sparse links.
+        require_host_space(sum(int(m['source_count']) for m in self.records)*128
+                           + len(self.records)*len(self.entities)*128)
         self.supports=[rows_of(m) for m in self.records];self.out=Path(out);self.out.mkdir(parents=True,exist_ok=True)
         self.samples=[r[np.unique(np.linspace(0,len(r)-1,min(self.policy['samples_per_mask'],len(r))).astype(int))] for r in self.supports]
         self.groups=inventory.get('view_groups',{}).get('frame_to_group',{})
         if len(self.entities)==1:self.appearance=np.ones((len(self.records),1));self.graph=None;return
-        binding={'inventory':inventory['inventory_sha'],'table':json_sha(table),'module':asset(__file__),
-                 'cache_code':asset(Path(__file__).with_name('pair_feature_cache.py')),'model':pair_cache.backend.binding}
-        matcher=getattr(pair_cache,'matcher',None)
-        if matcher is not None:binding['match_head']=matcher.binding
-        receipt=self.out/'appearance.json';path=self.out/'appearance.npz'
-        if receipt.exists():
-            saved=json.loads(receipt.read_text())
-            from .cache_contract import completed_reuse
-            if not completed_reuse(saved['binding'],binding):raise ValueError('Joint appearance data/model dependencies changed')
-            nested_assets(saved['arrays'])
-            with np.load(path,allow_pickle=False) as z:
-                if list(z['keys'])!=self.keys:raise ValueError('Joint mask order changed')
-                self.appearance=z['appearance'].copy()
-        else:
-            seeds=table['seed_frames'];tensor=np.full((len(self.records),len(seeds),len(self.entities)),np.nan)
-            frames=sorted({m['frame_id'] for m in self.records});total=len(seeds)*(len(frames)-1);done=0
-            from .progress import report
-            tasks = [(j, sf, fid) for fid in frames for j, sf in enumerate(seeds) if fid != sf]
-            batch = pair_cache.backend.pair_batch
-            for start in range(0, len(tasks), batch):
-                group = tasks[start:start+batch]
-                pairs = pair_cache.get_many([(sf, fid) for _, sf, fid in group])
-                for (j, _, _), pair in zip(group, pairs):
-                    for k,v in score_identity_views(pair,self.pid,table['labels'],self.entities,matcher).items():
-                        tensor[self.index[k],j]=[np.nan if x is None else x for x in v]
-                    done+=1;report(done,total,'pairs','joint_parent_'+str(self.pid))
-            self.appearance=pool_camera_views(tensor,seeds,self.groups)
-            write_npz(path,keys=np.array(self.keys),appearance=self.appearance)
-            atomic_json(receipt,{'binding':binding,'arrays':asset(path)})
+        path = verify_appearance(self.out, inventory, table, pair_cache)
+        with np.load(path, allow_pickle=False) as z:
+            if list(z['keys']) != self.keys:
+                raise ValueError('Joint mask order changed')
+            self.appearance = z['appearance']
         self.graph=measure_mask_links(inventory,self.pid,table,self.out/'raw_links')
 
     def infer_reviewed(self,extra_labels,groups):
@@ -874,12 +994,23 @@ def complete_parent_points(points,normals,colors,rows,locked,fixed_ids,policy=No
 def match_joint_parents(out,inventory,tables,binding,backend,cache):
     from .stages.fine_mask_hierarchy import parent_checkpoint
     out=Path(out);drafts={}
+    from .execution_tuning import require_host_space
+    scoring = prepare_appearances(out, inventory, tables, cache, binding['key'])
+    # No learned features are needed in the geometry/assignment pass.
+    backend.unload()
+    require_host_space(256*1024**2)
     with np.load(inventory['source_geometry']['path']) as z:
         points=z['points'];normals=z['normals'] if 'normals' in z else None
     from .progress import report
     for n,pid in enumerate(inventory['parent_ids']):
+        require_host_space(128*1024**2)
         p=str(pid);key={'phase_key':binding['key'],'parent_id':pid,'table_sha':json_sha(tables[p]),'model':backend.binding}
-        drafts[p]=parent_checkpoint(out/'parent_assignments'/(p+'.json'),key,inventory,pid,tables[p],
+        checkpoint = out/'parent_assignments'/(p+'.json')
+        if cache.prior and checkpoint.exists():
+            previous = json.loads((out/'match_restart.json').read_text())
+            if json.loads(checkpoint.read_text())['binding']['phase_key'] == previous['key']:
+                key = {**key, 'phase_key':previous['key'], 'model':cache.prior['model']}
+        drafts[p]=parent_checkpoint(checkpoint,key,inventory,pid,tables[p],
             lambda:ParentEvidence(inventory,pid,tables[p],cache,out/'joint_evidence'/p,points,normals=normals).infer())
         report(n+1,len(inventory['parent_ids']),'parents','fine_joint_matching')
         atomic_json(out/'assignment_drafts.json',drafts)
@@ -890,7 +1021,7 @@ def match_joint_parents(out,inventory,tables,binding,backend,cache):
         'lgv2_reciprocal_this_run':matcher.reciprocal if matcher else 0,
         'unreviewed_weak_masks':sum(len(d['weak_keys']) for d in drafts.values()),'quality_accepted':False,
         'cache_new_pairs':cache.computes,'cache_hits':cache.hits,
-        'segmast3r':backend.execution_report()})
+        'frame_scoring':scoring,'segmast3r':backend.execution_report()})
 
 
 def _add_group_references(batch, drafts, bykey, requested):

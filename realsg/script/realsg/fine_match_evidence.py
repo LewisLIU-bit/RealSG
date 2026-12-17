@@ -86,15 +86,19 @@ def score_identity_views(pair,parent_id,labels,entities,matcher=None):
     q=unit(da)@unit(db).T
     if matcher is not None:
         q=matcher.refine(q,da,db)
-    result={}
-    for j,b in enumerate(ib):
-        scores=[]
-        for eid in entities:
-            indices=[i for i,a in enumerate(ia) if labels.get(mask_key(pair['masks_a'][a]))==eid]
-            v=q[indices,j] if indices else np.empty(0);v=v[np.isfinite(v)]
-            scores.append(float(v.max()) if len(v) else None)
-        result[mask_key(pair['masks_b'][b])]=scores
-    return result
+    # Reduce every target column at once; empty or vanished observations stay missing.
+    by_entity = {}
+    for row, i in enumerate(ia):
+        by_entity.setdefault(labels.get(mask_key(pair['masks_a'][i])), []).append(row)
+    scores = np.full((len(ib), len(entities)), np.nan)
+    for k, eid in enumerate(entities):
+        rows = by_entity.get(eid)
+        if rows:
+            values = q[rows]
+            scores[:, k] = np.fmax.reduce(np.where(np.isfinite(values), values, np.nan), axis=0)
+    return {mask_key(pair['masks_b'][b]): [float(x) if np.isfinite(x) else None for x in scores[j]]
+            for j, b in enumerate(ib)}
+
 
 def aggregate_appearance(view_scores,entities,groups,policy=None):
     p={**POLICY,**(policy or {})};per_group={}
