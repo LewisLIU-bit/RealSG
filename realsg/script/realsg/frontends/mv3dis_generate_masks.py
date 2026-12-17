@@ -1,4 +1,4 @@
-"""Fresh SAM2.1 AMG masks without class names, boxes or prior tracks."""
+"""Shared class-agnostic AMG with optional frozen RGB-D surface guidance."""
 from pathlib import Path
 import argparse,sys,json,time,hashlib,contextlib,os,tempfile,zipfile
 import numpy as np
@@ -87,6 +87,92 @@ def check_parts_receipt(policy, row):
         raise ValueError('Frame does not match frozen shared AMG recipe')
 
 
+def write_masks(dst, masks, scores, stability):
+    boxes = []
+    for mask in masks:
+        y, x = np.nonzero(mask)
+        boxes.append([x.min(), y.min(), np.ptp(x)+1, np.ptp(y)+1] if len(x) else [0]*4)
+    atomic_write(dst, lambda stream: np.savez_compressed(
+        stream, masks=np.ascontiguousarray(masks), scores=np.asarray(scores, np.float32),
+        stability_scores=np.asarray(stability, np.float32),
+        boxes_xywh=np.asarray(boxes, np.float32).reshape(-1, 4)))
+
+
+def observation_digest(source, frames):
+    """Changing even one reference view can change every target's refinement."""
+    fields = ('intrinsics_depth', 'intrinsics_rgb', 'depth_scale', 'depth_type',
+              'camera_extrinsics', 'length_unit')
+    binding = {key: source[key] for key in fields}
+    binding['pose'] = source['policy']['pose']
+    binding['observations'] = []
+    declared = {asset['path']: asset['sha256'] for asset in source.get('source_assets', [])}
+    for frame in frames:
+        row = [frame['frame_id'], frame['rgb_shape'], frame['depth_shape']]
+        for key in ('rgb', 'depth', 'pose'):
+            path = frame[key]
+            digest = sha(path)
+            if path in declared and declared[path] != digest:
+                raise ValueError('AMG source changed: '+path)
+            row.append(digest)
+        binding['observations'].append(row)
+    return hashlib.sha256(json.dumps(binding, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def check_surface_receipt(row, binding):
+    audit = row.get('surface_refinement', {})
+    if (audit.get('observations') != binding or len(audit.get('lineage', [])) != row['mask_count']
+            or 'sibling_votes' not in audit):
+        raise ValueError('Missing or incompatible cross-view AMG receipt')
+
+
+def publish_refined(source, frames, base, out, policy, get_predictor):
+    import torch
+    from realsg.frontends import amg_surface
+    from realsg.progress import report
+    observations = policy['observations']
+    refs = [{'mask_path': row['grid_path']} for row in base]
+    scene = amg_surface.SurfaceViews(source, frames, refs)
+    base_binding = hashlib.sha256(json.dumps([
+        (r['frame_id'], r['grid_digest'], r['mask_sha256']) for r in base]).encode()).hexdigest()
+    final = []
+    for index, (frame, row) in enumerate(zip(frames, base)):
+        report(index, len(frames), 'frames', 'AMG surface refinement')
+        fid = frame['frame_id']
+        dst, receipt = out/(fid+'.npz'), out/(fid+'.json')
+        saved = load_frame_checkpoint(frame, dst, receipt)
+        if saved is not None:
+            check_parts_receipt(policy, saved)
+            check_surface_receipt(saved, observations)
+            if saved['surface_refinement'].get('base_binding') == base_binding:
+                final.append(saved)
+                continue
+        start = time.perf_counter()
+        torch.cuda.reset_peak_memory_stats()
+        with np.load(row['mask_path'], allow_pickle=False) as archive:
+            masks, scores, stability = (archive[k] for k in ('masks','scores','stability_scores'))
+        parts = row['shared_parts']
+        with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
+            refined, audit = amg_surface.refine(scene, index, masks, get_predictor,
+                policy['shared_parts'], parts['input_count'], policy['rotate_clockwise90_for_model'])
+        lineage = audit['lineage']
+        write_masks(dst, refined, scores[lineage], stability[lineage])
+        audit.update(observations=observations, base_binding=base_binding,
+                     elapsed_s=time.perf_counter()-start)
+        result = {k:v for k,v in row.items() if k not in ('grid_path', 'grid_digest')}
+        outputs = [dict(parts['outputs'][i], base_index=i) for i in lineage]
+        result.update(mask_path=str(dst), mask_sha256=sha(dst), mask_count=len(refined),
+            elapsed_s=row['elapsed_s']+audit['elapsed_s'], surface_refinement=audit,
+            peak_allocated_bytes=max(row['peak_allocated_bytes'], torch.cuda.max_memory_allocated()),
+            peak_reserved_bytes=max(row['peak_reserved_bytes'], torch.cuda.max_memory_reserved()),
+            shared_parts={**parts, 'outputs':outputs})
+        atomic_json(receipt, result)
+        final.append(result)
+        print(json.dumps({'frame_id':fid,'base_count':len(masks),'mask_count':len(refined),
+                          'guide_count':audit['guide_count'],'elapsed_s':result['elapsed_s']}),flush=True)
+    report(len(frames), len(frames), 'frames', 'AMG surface refinement', force=True)
+    return final
+
+
 def main():
     import cv2
     import torch
@@ -94,7 +180,7 @@ def main():
     from sam2.build_sam import build_sam2
     from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
     from sam2.sam2_image_predictor import SAM2ImagePredictor
-    from realsg.frontends import amg_refine, amg_parts
+    from realsg.frontends import amg_refine, amg_parts, amg_surface
 
     ap=argparse.ArgumentParser();ap.add_argument('--reuse-mask-pool');ap.add_argument('--source-manifest',required=True);ap.add_argument('--output',required=True);ap.add_argument('--limit',type=int,default=0);ap.add_argument('--rotate-clockwise90',action='store_true');ap.add_argument('--crop-n-layers',type=int,default=0);a=ap.parse_args()
     source=json.loads(Path(a.source_manifest).read_text());out=Path(a.output);out.mkdir(parents=True,exist_ok=True)
@@ -105,6 +191,9 @@ def main():
       'min_mask_region_area':0,'output_mode':'binary_mask','class_prompts':None,'box_prompts':None,
       'precision':'bfloat16 autocast','device':'cuda','checkpoint':str(ckpt),'checkpoint_sha256':sha(ckpt),
       'source_manifest_sha256':sha(a.source_manifest),'input_images':'original RGB no resize before SAM2 internal processor','rotate_clockwise90_for_model':a.rotate_clockwise90,'mask_output_frame':'original RGB pixels; exact inverse rotation','generator_sha256':sha(__file__)}
+    frames=source['frames'][:a.limit or None]
+    if a.limit < 0 or not frames or len({f['frame_id'] for f in frames}) != len(frames):
+        raise ValueError('AMG requires a nonempty selection of distinct frames')
     policy_path=out/'frozen_mask_policy.json'
     # Freeze the AMG recipe separately from the input/model checks. Existing
     # runs can finish with the same grid and refinement recipe they started with.
@@ -114,6 +203,14 @@ def main():
             raise ValueError('AMG archive lacks frozen policy; use a clean output directory')
         policy['shared_parts']=amg_parts.POLICY
         policy['parts_source_sha256']=sha(amg_parts.__file__)
+        if saved is None or 'surface_guidance' in saved:
+            policy['shared_parts']={**amg_parts.POLICY, 'version':'shared_mask_decomposition'}
+            policy['surface_guidance']=amg_surface.POLICY
+            policy['surface_source_sha256']=sha(amg_surface.__file__)
+            policy['observations']=observation_digest(source,frames)
+        elif saved['generator_sha256']=='7baae30eabad1b95e4a6563a01eb173b86f4ae93aba03a3f9d565008e76f4d7d':
+            # Resume the last single-frame worker without enabling the second stage.
+            policy['generator_sha256']=saved['generator_sha256']
     else:
         policy['points_per_side']=saved['points_per_side']
         policy['generator_sha256']=saved['generator_sha256']
@@ -124,6 +221,10 @@ def main():
             policy['large_mask_refinement']=refinement
             policy['refinement_source_sha256']=saved['refinement_source_sha256']
     policy=freeze_policy(policy_path,policy)
+    guided='surface_guidance' in policy
+    base_dir=out/'base' if guided else out
+    if base_dir.is_symlink():raise ValueError('Unsafe AMG base directory')
+    base_dir.mkdir(exist_ok=True)
     reused={}
     if a.reuse_mask_pool:
         origin=Path(a.reuse_mask_pool).resolve(strict=True)
@@ -134,13 +235,19 @@ def main():
         if {k:v for k,v in prior['policy'].items() if k not in ignored} != {k:v for k,v in policy.items() if k not in ignored}:
             raise ValueError('AMG reuse model/code/generation parameters differ')
         old={str(f['frame_id']):f for f in prior['frames']}
-        for f in source['frames']:
+        if guided and (len(old) != len(prior['frames']) or set(old) != {f['frame_id'] for f in frames}):
+            raise ValueError('Cross-view reuse requires the same complete reference set')
+        for f in frames:
             fid=str(f['frame_id']);row=old.get(fid)
-            if row is None or row['rgb_sha256']!=sha(f['rgb']):continue
+            if row is None or row['rgb_sha256']!=sha(f['rgb']):
+                if guided:raise ValueError('Missing cross-view reference or RGB mismatch')
+                continue
+            if guided:check_surface_receipt(row,policy['observations'])
             check_parts_receipt(policy,row)
             source_mask=Path(row['mask_path'])
             if sha(source_mask)!=row['mask_sha256']:raise ValueError('AMG reuse mask changed')
             dst=out/(fid+'.npz');receipt=out/(fid+'.json')
+            if dst.is_symlink():raise ValueError('Unsafe AMG reuse target')
             if not dst.exists():atomic_write(dst,lambda stream:stream.write(source_mask.read_bytes()))
             if sha(dst)!=row['mask_sha256']:raise ValueError('AMG target collision')
             row={**row,'rgb':f['rgb'],'mask_path':str(dst),'reused_verified':True,
@@ -148,14 +255,26 @@ def main():
             validate_mask_archive(dst,row)
             atomic_json(receipt,row);reused[fid]=row
         atomic_json(out/'reuse_receipt.json',{'origin':str(origin),'frames':list(reused),
-            'validation':'exact original RGB bytes, checkpoint and all AMG parameters; generator fingerprint is historical provenance; independent of depth/source ownership'})
-    model=None
-    rows=[];frames=source['frames'][:a.limit or None]
+            'validation':'matching observations, calibration and AMG policy' if guided else 'matching RGB and legacy AMG parameters'})
+    model=predictor=None
+    def get_predictor():
+        nonlocal model, predictor
+        if model is None:
+            model=build_sam2(policy['config'],str(ckpt),device='cuda',apply_postprocessing=False)
+        if predictor is None:
+            predictor=SAM2ImagePredictor(model)
+        return predictor
+
+    rows=[]
     from realsg.progress import report
-    for frame_index,frame in enumerate(frames):
-        report(frame_index,len(frames),'frames','AMG')
-        fid=frame['frame_id'];dst=out/(fid+'.npz');receipt=out/(fid+'.json')
+    generate = [] if guided and reused else frames
+    for frame_index,frame in enumerate(generate):
+        report(frame_index,len(frames),'frames','AMG grid' if guided else 'AMG')
+        fid=frame['frame_id'];dst=base_dir/(fid+'.npz');receipt=base_dir/(fid+'.json')
+        grid=base_dir/(fid+'.grid.npz')
         saved=load_frame_checkpoint(frame,dst,receipt)
+        if guided and saved is not None and (saved.get('grid_path')!=str(grid) or not grid.is_file() or grid.is_symlink() or sha(grid)!=saved.get('grid_digest')):
+            saved=None
         if saved is not None:
             check_parts_receipt(policy,saved)
             rows.append(saved);continue
@@ -169,13 +288,19 @@ def main():
                     points_per_batch=policy['points_per_batch'],pred_iou_thresh=policy['pred_iou_thresh'],
                     stability_score_thresh=policy['stability_score_thresh'],output_mode='binary_mask')
             if 'large_mask_refinement' in policy or 'shared_parts' in policy:
-                predictor=SAM2ImagePredictor(model)
+                get_predictor()
         image=cv2.cvtColor(cv2.imread(frame['rgb']),cv2.COLOR_BGR2RGB)
         model_image=np.rot90(image,k=3).copy() if a.rotate_clockwise90 else image
         torch.cuda.reset_peak_memory_stats();torch.cuda.synchronize();start=time.perf_counter()
         refinement=parts=None
         with torch.inference_mode(),torch.autocast('cuda',dtype=torch.bfloat16):
             anns=amg.generate(model_image)
+            if guided:
+                raw = np.stack([a['segmentation'] for a in anns]) if anns else np.empty((0,*model_image.shape[:2]),bool)
+                if a.rotate_clockwise90:
+                    raw = np.rot90(raw, axes=(1,2))
+                atomic_write(grid, lambda stream: np.savez_compressed(stream, masks=np.ascontiguousarray(raw)))
+                del raw
             if 'shared_parts' in policy:
                 anns,parts=amg_parts.decompose(model_image,anns,predictor,policy['shared_parts'])
             if 'large_mask_refinement' in policy:
@@ -185,24 +310,26 @@ def main():
         if a.rotate_clockwise90:
             masks=np.rot90(masks,k=1,axes=(1,2)).copy()
         assert masks.shape[1:]==image.shape[:2]
-        boxes=[]
-        for mask in masks:
-            ys,xs=np.nonzero(mask)
-            boxes.append([int(xs.min()),int(ys.min()),int(xs.max()-xs.min()+1),int(ys.max()-ys.min()+1)] if len(xs) else [0,0,0,0])
-        scores=np.array([x['predicted_iou'] for x in anns],np.float32)
-        atomic_write(dst,lambda stream:np.savez_compressed(stream,masks=masks,scores=scores,
-          stability_scores=np.array([x['stability_score'] for x in anns],np.float32),
-          boxes_xywh=np.array(boxes,np.float32).reshape(-1,4)))
+        write_masks(dst, masks, [item['predicted_iou'] for item in anns],
+                    [item['stability_score'] for item in anns])
         row={'frame_id':fid,'rgb':frame['rgb'],'rgb_sha256':sha(frame['rgb']),'mask_path':str(dst),'mask_sha256':sha(dst),
              'mask_count':len(anns),'elapsed_s':elapsed,'peak_allocated_bytes':torch.cuda.max_memory_allocated(),
              'peak_reserved_bytes':torch.cuda.max_memory_reserved(),'width':image.shape[1],'height':image.shape[0],'rotation_inverse_checked':True,'model_input_shape':list(model_image.shape)}
+        if guided:row.update(grid_path=str(grid),grid_digest=sha(grid))
         if parts is not None:row['shared_parts']=parts
         if refinement is not None:row['large_mask_refinement']=refinement
-        atomic_json(receipt,row);rows.append(row);print(json.dumps(row),flush=True)
+        atomic_json(receipt,row);rows.append(row)
+        if not guided:print(json.dumps(row),flush=True)
+    if guided:
+        if reused:
+            rows=[reused[f['frame_id']] for f in frames]
+        else:
+            rows=publish_refined(source,frames,rows,out,policy,get_predictor)
     report(len(frames),len(frames),'frames','AMG',force=True)
     result={'schema':'realsg_2d_mask_observations_v1','provider':'SAM2.1 AMG class-agnostic grid prompts','policy':policy,
             'source_manifest':str(Path(a.source_manifest).resolve()),'frames':rows,'complete_for_selected_source':len(rows)==len(source['frames']),
             'GT_used':False,'v19_used':False,'text_prompt_used':False}
+    if guided:result['provider']='SAM2.1 class-agnostic grid and cross-view surface prompts'
     atomic_json(out/'mask_manifest.json',result)
 
 if __name__=='__main__':main()

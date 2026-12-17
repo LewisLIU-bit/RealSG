@@ -21,7 +21,7 @@ POLICY={'schema':'fine_measured_identity_evidence_v2','depth_tolerance_m':.01,
         'reference_rounds':2,'appearance_floor':.20,'appearance_gap':.03,
         'appearance_groups':2,'quality_calibrated':False}
 
-def lgv2_binding():
+def reciprocal_matcher_binding():
     """Bind the optional head separately from reusable dense pair features."""
     from .segmast3r_adapter import CHECKPOINT
     spec = next(row for row in json.loads((Path(__file__).parent / 'config/install_assets.json').read_text())['assets']
@@ -42,7 +42,7 @@ class ReciprocalMatcher:
     def __init__(self, device='cuda'):
         import torch
         from thirdparty.muviseg_lgv2 import LGv2
-        self.binding = lgv2_binding()
+        self.binding = reciprocal_matcher_binding()
         state = torch.load(self.binding['checkpoint']['path'], map_location='cpu', weights_only=True)
         self.net = LGv2()
         self.net.load_state_dict(state['model_state'], strict=True)

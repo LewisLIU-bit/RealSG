@@ -468,8 +468,8 @@ def main():
         if phase=='review':inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
     if args.match_head=='lgv2':
         if not joint:raise ValueError('LGv2 requires joint camera metric association')
-        from realsg.fine_match_evidence import lgv2_binding
-        inputs['match_head']=lgv2_binding()
+        from realsg.fine_match_evidence import reciprocal_matcher_binding
+        inputs['match_head']=reciprocal_matcher_binding()
     if joint:
         from realsg.fine_joint_association import POLICY as JOINT_POLICY
         inputs['association_mode']='joint_camera_metric';inputs['joint_policy']=JOINT_POLICY

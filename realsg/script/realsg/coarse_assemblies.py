@@ -24,7 +24,16 @@ RELATIONS = {"same_object_fragments", "continuous_wall", "continuous_floor", "co
              "tabletop_clutter", "table_contents", "window_assembly", "adjacent_seating_group",
              "same_opening_door_leaves", "same_door_assembly", "modular_assembly", "piano_contents", "adjacent_plant_group"}
 ATTACHMENT_RULE = """STRUCTURAL SURFACE EXCEPTION (takes precedence over completeness, contact and interleaving):
-Keep each wall separate from its decorations and attachments, including flat posters, calendars,
+Distinguish integral finishes from separate attachments using all views and the marked 3D extent.
+A thick, continuous beam-like projection with clear volume near the ceiling may be an independent
+"beam". A thin lip, seam, shadow or change in ceiling level alone does not establish a beam.
+Thin crown molding at a wall-ceiling corner belongs to ONE wall or ceiling; a baseboard
+(skirting board) belongs to ONE wall or floor. Other integral finishing strips belong to the
+architectural element they finish. Follow mounting and surface continuity, not the nearest object.
+Even raised or separately segmented trim is not an independent subject. Use only the host name.
+Never bridge wall and ceiling, wall and floor, or two walls through trim. If the host is unclear,
+leave the grouping unresolved. Door/window casing stays with its own opening.
+Keep each wall separate from independent decorations and attachments, including flat posters, calendars,
 frames, pictures, hangings, hooks and mounted fixtures. Keep each ceiling separate from lights,
 fixtures and other attached objects. Keep the floor separate from rugs, mats, runners, coverings
 placed on top and attached objects. Thin, flush, strongly overlapping or interleaved marks are not
@@ -39,7 +48,9 @@ Natural RGB, cyan UNION support and separately colored MEMBER support are suppli
 Decide about the ENTIRE displayed group, not a subset. Earlier names may be wrong.
 COARSE RELATION POLICY:
 """ + ATTACHMENT_RULE + """Only ACCEPT a visibly supported relationship from the following explicit coarse policy:
-- same_object_fragments: fragments/parts of one physical object or furniture item.
+- same_object_fragments: fragments/parts of one physical object or furniture item. Also use this
+  for an integral finishing strip and its single visibly supported host when both are active.
+  The strip may project slightly; do not require it to be coplanar with the host.
 - adjacent_plant_group: adjacent nearby potted plants forming one local arrangement
   may share a coarse group, including DIFFERENT physical plants/pots/species. Prefer
   a supported complete local group over retaining each nearby pot as a coarse node.
@@ -66,7 +77,7 @@ STRUCTURE COMPLETENESS: explicitly reunite fragments of a continuous floor, the 
 or a continuous ceiling within the SAME spatial enclosure. Extent, old region boundaries, material
 changes and occlusion alone do not create extra subjects. A room's different walls remain separate
 wall planes; do not collect every wall in a room into one object. Shared plane/category alone does
-not prove the same room or continuity across a partition. Raised attachments remain independent.
+not prove the same room or continuity across a partition. Raised fixtures remain independent; integral trim is not a fixture.
 - shelf_contents: the SHELVING STRUCTURE PLUS its stored/placed contents, including independent
   boxes/books/supplies, items projecting beyond the shelf top, temporary cups/phones/backpacks,
   and items on the floor INSIDE its footprint even if the shelf has no bottom board. They do not
@@ -118,7 +129,7 @@ not prove the same room or continuity across a partition. Raised attachments rem
 - window_assembly: frame, glass and curtains serving the SAME window opening may join.
 - modular_assembly: clearly joined/aligned modules of one furniture assembly.
 LATEST COARSE GRANULARITY:
-- STRUCTURE ATTACHMENTS: keep any attachment/object with a visibly distinct 3D profile or meaningful measured depth relief SEPARATE from its wall, ceiling or floor. Examples include a wall clock, framed/protruding artwork, shelf, radiator, ceiling light and rug. Do not decide by material alone or invent a numerical depth threshold. Never use a structural "with" name to absorb a separate wall decoration or floor attachment, even when flush. If a member already mixes the structure and an attachment, flag it unresolved rather than treating a merge as a split.
+- STRUCTURE ATTACHMENTS (not integral finishes): keep any attachment/object with a visibly distinct 3D profile or meaningful measured depth relief SEPARATE from its wall, ceiling or floor. Examples include a wall clock, framed/protruding artwork, shelf, radiator, ceiling light and rug. Do not decide by material alone or invent a numerical depth threshold. Never use a structural "with" name to absorb a separate wall decoration or floor attachment, even when flush. If a member already mixes the structure and an attachment, flag it unresolved rather than treating a merge as a split.
 - COMPLETE SUBJECTS: actively reunite complementary fragments of the SAME rug or other object despite initial oversegmentation, different names, materials, point counts or views. Keep different rugs and exposed floor separate; check the actual rug/floor boundary.
 - LOCAL COARSE GROUPS: outside wall decorations and structural attachments, actively favor the largest visibly justified LOCAL coarse group under the allowed relationships instead of needless fragments. Do not impose a small-point-count prerequisite on a valid group. Use "A and B" only for genuinely distinct complete objects within a supported group; integral parts take their one object name and incidental boundary fragments go to one recipient. A coarse group can contain multiple independent fine objects: coarse union does not assert a single physical instance. Use honest "A and B" or "many objects" names; this is coarse grouping, not a claim of one fine physical instance. A common surface, host or visible local arrangement must support the group. Do not collect unrelated furniture, different support areas or a whole room merely to reduce node count. Keep explicit separations and the structure-attachment rule above.
 For small-object groups, choose an existing supported allowed relation; never invent a new relation or label several independent items same_object_fragments.

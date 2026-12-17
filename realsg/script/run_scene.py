@@ -76,7 +76,7 @@ def main(argv=None):
     ap.add_argument('--reuse-coarse-product', help='Reuse a published coarse graph and restart fine identities')
     ap.add_argument('--coarse-history', help='Retained construction_history.tar.gz for that product')
     ap.add_argument("--depth-visibility-mode",choices=["legacy","occlusion-aware"],default="occlusion-aware",help="Named depth-vote comparison; production default ignores foreground occlusion")
-    ap.add_argument("--reuse-amg-from",help="Verified image/model-identical AMG pool, independent of depth votes")
+    ap.add_argument("--reuse-amg-from",help="Verified shared AMG pool; cross-view masks require identical calibrated observations")
     ap.add_argument("--prepare-inputs-only", action="store_true", help="Decode/verify the input cache and stop before build configuration or model/API work")
     ap.add_argument("--check-inputs", action="store_true")
     ap.add_argument("--resume", action="store_true",
@@ -193,7 +193,7 @@ def main(argv=None):
         from realsg.mirror_detection import frozen_policy as frozen_mirror_policy
         mirror_policy=frozen_mirror_policy()
         if boundary_policy:load_policy(boundary_policy)
-        from realsg.fine_match_evidence import lgv2_binding
+        from realsg.fine_match_evidence import reciprocal_matcher_binding
         from realsg.segmast3r_adapter import CHECKPOINT
         from realsg.deployment import installed_path
         head = os.environ.get('REALSG_MATCH_HEAD', 'auto')
@@ -203,7 +203,7 @@ def main(argv=None):
         if head not in ('lgv2', 'cosine'):
             raise ValueError('REALSG_MATCH_HEAD must be auto, lgv2 or cosine')
         if head == 'lgv2':
-            lgv2_binding()
+            reciprocal_matcher_binding()
         policy = {
             "schema": "realsg_single_command_policy_v1",
             "mask_source": "SAM2.1_AMG_only",

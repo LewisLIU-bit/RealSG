@@ -917,7 +917,7 @@ def _add_group_references(batch, drafts, bykey, requested):
 
 def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
     from .fine_review_plan import build_global_batches,check_joint_review_budget
-    from .fine_seed_pages import parent_evidence, PARENT_RULE
+    from .fine_seed_pages import parent_evidence, review_sibling_hints, PARENT_RULE, SIBLING_RULE
     from .fine_adaptive_review import POLICY as REVIEW_POLICY,allowance,dispatch,second_round_useful
     from .fine_mask_review import (render_frames,request_json,REVIEW_PROMPT,validate_review,apply_outdoor_review,
         validate_identity_merges,resolve_merge_decisions,apply_identity_merges)
@@ -982,6 +982,11 @@ def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
                 'Never renumber a stack after a part is cropped out. Compare complementary '
                 'views of long surfaces; a similar color alone is not evidence. A broad '
                 'target covering distinct moving parts is not a reason to merge them.')
+            votes = review_sibling_hints(inventory, display['masks'])
+            if votes:
+                batch = {**batch, 'sibling_votes': votes}
+                prompt += SIBLING_RULE + ('Each sibling_votes entry lists pairs using mask_uid within '
+                                          'that parent and frame. Reference masks are not extra requests.\n')
             if batch.get('surface_conflicts'):
                 prompt += ('\nCompare the exact masks in surface_conflicts across views. Shared '
                            '3D support is a clue, not a merge instruction. Check for a broad '

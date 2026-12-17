@@ -74,7 +74,7 @@ def call_with_policy_fallback(settings, req, prompt):
             except FileNotFoundError:
                 pass
 
-def parse_target_v9(raw,candidates=()):
+def parse_region_target(raw,candidates=()):
  text=json_transport_text(raw)
  try:obj=json.loads(text)
  except json.JSONDecodeError:
@@ -87,7 +87,7 @@ def parse_target_v9(raw,candidates=()):
   for internal in obj['internal_objects']:
    if internal.get('entity_role')=='surface':internal['entity_role']='structure'
 
- if not isinstance(obj,dict)or set(obj)!={'name','scope','reason','description','internal_objects'}:raise ValueError('Exact v9 five keys required')
+ if not isinstance(obj,dict)or set(obj)!={'name','scope','reason','description','internal_objects'}:raise ValueError('Expected exactly name, scope, reason, description and internal_objects')
  if obj['scope']not in {'object','part','surface','mixed','unclear'}:raise ValueError('Invalid scope')
  if any(not isinstance(obj[k],str) or not obj[k].strip() for k in ['reason','description']):raise ValueError('Reason and description must be nonempty strings')
  name=canonical_name(obj['name'])if isinstance(obj['name'],str)else None
@@ -387,7 +387,7 @@ def main():
    try:
     if 'response' not in rec:
      raise RuntimeError(rec.get('error', 'Vision request failed before returning a response'))
-    rawtext=extract(rec['response'],settings.protocol);original,converted,parsed=parse_target_v9(rawtext,req.get("internal_candidates",[]))
+    rawtext=extract(rec['response'],settings.protocol);original,converted,parsed=parse_region_target(rawtext,req.get("internal_candidates",[]))
     if any('relation_to_region' not in o for o in original['internal_objects']):raise ValueError('New target requires explicit region relation')
     active=(original,converted,parsed,asset(cp));attempt['state']='complete';attempts.append(attempt);break
    except Exception as e:attempt['state']='invalid_response'if'response'in rec else'failed';attempt['error']=settings.redact(str(e));attempts.append(attempt)

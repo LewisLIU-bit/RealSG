@@ -81,6 +81,25 @@ def leaf_indices(masks):
         if not container:leaves.append(i)
     return leaves
 
+def sibling_evidence(row, uids):
+    """Translate local output indices to stable mask UIDs before parent clipping."""
+    audit = row.get('surface_refinement')
+    if audit is None:
+        return []
+    lineage = audit['lineage']
+    if len(lineage) != len(uids) or any(type(i) is not int or not 0 <= i < audit['base_count'] for i in lineage):
+        raise ValueError('Invalid shared AMG lineage')
+    pairs = []
+    for item in audit['sibling_votes']:
+        left, right = item['indices']
+        counts = [item[k] for k in ('together', 'apart', 'unknown')]
+        if (not 0 <= left < right < len(uids) or lineage[left] != lineage[right]
+                or any(type(v) is not int or v < 0 for v in counts) or sum(counts) > audit['reference_count']):
+            raise ValueError('Invalid shared AMG sibling evidence')
+        pairs.append([uids[left], uids[right], *counts])
+    return pairs
+
+
 def build_parent_inventory(coarse_dir, amg_path, out, original_owner=None):
     from .amg_backtracking import mapped_masks
     from .mask_entities import ensure_mask_uids
@@ -178,6 +197,9 @@ def build_parent_inventory(coarse_dir, amg_path, out, original_owner=None):
                     records.append(rec);frame_records.append(mask_key(rec))
         if frame_records:
             frames[fid]['mask_keys']=frame_records
+            siblings = sibling_evidence(mr, uids)
+            if siblings:
+                frames[fid]['sibling_votes'] = siblings
         audit.append({'frame_id':fid,'amg_count':len(uids),'minimal_count':len(leaves),'participating':len(frame_records)})
     covered=np.zeros(len(coarse),bool)
     for m in records:covered[rows_of(m)]=True

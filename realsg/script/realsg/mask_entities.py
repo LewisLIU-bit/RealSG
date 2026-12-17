@@ -1,7 +1,7 @@
 """Typed, CPU-only validation of AMG and named 2D mask assets.
 
 Validation never loads a model. Original image coordinates are the common
-boundary. Legacy AMG remains explicitly prompt-free; named records cannot pass
+boundary. AMG requires no external boxes or class prompts; named records cannot pass
 as AMG and must carry one stable entity UID for every array row.
 """
 from __future__ import annotations
@@ -119,7 +119,7 @@ def validate_mask_manifest(path, source, *, allow_named=True):
         if (manifest.get("text_prompt_used") is not False
                 or policy.get("class_prompts", "missing") is not None
                 or policy.get("box_prompts", "missing") is not None):
-            raise ValueError("Legacy masks must be class agnostic and prompt-free")
+            raise ValueError("AMG masks must have no external class or box prompts")
     elif schema == NAMED_SCHEMA and allow_named:
         if manifest.get("text_prompt_used") is not True:
             raise ValueError("Named masks must explicitly declare text prompts")

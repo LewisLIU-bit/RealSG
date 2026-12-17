@@ -45,6 +45,16 @@ of door IDs under a hob for another pair around the corner beside a sink.
 Use stable neighbors, hinges, and visible seams, not image-side or category alone.
 Multiple fragments of one item are not separate instances. A broad mask spanning
 several items is not evidence that their individually visible parts are one item.
+ARCHITECTURAL FINISHES: a separate mask does not mean a separate identity.
+A thick, continuous beam with clear projecting 3D volume near the ceiling may be
+independent. A thin edge or shadow alone is not a beam. Thin crown molding at a
+wall-ceiling corner shares ONE wall or ceiling ID. A baseboard (skirting board)
+shares ONE wall or floor ID. Other integral finishing strips share the ID of the
+architectural element they finish. Check mounting and continuity across views.
+Never give the strip its own ID or join two surfaces through it. Do not confuse
+trim with a radiator, curtain rail, light, picture or rug. Stay within this frozen
+parent and the allowed candidates. Prefer the supported local surface over nearby
+objects; if the host is outside this parent, follow the existing edge-spill rules.
 CABINET HARDWARE: a drawer pull belongs to that exact drawer front; a cabinet
 handle or knob belongs to the exact door it is mounted on. Use ONE ID for the
 panel and its hardware, never a separate handle ID or the fixed cabinet body.

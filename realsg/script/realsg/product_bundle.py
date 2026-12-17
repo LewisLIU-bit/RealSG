@@ -72,7 +72,8 @@ def _split_seed_sheets(row, images, cache):
         request = binding["request"]
         groups = {}
         if request.get("display_protocol") in ("object_contact_sheets_v1", "object_contact_sheets_v2_surface_pairs",
-                                              "object_contact_sheets_v3_parent_ownership", "object_contact_sheets_v4_panel_hardware"):
+                                              "object_contact_sheets_v3_parent_ownership", "object_contact_sheets_v4_panel_hardware",
+                                              "object_contact_sheets_surface_evidence"):
             if request["request_sha"] != json_sha({k:v for k,v in request.items() if k != "request_sha"}):
                 raise ContractError("Fine sheet request binding mismatch")
             refs = binding["images"]

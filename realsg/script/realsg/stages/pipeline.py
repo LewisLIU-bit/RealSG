@@ -961,8 +961,8 @@ def main():
         association_mode=policy['hierarchy'].get('association_mode','legacy')
         match_head=policy['hierarchy'].get('match_head','cosine')
         if match_head=='lgv2':
-            from realsg.fine_match_evidence import lgv2_binding
-            head=lgv2_binding()
+            from realsg.fine_match_evidence import reciprocal_matcher_binding
+            head=reciprocal_matcher_binding()
             common.extend(Path(head[key]['path']) for key in ('checkpoint','implementation'))
         if association_mode=='joint_camera_metric':common += [SCRIPT/'realsg'/f for f in ['fine_joint_association.py','fine_match_evidence.py','fine_review_plan.py']]
         specs=[('seeds',['inventory.json','seed_tables.json'],[]),

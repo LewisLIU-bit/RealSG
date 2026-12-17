@@ -14,7 +14,7 @@ from .fine_mask_inventory import mask_key, validate_seed_response
 from .gpt_vision import atomic_json
 from .stage_evidence import asset
 
-PROTOCOL = 'object_contact_sheets_v4_panel_hardware'
+PROTOCOL = 'object_contact_sheets_surface_evidence'
 QUALITIES = (None, 95, 90, 85, 80)
 COLORS = [(0, 232, 255), (255, 97, 194), (255, 190, 36), (128, 248, 95)]
 
@@ -192,6 +192,38 @@ def page(natural, overview, targets, fid, start, total, shared=None):
     return canvas
 
 
+def sibling_hints(inventory, fid, labels):
+    """Filter to the displayed same-parent subset. Never leak hidden reference IDs."""
+    return [[labels[a], labels[b], together, apart, unknown]
+            for a, b, together, apart, unknown in inventory['frames'][fid].get('sibling_votes', [])
+            if a in labels and b in labels]
+
+
+def review_sibling_hints(inventory, records):
+    displayed = {}
+    for record in records:
+        key = int(record['parent_id']), record['frame_id']
+        uid = record['mask_uid']
+        displayed.setdefault(key, {})[uid] = uid
+    result = []
+    for (pid, fid), labels in sorted(displayed.items()):
+        pairs = sibling_hints(inventory, fid, labels)
+        if pairs:
+            result.append(dict(parent_id=pid, frame_id=fid, pairs=pairs))
+    return result
+
+
+SIBLING_RULE = """
+sibling_votes are [target A, target B, together, apart, unknown] for two pieces
+cut from one mask in the same frame. Counts are other camera positions where
+both regions were visible: one mask covered both, distinct masks separated them,
+or neither was clear. These are observations, NOT identity constraints. Check RGB,
+seams and function: reunite fragments of one panel, but keep separate drawers
+or doors distinct even if originally joined. A texture edge alone is not an object.
+Missing votes give no evidence. Never override must_agree or frozen parents.
+"""
+
+
 def render_view(inventory, fid, records, out, ownership=None):
     ref = inventory['frames'][fid]['rgb']
     with Image.open(ref['path']) as im:
@@ -213,6 +245,9 @@ def render_view(inventory, fid, records, out, ownership=None):
         sheet.save(path, compress_level=4)
         images.append(asset(path))
     view = dict(frame_id=fid, rgb=ref['path'], bbox_xyxy=[0,0,*natural.size], images=images, mask_table=table)
+    votes = sibling_hints(inventory, fid, {m['mask_uid']:m['display_label'] for m in table})
+    if votes:
+        view['sibling_votes'] = votes
     if ownership:
         view['other_parents'] = ownership['other_parents']
         view['shared'] = {str(t['display_label']):ownership['shared'][t['mask_uid']]
@@ -332,12 +367,15 @@ def public_text(request):
                 inside.append([u,v] if a < b else [v,u])
         frames.append(dict(frame_id=fid, targets_1_through=len(ids), must_agree=pairs, inside_hint=inside,
                            other_parents=view.get('other_parents',{}),shared=view.get('shared',{})))
+        if view.get('sibling_votes'):
+            frames[-1]['sibling_votes'] = view['sibling_votes']
+    sibling_rule = SIBLING_RULE if any('sibling_votes' in frame for frame in frames) else ''
     data = dict(request_sha=request['request_sha'], parent_id=request['parent_id'],
                 coarse_parent=request['coarse_parent'], frames=frames)
     data['surface_pairs'] = request.get('surface_pairs', [])
     if 'validation_error' in request:
         data.update(validation_error=request['validation_error'][:512], retry=request['correction_number'])
-    return (PROMPT + INSTANCE_CHECK + PARENT_RULE +
+    return (PROMPT + INSTANCE_CHECK + PARENT_RULE + sibling_rule +
             'In each frame shared is keyed by the displayed target number. The amber '
             'P-number on a tile shows the largest other contribution, not the answer.\n' +
             json.dumps(data, separators=(',',':')))
