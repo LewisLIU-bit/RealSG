@@ -1,6 +1,6 @@
 """Build the shared measured source: depth reliability, SOR, then normals for MV3DIS."""
 from pathlib import Path
-import sys, json, hashlib, argparse, time, tempfile
+import sys, json, hashlib, argparse, tempfile
 import numpy as np
 import cv2
 import open3d as o3d
@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT/'realsg/script'))
 from realsg.geometry import load_capture
-from realsg.execution_tuning import query_workers
+from realsg.execution_tuning import query_workers, automatic
 from realsg.visualization_bundle import write_source_visualization
 
 def sha(p):
@@ -43,7 +43,7 @@ def statistical_inliers(points, neighbors, std_ratio):
         raise ValueError('SOR source must contain only finite coordinates')
     tree = cKDTree(points)
     distances = np.empty(len(points), dtype=np.float64)
-    from realsg.execution_tuning import automatic, hardware, GIB
+    from realsg.execution_tuning import hardware, GIB
     block = 16384
     if automatic() and hardware()['available_bytes'] > 2*GIB:
         block = max(block, min(65536, (64*1024**2)//(32*(neighbors+1))))
@@ -69,7 +69,7 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
                              frame_records, intrinsics, depth_scale,
                              *, min_support=2, reprojection_px=2.5,
                              relative_depth_m=0.05, absolute_depth_m=0.12,
-                             min_consistent_fraction=0.5, observed_frame_counts=None, single_observed_frame=None, visibility_mode="occlusion-aware", return_legacy=False, reference_policy=None):
+                             min_consistent_fraction=0.5, observed_frame_counts=None, single_observed_frame=None, visibility_mode="occlusion-aware", return_legacy=False, reference_policy=None, workspace=None):
     """Conservative multi-view first-surface support for fused measured points.
 
     A source voxel is retained when its raw observations have enough independent
@@ -99,6 +99,14 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
     translations = poses[:, :3, 3]
     frame_count = len(frame_records)
     first_surfaces = []
+    surface_store = None
+    if automatic() and workspace is not None and all('depth_shape' in row for row in frame_records):
+        from realsg.execution_tuning import hardware, scratch_plan
+        shapes = [tuple(row['depth_shape']) for row in frame_records]
+        limit = scratch_plan(hardware()['available_bytes'])[1]//2
+        if len(set(shapes)) == 1 and frame_count*int(np.prod(shapes[0]))*4 > limit:
+            surface_store = np.lib.format.open_memmap(workspace/'first_surfaces.npy', mode='w+',
+                                                      dtype=np.float32, shape=(frame_count, *shapes[0]))
     radius = max(0, int(np.ceil(reprojection_px)))
     kernel = np.ones((2 * radius + 1, 2 * radius + 1), dtype=np.uint8)
     for row in frame_records:
@@ -113,6 +121,10 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
         surface = cv2.erode(finite_depth, kernel, borderType=cv2.BORDER_CONSTANT,
                             borderValue=float('inf'))
         surface[~np.isfinite(surface)] = 0.0
+        if surface_store is not None:
+            index = len(first_surfaces)
+            surface_store[index] = surface
+            surface = surface_store[index]
         first_surfaces.append(surface)
 
     source_points = np.asarray(source_points, dtype=np.float64)
@@ -142,72 +154,16 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
         single_pairs = unique_pairs[observed_frames[unique_pairs // int(frame_count)] == 1]
         if len(single_pairs):
             single_frame[single_pairs // int(frame_count)] = single_pairs % int(frame_count)
-    support = np.zeros(len(source_points), dtype=np.int16)
-    view_count = np.zeros(len(source_points), dtype=np.int16)
-    legacy_view_count = np.zeros(len(source_points), dtype=np.int16) if return_legacy else None
-    reference_support = np.zeros(len(source_points),dtype=np.int16) if reference_policy is not None else None
-    agreement = np.zeros(len(source_points), dtype=np.float32)
-    vote_totals = {"consistent": 0, "occluded": 0, "free_space_conflict": 0}
-    # Keep batches bounded because a scene can contain millions of 1 cm voxels.
-    batch_size = 65536
-    from realsg.progress import report
-    for start in range(0, len(source_points), batch_size):
-        report(start,len(source_points),'points','depth_reliability')
-        stop = min(start + batch_size, len(source_points))
-        points = source_points[start:stop]
-        consistent = np.zeros(len(points), dtype=np.int16)
-        visible = np.zeros(len(points), dtype=np.int16)
-        legacy_visible = np.zeros(len(points), dtype=np.int16) if return_legacy else None
-        reference_consistent = np.zeros(len(points),dtype=np.int16) if reference_policy is not None else None
-        for frame_index in range(frame_count):
-            camera = (points - translations[frame_index]) @ rotations[frame_index]
-            z = camera[:, 2]
-            valid = z > 0
-            u = np.zeros(len(points), dtype=np.int32)
-            v = np.zeros(len(points), dtype=np.int32)
-            positive = z > 0
-            u[positive] = np.rint(K[0, 0] * camera[positive, 0] / z[positive] + K[0, 2]).astype(np.int32)
-            v[positive] = np.rint(K[1, 1] * camera[positive, 1] / z[positive] + K[1, 2]).astype(np.int32)
-            surface = first_surfaces[frame_index]
-            h, w = surface.shape
-            valid &= (u >= 0) & (v >= 0) & (u < w) & (v < h)
-            valid &= (observed_frames[start:stop] >= 2) | (
-                (observed_frames[start:stop] == 1) & (single_frame[start:stop] != frame_index))
-            rows = np.flatnonzero(valid)
-            if len(rows) == 0:
-                continue
-            observed = surface[v[rows], u[rows]]
-            valid_depth = observed > 0
-            rows = rows[valid_depth]
-            if len(rows) == 0:
-                continue
-            observed = observed[valid_depth].astype(np.float64)
-            residual = np.abs(observed - z[rows])
-            tolerance = np.maximum(float(absolute_depth_m), float(relative_depth_m) * z[rows])
-            # A measured foreground blocks this source point; it provides no
-            # evidence against the hidden point. Only agreement or a measured
-            # surface BEHIND the predicted point is an evaluable depth vote.
-            occluded = observed < z[rows] - tolerance
-            agrees = residual <= tolerance
-            visible[rows] += ((~occluded) if visibility_mode=='occlusion-aware' else np.ones(len(rows),bool)).astype(np.int16)
-            if return_legacy: legacy_visible[rows] += 1
-            consistent[rows] += agrees.astype(np.int16)
-            if reference_consistent is not None:
-                reference_tolerance=np.maximum(reference_policy['absolute_depth_m'],
-                                               reference_policy['relative_depth_m']*z[rows])
-                reference_consistent[rows]+=(residual<=reference_tolerance).astype(np.int16)
-            vote_totals['consistent'] += int(agrees.sum())
-            vote_totals['occluded'] += int(occluded.sum())
-            vote_totals['free_space_conflict'] += int((~occluded & ~agrees).sum())
-        if reference_policy is not None:
-            # Strict counts share the projection pass, but never replace target counts.
-            reference_support[start:stop]=reference_consistent
-        support[start:stop] = consistent
-        view_count[start:stop] = visible
-        if return_legacy: legacy_view_count[start:stop] = legacy_visible
-
+    from realsg.frontends.depth_votes import depth_votes
+    support, visible, all_views, reference_support, conflicts = depth_votes(
+        source_points, observed_frames, single_frame, first_surfaces, rotations, translations,
+        K, absolute_depth_m, relative_depth_m, reference_policy).T
+    del first_surfaces, surface_store, surface
+    view_count = visible if visibility_mode == 'occlusion-aware' else all_views
+    legacy_view_count = all_views
+    vote_totals = dict(consistent=int(support.sum()), occluded=int(all_views.sum()-visible.sum()),
+                       free_space_conflict=int(conflicts.sum()))
     fraction = support.astype(np.float32) / np.maximum(1, view_count)
-    agreement[:] = fraction
     keep = ((support >= int(min_support)) & (fraction >= float(min_consistent_fraction)))
     # Preserve the original conservative fallback for multiply observed voxels
     # with no evaluable alternate-view votes (missing depth or occlusion).
@@ -228,7 +184,7 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
         'retained_source_points': int(keep.sum()),
         'removed_source_points': int((~keep).sum()),
         'support_quantiles': np.quantile(support, [0,.25,.5,.75,1]).tolist(),
-        'agreement_quantiles': np.quantile(agreement, [0,.25,.5,.75,1]).tolist(),
+        'agreement_quantiles': np.quantile(fraction, [0,.25,.5,.75,1]).tolist(),
         'limitations': ['Conservative multi-view geometry; not a semantic window detector',
                         'No evaluable alternate-view vote retains only multiply observed voxels']}
     if return_legacy:
@@ -260,10 +216,35 @@ def depth_reliability_filter(raw_points, raw_frame_index, source_points, raw_to_
         return keep,record,legacy_keep,legacy_record
     return keep,record
 
+def selected_rows(mapping, remap, workspace, label):
+    if not automatic():
+        return np.flatnonzero(remap[mapping] >= 0)
+    from realsg.execution_tuning import hardware, scratch_plan
+    limit = scratch_plan(hardware()['available_bytes'])[1]//2
+    shape = (len(mapping),)
+    indices = None
+    if len(mapping)*np.dtype(np.intp).itemsize <= limit:
+        try:
+            indices = np.empty(shape, np.intp)
+        except MemoryError:
+            pass
+    if indices is None:
+        indices = np.lib.format.open_memmap(workspace/(label+'_rows.npy'), mode='w+', dtype=np.intp, shape=shape)
+    cursor = 0
+    for start in range(0, len(mapping), 262144):
+        rows = np.flatnonzero(remap[mapping[start:start+262144]] >= 0)
+        indices[cursor:cursor+len(rows)] = rows + start
+        cursor += len(rows)
+    return indices[:cursor]
+
+
 def compact_measurements(measurements,indices,remap,workspace,label):
     result={}
     for key,value in measurements.items():
-        target=np.lib.format.open_memmap(workspace/(label+'_'+key+'.npy'),mode='w+',dtype=value.dtype,shape=(len(indices),*value.shape[1:]))
+        # selected_rows is strictly increasing. Advanced indexing copies a whole
+        # chunk before its write, and later source rows cannot be overwritten.
+        target = value[:len(indices)] if automatic() else np.lib.format.open_memmap(
+            workspace/(label+'_'+key+'.npy'), mode='w+', dtype=value.dtype, shape=(len(indices), *value.shape[1:]))
         for start in range(0,len(indices),262144):
             stop=min(start+262144,len(indices));chunk=value[indices[start:stop]]
             target[start:stop]=remap[chunk] if key=='raw_to_source' else chunk
@@ -340,8 +321,7 @@ def main():
     policy_file=out/'frozen_input_policy.json'
     if policy_file.exists() and policy_file.read_text()!=policy_text:raise ValueError('Failed source retry policy differs')
     policy_file.write_text(policy_text)
-    # Disk-backed raw arrays and per-frame voxel reduction bound RAM independently
-    # of raw frame count. Temporary storage is never part of delivered products.
+    # Mapped overflow is scratch only, never part of delivered products.
     temporary = tempfile.TemporaryDirectory(prefix='source_fusion_temporary_',dir=out)
     try:
         build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info,Path(temporary.name))
@@ -350,7 +330,7 @@ def main():
 
 
 def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info,workspace):
-    assets=[];frame_records=[];mirror_record=None
+    assets=[];mirror_record=None
     mirror_policy=getattr(a,'mirror_policy',None)
     if mirror_policy and mirror_policy.get('enabled'):
         from realsg.mirror_detection import prepare_mirror_depth
@@ -361,68 +341,11 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
         frames=[{**job,'depth':clean.get(i,job['depth'])} for i,job in enumerate(frames)]
         for i in clean:
             original=original_frames[i]['depth'];assets.append({'path':str(original),'sha256':sha(original)})
-    lengths=[]
-    for job in frames:
-        dep=cv2.imread(str(job['depth']),cv2.IMREAD_UNCHANGED)
-        v,u=np.mgrid[:dep.shape[0],:dep.shape[1]]
-        ur=(u-kd[0,2])*kc[0,0]/kd[0,0]+kc[0,2]
-        vr=(v-kd[1,2])*kc[1,1]/kd[1,1]+kc[1,2]
-        rgb=cv2.imread(str(job['rgb']))
-        lengths.append(int(((dep>0)&(ur>=0)&(vr>=0)&(ur<rgb.shape[1])&(vr<rgb.shape[0])).sum()))
-    total=sum(lengths)
-    def disk(name,dtype,shape):
-        return np.lib.format.open_memmap(workspace/(name+'.npy'),mode='w+',dtype=dtype,shape=shape)
-    measurements={name:disk(name,dtype,(total,*tail)) for name,dtype,tail in [
-        ('points',np.float32,(3,)),('colors',np.uint8,(3,)),('frame_index',np.int16,()),
-        ('depth_uv',np.int16,(2,)),('rgb_uv',np.int16,(2,)),('raw_to_source',np.int32,())]}
-    raw_keys=disk('voxel_keys',np.int64,(total,))
-    keys=np.empty(0,np.int64);counts=np.empty(0,np.int64)
-    sums=np.empty((0,3),np.float64);color_sums=sums.copy()
-    observed_frames=np.empty(0,np.int32);single_frame=np.empty(0,np.int32)
-    offset=1<<20;cursor=0
-    from realsg.progress import report
-    for fi,job in enumerate(frames):
-        report(fi,len(frames),'frames','depth_fusion')
-        rgb=cv2.cvtColor(cv2.imread(str(job['rgb'])),cv2.COLOR_BGR2RGB)
-        dep=cv2.imread(str(job['depth']),cv2.IMREAD_UNCHANGED);pose=np.loadtxt(job['pose'])
-        v,u=np.mgrid[:dep.shape[0],:dep.shape[1]];z=dep.astype(float)/scale
-        ur=(u-kd[0,2])*kc[0,0]/kd[0,0]+kc[0,2]
-        vr=(v-kd[1,2])*kc[1,1]/kd[1,1]+kc[1,2]
-        valid=(z>0)&(ur>=0)&(vr>=0)&(ur<rgb.shape[1])&(vr<rgb.shape[0])
-        camera=np.column_stack([(u[valid]-kd[0,2])*z[valid]/kd[0,0],(v[valid]-kd[1,2])*z[valid]/kd[1,1],z[valid]])
-        xyz=camera@pose[:3,:3].T+pose[:3,3]
-        cu=ur[valid].astype(int);cv=vr[valid].astype(int);cols=rgb[cv,cu]
-        vox=np.floor(xyz/a.voxel_m).astype(np.int64)+offset
-        if np.any(vox<0) or np.any(vox>=2*offset):raise ValueError('Voxel coordinates exceed signed 21-bit fusion domain')
-        packed=(vox[:,0]<<42)|(vox[:,1]<<21)|vox[:,2]
-        local,inverse=np.unique(packed,return_inverse=True);lc=np.bincount(inverse)
-        ls=np.column_stack([np.bincount(inverse,weights=xyz[:,k]) for k in range(3)])
-        cs=np.column_stack([np.bincount(inverse,weights=cols[:,k]) for k in range(3)])
-        merged=np.union1d(keys,local);old=np.searchsorted(merged,keys);new=np.searchsorted(merged,local)
-        def expand(value):
-            result=np.zeros((len(merged),*value.shape[1:]),value.dtype);result[old]=value;return result
-        counts=expand(counts);counts[new]+=lc
-        sums=expand(sums);sums[new]+=ls
-        color_sums=expand(color_sums);color_sums[new]+=cs
-        observed_frames=expand(observed_frames);observed_frames[new]+=1
-        single_frame=expand(single_frame);single_frame[new]=fi
-        keys=merged
-        end=cursor+len(xyz)
-        for name,value in [('points',xyz),('colors',cols),('frame_index',np.full(len(xyz),fi,np.int16)),('depth_uv',np.column_stack([u[valid],v[valid]])),('rgb_uv',np.column_stack([cu,cv]))]:measurements[name][cursor:end]=value
-        raw_keys[cursor:end]=packed;cursor=end
-        rec={'frame_id':job['frame_id'],'source_index':int(selected[fi]),'rgb_shape':list(rgb.shape),'depth_shape':list(dep.shape)}
-        for name in ('rgb','depth','pose'):
-            rec[name]=str(job[name]);assets.append({'path':str(job[name]),'sha256':sha(job[name])})
-        frame_records.append(rec)
-        if (fi+1)%50==0:print(json.dumps({'fusion_frames':fi+1,'total_frames':len(frames),'source_voxels':len(keys)}),flush=True)
-    points=(sums/counts[:,None]).astype(np.float32)
-    cols=np.rint(color_sums/counts[:,None]).clip(0,255).astype(np.uint8)
-    del sums,color_sums
-    for start in range(0,total,262144):
-        stop=min(start+262144,total);measurements['raw_to_source'][start:stop]=np.searchsorted(keys,raw_keys[start:stop])
-    del keys,raw_keys
-    raw=measurements['points'];inverse=measurements['raw_to_source']
-    raw_valid_count = len(raw)
+    from realsg.frontends.source_fusion import fuse
+    (measurements, points, cols, counts, observed_frames, single_frame,
+     frame_records, frame_assets) = fuse(frames, selected, kd, kc, scale, a.voxel_m, workspace, sha)
+    assets.extend(frame_assets)
+    raw_valid_count = len(measurements['points'])
     unfiltered_count = len(points)
     reliability_record = None
     sor_record = {'enabled':False}
@@ -436,7 +359,8 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
             min_consistent_fraction=a.depth_min_consistent_fraction,
             absolute_depth_m=a.depth_absolute_m,relative_depth_m=a.depth_relative_m,
             observed_frame_counts=observed_frames,single_observed_frame=single_frame,visibility_mode=a.depth_visibility_mode,return_legacy=boundary_enabled,
-            reference_policy=boundary_policy.get('reference_depth_reliability') if boundary_enabled else None)
+            workspace=workspace, reference_policy=boundary_policy.get('reference_depth_reliability') if boundary_enabled else None)
+        del observed_frames, single_frame
         keep,reliability_record=depth_result[:2]
         if boundary_enabled:
             legacy_keep,legacy_record=depth_result[2:]
@@ -456,11 +380,12 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
         if int(keep.sum()) < 2:
             raise ValueError('Depth reliability retained fewer than two source points')
         remap = np.full(len(points), -1, dtype=np.int32); remap[keep] = np.arange(int(keep.sum()), dtype=np.int32)
-        raw_keep = np.flatnonzero(remap[inverse] >= 0)
+        raw_keep = selected_rows(measurements['raw_to_source'], remap, workspace, 'reliable')
         measurements = compact_measurements(measurements,raw_keep,remap,workspace,'reliable')
         points, cols, counts = points[keep], cols[keep], counts[keep]
         reliability_record.update({'selection': 'source rows retained in original order', 'raw_valid_after': int(len(raw_keep)),
-            'removed_raw_rows': int(len(raw) - len(raw_keep))})
+            'removed_raw_rows': int(raw_valid_count - len(raw_keep))})
+        del raw_keep, remap
     if a.sor_neighbors:
         sor_input_count=len(points);sor_raw_input_count=len(measurements["points"])
         from realsg.progress import report
@@ -473,11 +398,7 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
                             voxel_count=counts.astype(np.int32))
         remap = np.full(len(points), -1, dtype=np.int32)
         remap[keep] = np.arange(len(keep), dtype=np.int32)
-        # ``inverse`` belongs to the pre-reliability voxel domain.  After the
-        # reliability subset is applied, the authoritative raw-row mapping is
-        # the remapped array stored in ``measurements``.
-        current_raw_to_source = measurements['raw_to_source']
-        raw_keep = np.flatnonzero(remap[current_raw_to_source] >= 0)
+        raw_keep = selected_rows(measurements['raw_to_source'], remap, workspace, 'sor')
         np.savez_compressed(out/'sor_selection.npz', kept_source_rows=keep,
                             kept_raw_rows=raw_keep, mean_neighbor_distance_m=distances)
         measurements = compact_measurements(measurements,raw_keep,remap,workspace,'sor')
@@ -491,6 +412,7 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
             'coordinates_colors':'unchanged subset in original order',
             'reference':'https://pointclouds.org/documentation/tutorials/statistical_outlier.html'}
         (out/'sor_filter.json').write_text(json.dumps(sor_record,indent=2)+'\n')
+        del raw_keep, remap, distances
         assets += [sor_record['unfiltered_geometry'], sor_record['selection'],
                    {'path':str(out/'sor_filter.json'),'sha256':sha(out/'sor_filter.json')}]
     if boundary_enabled and boundary is not None:
@@ -499,12 +421,13 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
         keep=boundary_keep(points,boundary)
         if keep.sum()<2:raise ValueError('Spatial boundary retained fewer than two source points')
         remap=np.full(len(points),-1,np.int32);remap[keep]=np.arange(int(keep.sum()),dtype=np.int32)
-        raw_keep=np.flatnonzero(remap[measurements['raw_to_source']]>=0)
+        raw_keep=selected_rows(measurements['raw_to_source'], remap, workspace, 'boundary')
         measurements=compact_measurements(measurements,raw_keep,remap,workspace,'boundary')
         points,cols,counts=points[keep],cols[keep],counts[keep]
         boundary_record.update(applied=True,input_points=input_points,retained_points=len(points),
             removed_points=input_points-len(points),raw_valid_before=input_raw,raw_valid_after=len(raw_keep),
             selection='unchanged subset in original source row order')
+        del raw_keep, remap
         boundary_path=out/'spatial_boundary/crop_receipt.json'
         boundary_path.parent.mkdir(parents=True,exist_ok=True)
         boundary_path.write_text(json.dumps(boundary_record,indent=2)+'\n')

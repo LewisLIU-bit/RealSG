@@ -143,6 +143,7 @@ def algorithm_assets(*, progress=None):
     names = ("geometry.py", "mask_entities.py", "mv3dis_trace.py", "mv3dis_lineage.py",
              "spatial_boundary.py", "spatial_layout.py", "mirror_detection.py",
              "frontends/mv3dis_prepare_source.py", "frontends/mv3dis_orient_normals.py",
+             "frontends/source_fusion.py", "frontends/depth_votes.py",
              "frontends/aq3d_source_superpoints.py", "frontends/mask_archive.py", "frontends/amg_parts.py",
              "frontends/amg_surface.py", "frontends/amg_stream.py", "execution_tuning.py",
              "frontends/mv3dis_run.py", "color_superpoints.py", "color_superpoints.cpp", "stages/spatial_layout_prediction.py")

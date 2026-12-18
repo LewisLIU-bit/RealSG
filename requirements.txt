@@ -13,6 +13,7 @@ huggingface-hub==0.17.3
 safetensors==0.8.0
 plyfile==1.1.5
 scikit-learn==1.7.2
+threadpoolctl==3.6.0
 requests==2.34.2
 openai==3.16.2
 tqdm==4.70.0
