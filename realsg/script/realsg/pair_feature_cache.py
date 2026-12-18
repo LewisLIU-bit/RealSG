@@ -18,6 +18,17 @@ class PairFeatureCache:
             self.byframe[mask['frame_id']].append(mask)
         for masks in self.byframe.values():
             masks.sort(key=mask_key)
+        if getattr(backend, 'cache_masks', False) and not backend.frame_costs:
+            # No full decompression or speculative prefetch. The NPZ directory
+            # contains the uncompressed .npy byte count, including its header.
+            from zipfile import ZipFile
+            paths = {m['mask_source']['path'] for m in inventory['masks']}
+            costs = {}
+            for path in paths:
+                with ZipFile(path) as archive:
+                    costs[path] = archive.getinfo('masks.npy').file_size
+            backend.frame_costs = costs
+            backend.mask_working_set = sum(costs.values())
         self.adapter = asset(__file__)
         self.prior = None
 
@@ -69,7 +80,8 @@ class PairFeatureCache:
                     if len(pairs) == count:
                         return [self.request(*pair) for pair in pairs]
         # Small scenes need not lose all tuning because the hardware ceiling grew.
-        width = next((n for n in (8, 4) if len(pairs) >= n), 0)
+        from .execution_tuning import power_floor
+        width = power_floor(len(pairs)) if len(pairs) >= 4 else 0
         return [self.request(*pair) for pair in list(pairs)[:width]]
 
     def get_or_compute(self, frame_a, frame_b):

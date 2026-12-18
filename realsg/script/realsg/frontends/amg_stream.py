@@ -10,9 +10,10 @@ from ..execution_tuning import GIB, hardware, require_host_space
 def resources(info):
     spare = max(0, info['available_bytes'] - 4*GIB)
     slots = info['cpu_slots']
-    return dict(read_bytes=min(GIB, spare//20),
-                write_bytes=min(2*GIB, spare//12), readers=max(1, min(4, slots//6)),
-                writers=max(1, min(4, slots//5)))
+    # Queues grow only for actual pending reads/writes. Keep small hosts bounded.
+    lanes = max(1, min(slots//3, 4 + spare//(16*GIB)))
+    return dict(read_bytes=spare//20, write_bytes=spare//12,
+                readers=max(1, min(lanes, slots//5)), writers=max(1, min(lanes, slots//4)))
 
 
 class Streams:

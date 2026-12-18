@@ -109,7 +109,10 @@ def calibrate(generator, image, decode, initial, *, grid=None):
     if grid is None:
         from sam2.utils.amg import build_point_grid
         grid = build_point_grid(32)*shape[::-1]
-    sample = grid[np.linspace(0, len(grid)-1, 128, dtype=int)]
+    # Keep the original baseline. Only test a wider grid on large devices;
+    # calibration never changes the number of production prompt locations.
+    count = 256 if headroom() >= 20*GIB and hardware()['available_bytes'] >= 16*GIB else 128
+    sample = grid[np.linspace(0, len(grid)-1, count, dtype=int)]
     trials = []
     cuda = torch.cuda
 
@@ -135,7 +138,7 @@ def calibrate(generator, image, decode, initial, *, grid=None):
         if not reference[0]:
             return selected, trials
         for width in (initial, initial*2, initial*4, initial*8):
-            if width > 128 or hardware()['available_bytes'] < 3*GIB:
+            if width > len(sample) or hardware()['available_bytes'] < 3*GIB:
                 break
             if peak*width/initial*1.3 > headroom()-GIB:
                 break

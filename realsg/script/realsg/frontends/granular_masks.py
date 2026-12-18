@@ -273,7 +273,7 @@ def main():
         raise ValueError('Unsafe or unfrozen AMG directory; start a separate build')
     previous = json.loads(frozen.read_text()) if frozen.exists() else (prior['policy'] if prior else None)
     batch = previous['points_per_batch'] if previous else choose_batch(frames)
-    if type(batch) is not int or batch not in (1, 2, 4, 8, 16, 32, 64, 128):
+    if type(batch) is not int or batch not in (1, 2, 4, 8, 16, 32, 64, 128, 256):
         raise ValueError('Unsupported frozen UnSAMv2+ prompt batch')
     binary = previous.get('binary_masks') if previous else False
     if type(binary) is not bool:

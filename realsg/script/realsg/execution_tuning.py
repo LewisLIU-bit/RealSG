@@ -256,12 +256,6 @@ def resource_sample(pid, *, gpu=False):
     return values
 
 
-def cache_budget(available):
-    # Budget actual payload bytes, not a frame count: RGB resolution and mask
-    # count vary greatly. Never preallocate and keep space for uncached work.
-    return min(6*GIB, max(0, available-3*GIB)//8)
-
-
 def require_host_space(extra, *, available=None):
     """Stop before a known large allocation rather than rely on catching the OOM killer."""
     if available is None:
@@ -305,10 +299,26 @@ def device_budget(free):
     return min(spare*3//4, spare//2 + max(0, free-8*GIB)//2)
 
 
-def token_cache_limit(available):
-    if available < 8*GIB:
-        return cache_budget(available)
-    return (available-5*GIB)//4 + max(0, available-16*GIB)//8
+def match_cache_limit(available, resident=0, extra=0, *, physical=None):
+    """Budget all evictable host payloads together, not a separate pool per type.
+
+    MemAvailable already excludes resident payloads. Add those back once,
+    then reserve workspace and external headroom. Never allocate this eagerly.
+    """
+    capacity = max(0, available) + resident
+    if physical is not None:
+        capacity = min(capacity, physical)
+    reserve = max(7*GIB, capacity//4)
+    return max(0, capacity-reserve-extra)
+
+
+def power_floor(n):
+    return 1 << (max(1, int(n)).bit_length()-1)
+
+
+# Execution widths only; frozen trials must survive restart on a smaller host.
+PAIR_WIDTHS = (1, 2, 4, 8, 16, 32, 64)
+POOL_WIDTHS = (16, 32, 64, 128, 256)
 
 
 def surface_plan(info, frames, base, grid_side=512):
@@ -329,7 +339,7 @@ def surface_plan(info, frames, base, grid_side=512):
     # Per-process reference caches must each accommodate a useful camera window.
     # Avoid process startup for small jobs; count aggregate budgets only once.
     frame_bytes = max(1, masks//len(frames))
-    workers = max(1, min(6, info['cpu_slots']//3, len(frames)//8,
+    workers = max(1, min(info['cpu_slots']//3, len(frames)//8,
                          mask_cache//(32*frame_bytes), (room-budget)//task))
     return dict(workers=workers, depth_bytes=depth_cache, mask_bytes=mask_cache, task_bytes=task)
 
@@ -339,16 +349,17 @@ def gpu_plan(free, available):
     # values are execution ceilings, not allocations or predicted speedups.
     gpu = max(0, free-GIB)
     host = max(0, available-2*GIB)
-    scale = min(8, max(1, min(gpu//(3*GIB), host//(4*GIB))))
-    factor = 1 << (int(scale).bit_length()-1)
+    factor = power_floor(min(gpu//(3*GIB), host//(4*GIB)))
     prompts = 16
     for count, minimum in ((32, 4), (64, 9), (128, 18)):
         if gpu >= minimum*GIB and host >= 3*GIB:
             prompts = count
     # Small mask-pooling tiles need far less VRAM than a second full decoder.
-    pool = max(32 if gpu >= 4*GIB and host >= 3*GIB else 16, min(64,16*factor))
+    pool = max(32 if gpu >= 4*GIB and host >= 3*GIB else 16, min(POOL_WIDTHS[-1], 16*factor))
     # Pair count is a trial ceiling, not an allocation. Recheck after model load.
-    pairs = 8 if gpu >= 11*GIB and host >= 16*GIB else factor
+    pairs = min(PAIR_WIDTHS[-1], power_floor(min(gpu*3//(4*GIB), host//(2*GIB))))
+    if gpu < 11*GIB or host < 16*GIB:
+        pairs = min(pairs, factor)
     return dict(max_prompts=prompts, projection_rows=262144*factor,
                 pool_masks=pool, max_pairs=pairs)
 
@@ -372,7 +383,7 @@ if __name__ == '__main__':
     topo = cpu_topology()
     print(json.dumps({**info, **topo, **cpu_plan('segmentation', info['cpu_slots'], topo),
                       'scratch_limit_bytes':scratch_plan(info['available_bytes'])[1],
-                      'token_limit_bytes':token_cache_limit(info['available_bytes'])}, indent=2))
+                      'fine_match_shared_cache_bytes':match_cache_limit(info['available_bytes'])}, indent=2))
     import torch
     if torch.cuda.is_available():
         free, total = torch.cuda.mem_get_info()

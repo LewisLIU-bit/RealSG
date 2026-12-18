@@ -42,6 +42,7 @@ class ScratchBudget:
         free = hardware()['available_bytes'] if automatic() else 0
         self.reserve, self.limit = scratch_plan(free)
         self.live = self.peak = 0
+        self.frame_limit = self.limit//5
         self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
         self.resident = {}
         self.edges = self.skipped = self.column_peak = self.knn_hits = 0
@@ -51,7 +52,7 @@ class ScratchBudget:
         size = prod(map(int, shape))*np.dtype(dtype).itemsize
         # Keep capacity for repeated N x M visibility/weight passes even if
         # masks arrive first. Never pin the entire scan or depend on swap.
-        ceiling = self.limit//5 if name in ('depth_images','frame_masks') else self.limit
+        ceiling = self.frame_limit if name in ('depth_images','frame_masks') else self.limit
         if (size and self.live + size <= ceiling and
                 hardware()['available_bytes'] >= self.reserve + size):
             try:
@@ -71,11 +72,17 @@ class ScratchBudget:
             self.mapped += size
         return None
 
+    def plan_frames(self, points, frames):
+        # Hold room for projection (visibility, labels, weights, RGB indices),
+        # the next label pass and graph temporaries before caching whole frames.
+        geometry = points*frames*16 + 256*points
+        self.frame_limit = max(self.limit//5, min(self.limit*2//3, self.limit-geometry))
+
     def _release(self, size):
         self.live -= size
 
     def report(self):
-        return dict(host_peak_bytes=self.peak, host_live_bytes=self.live, host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
+        return dict(frame_limit_bytes=self.frame_limit, host_peak_bytes=self.peak, host_live_bytes=self.live, host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
                     host_allocated_bytes=self.used, file_backed_bytes=self.mapped,
                     host_arrays=self.resident, gpu_point_bytes=self.gpu_points,
                     gpu_mask_frames=self.gpu_frames, knn_cache_hits=self.knn_hits, edge_visits=self.edges,
@@ -284,16 +291,22 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             column_cache=OrderedDict()
             column_bytes = node_count * column_matrix.dtype.itemsize
             column_limit = 128
-            if automatic():
-                free = hardware()['available_bytes']
-                room = min(3*GIB, max(0, free-self.scratch.reserve)//8)
-                column_limit = max(1, min(node_count, room//max(1,column_bytes)))
+            adaptive_columns = automatic()
+            misses = 0
+            def column_capacity():
+                available = hardware()['available_bytes'] + len(column_cache)*column_bytes
+                room = max(0, available-self.scratch.reserve)//8
+                return max(1, min(node_count, room//max(1,column_bytes)))
             column_matrix.sum_duplicates()
             def column_values(neighbor):
+                nonlocal column_limit, misses
                 if neighbor in column_cache:
                     column_cache.move_to_end(neighbor)
                     return column_cache[neighbor]
-                if len(column_cache)>=column_limit:
+                if adaptive_columns and misses % 128 == 0:
+                    column_limit = column_capacity()
+                misses += 1
+                while len(column_cache)>=column_limit:
                     column_cache.popitem(last=False)
                 # CSC has a single canonical entry per row here. Do not build
                 # a second sparse matrix for each column access.
@@ -964,6 +977,7 @@ def main():
     frames=s['frames'];mask_by_id={x['frame_id']:x for x in mm['frames']}
     masks=[];scores=[];poses=[];frame_mask_receipts=[];mask_uids=[];geometry_rows=[]
     depth_shape=tuple(frames[0]['depth_shape'][:2])
+    core.scratch.plan_frames(len(points), len(frames))
     depth_stack=core._new_map('depth_images',np.float32,(len(frames),*depth_shape))
     for frame_index,fr in enumerate(frames):
         mr=mask_by_id[fr['frame_id']]

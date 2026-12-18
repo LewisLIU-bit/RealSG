@@ -491,7 +491,7 @@ def main():
     cache = None
     prior = None
     if phase in ('match', 'review'):
-        from realsg.execution_tuning import automatic, cuda_plan
+        from realsg.execution_tuning import automatic, cuda_plan, POOL_WIDTHS
         from realsg.segmast3r_adapter import SegMASt3RAdapter
         from realsg.pair_feature_cache import PairFeatureCache
         match_record = out/'match_binding.json'
@@ -514,7 +514,7 @@ def main():
             pool_batch = frozen.get('pool_batch', 16)
             pair_batch = frozen.get('pair_batch', 1)
             reuse_tokens = frozen.get('reuse_tokens', False)
-            if type(pool_batch) is not int or pool_batch not in (16, 32, 64):
+            if type(pool_batch) is not int or pool_batch not in POOL_WIDTHS:
                 raise ValueError('Unsupported frozen mask pooling batch')
         elif phase == 'match' and prior:
             # Explicit scalar restart: keep the old pooling/decoder shape and use
