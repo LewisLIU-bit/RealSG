@@ -8,7 +8,7 @@ Run construction through `run_realsg.sh` or `run_realsg_queue.py`. The implement
 
 The current local interpreter is `/home/lewisliu/miniconda3/envs/scannet-sg/bin/python`. Required packages include PyTorch/CUDA, Open3D, NumPy/SciPy, Pillow/OpenCV, Transformers, SentenceTransformers, and the configured API client. The environment name is retained; it is independent of the renamed source directory.
 
-Third-party source remains under `realsg/script/thirdparty/`. SAM2 AMG uses `realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt`, alongside the existing SAM2 source tree. The weight is local and excluded from version control. MV3DIS and AQ3D Segmentator remain in their existing third-party directories. Build AQ3D's `csrc/build/libsegmentator.so` against the active PyTorch environment when deploying to another machine.
+Third-party source remains under `realsg/script/thirdparty/`. New AMG runs use `UnSAMv2/sam2` and `unsam/unsam_plus.pt`. Upgrade an existing setup with `bash install_realsg.sh --unsam-only`. Do not register this fork globally as `sam2`; the worker isolates it from the legacy Meta package. MV3DIS and AQ3D Segmentator remain in their existing third-party directories. Build AQ3D's `csrc/build/libsegmentator.so` against the active PyTorch environment when deploying to another machine.
 
 SegMASt3R uses `realsg/.runtime/segmast3r/bin/python`, source under `realsg/script/thirdparty/segmast3r/`, and the model location recorded in `realsg/script/realsg/config/segmast3r_model.json`. That lock validates source and weight contents. DINOv3, MiniLM, SpatialLM, and mirror-model assets use the local paths declared by their adapters/configuration. Moving this repository does not install those external models or environments.
 

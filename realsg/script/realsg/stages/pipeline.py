@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[4]
 SCRIPT = ROOT / "realsg/script"
 sys.path.insert(0, str(SCRIPT))
 from realsg.deployment import installed_path
+from realsg import mask_source
 
 
 def asset(path):
@@ -60,6 +61,8 @@ def utc():
 
 def validate_stage_contract(name, *, capture, policy, source, out, refinement):
     np = __import__("numpy")
+    if name == 'amg':
+        mask_source.verify_manifest(policy['mask_source'], json.loads((out/'amg/mask_manifest.json').read_text()))
     if name == 'scene_relations':
         from realsg.stage_evidence import nested_assets
         from realsg.scene_relations import validate_relations,read
@@ -671,7 +674,7 @@ def main():
         raise ValueError("Only the frozen build manifest may construct a scan")
     if len(capture["frames"]) != policy["named_frames"] or policy.get("source_voxel_m") != .01:
         raise ValueError("Frozen build-frame count / source voxel mismatch")
-    if policy.get("mask_source") != "SAM2.1_AMG_only":
+    if policy.get("mask_source") not in mask_source.WORKERS:
         raise ValueError("Main pipeline requires the frozen AMG-only mask pool")
     growth_threshold = policy.get("mv3dis_region_growth_threshold", 0.2)
     if not isinstance(growth_threshold, (int, float)) or not 0.0 <= growth_threshold <= 1.0:
@@ -743,7 +746,7 @@ def main():
             if old_capture != capture:
                 raise ValueError("Parent product capture differs from frozen build input")
             old_policy = json.loads((product_root / "construction/input/execution_policy.json").read_text())
-            for key in ("source_voxel_m", "named_frames", "source_sor_neighbors",
+            for key in ("source_voxel_m", "named_frames", "mask_source", "source_sor_neighbors",
                         "source_sor_std_ratio", "mv3dis_region_growth_threshold", "depth_reliability", "spatial_boundary"):
                 if old_policy.get(key) != policy.get(key):
                     raise ValueError("Parent product preprocessing policy differs: " + key)
@@ -839,7 +842,7 @@ def main():
           ["--source", out / "source_oriented/source_geometry.npz", "--output", superpoints,
            "--k", "12", "--radius", ".10", "--threshold", ".01", "--min-size", "20"],
           ["superpoints.npy", "superpoints.json"], [geometric_source])
-    stage("amg", "realsg/frontends/mv3dis_generate_masks.py",
+    stage("amg", "realsg/frontends/" + mask_source.WORKERS[policy["mask_source"]],
           ["--source-manifest", geometric_source, "--output", out / "amg", "--crop-n-layers", "0"] + (["--reuse-mask-pool",policy["amg_reuse_pool"]] if policy.get("amg_reuse_pool") else []),
           ["amg/mask_manifest.json"], [geometric_source])
     stage("segmentation", "realsg/frontends/mv3dis_run.py",
@@ -1240,7 +1243,7 @@ def main():
               "visualization_config.json", "VISUALIZE.md"]
     save(out / "completion.json", {
         "schema": "realsg_complete_single_scan_v1", "binding": binding,
-        "finished_utc": utc(), "mask_source": "SAM2.1_AMG_only",
+        "finished_utc": utc(), "mask_source": policy["mask_source"],
         "native": str(native), "all_stages_complete": True,
         "hierarchy": asset(out / "hierarchy/completion.json") if policy.get("hierarchy", {}).get("enabled") else None,
         "relations": asset(out/'relations/completion.json') if policy.get('hierarchy',{}).get('enabled') else None,

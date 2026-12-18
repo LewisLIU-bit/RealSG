@@ -1086,6 +1086,8 @@ def main():
                           'source_region_root':int(label),'name':'unknown','name_status':'unknown'})
     np.savez_compressed(out/'proposal_indices.npz',**all_indices)
     frontend_name='MV3DIS-SAM2.1-named-plus-AMG' if mm['schema']=='realsg_mask_entities_v1' else 'MV3DIS-SAM2.1-AMG'
+    if mm.get('policy', {}).get('model') == 'UnSAMv2+':
+        frontend_name='MV3DIS-UnSAMv2+-AMG'
     base={'schema':'realsg_frontend_proposals_v1','schema_version':1,'dataset':s['dataset'],'scan_id':s['scan_id'],'frontend':frontend_name,
       'run_id':s['run_id'],'length_unit':'m','coordinate_frame':s['coordinate_frame'],'source_geometry':s['source_geometry'],
       'proposal_indices':{'path':str(out/'proposal_indices.npz'),'sha256':sha(out/'proposal_indices.npz')},

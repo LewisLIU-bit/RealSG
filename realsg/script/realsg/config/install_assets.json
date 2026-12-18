@@ -1,6 +1,10 @@
 {
   "schema": "realsg_install_assets_v1",
   "sources": {
+    "UnSAMv2": {
+      "url": "https://github.com/yujunwei04/UnSAMv2.git",
+      "revision": "f4ec1136ce5ce2c38061dfbe3dc8233ea90dd53a"
+    },
     "DAM": {
       "url": "https://github.com/ge-xing/DAM.git",
       "revision": "3197663779617b4e0e3ca6bb7f53d50a778a770f"
@@ -67,6 +71,12 @@
     ]
   },
   "assets": [
+    {
+      "path": "unsam/unsam_plus.pt",
+      "url": "https://drive.usercontent.google.com/download?id=1M56QN2CWfou7h5azxJvc_igmbQh9D2af&export=download&confirm=t",
+      "sha256": "4067a6966b06df984828f537da0f02389ff28655a8985a1e1f4a3e1de4077195",
+      "bytes": 188689844
+    },
     {
       "path": "sam2/sam2.1_hiera_large.pt",
       "url": "https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt",

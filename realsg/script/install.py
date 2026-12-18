@@ -259,7 +259,12 @@ class Installer:
             if actual != revision:
                 raise InstallError('Third-party checkout differs from its pinned gitlink: ' + rel)
             self.restore_missing_source(ROOT / rel)
-        for name, spec in self.manifest['sources'].items():
+        self.upstream_sources(self.manifest['sources'])
+
+        self.check_sources()
+
+    def upstream_sources(self, sources):
+        for name, spec in sources.items():
             folder = ROOT / 'realsg/script/thirdparty' / name
             if not (folder / '.git').exists():
                 if self.args.offline:
@@ -276,11 +281,17 @@ class Installer:
                     raise InstallError('Wrong offline source revision: ' + name)
                 self.run(['git', '-C', str(folder), 'fetch', '--depth', '1', 'origin', spec['revision']])
                 self.run(['git', '-C', str(folder), 'checkout', '--detach', spec['revision']])
-            self.restore_missing_source(folder)
+            if name == 'UnSAMv2':
+                for required in ('sam2/sam2/configs/unsamv2_small.yaml', 'sam2/training/utils/checkpoint_utils.py'):
+                    if not (folder / required).is_file():
+                        raise InstallError('Incomplete UnSAMv2 checkout: ' + required)
+            else:
+                self.restore_missing_source(folder)
             dirty = self.run(['git', '-C', str(folder), 'status', '--porcelain', '--untracked-files=no'], capture=True).strip()
             if dirty:
                 raise InstallError('Upstream source has local changes: ' + str(folder))
 
+    def check_sources(self):
         seg = json.loads((CONFIG / 'segmast3r_model.json').read_text())
         marker = '/realsg/script/thirdparty/segmast3r/'
         for row in seg['code_assets']:
@@ -423,6 +434,7 @@ class Installer:
                  'segmast3r_model_config': str(output / 'segmast3r_model.json'), 'spatial_boundary_config': str(output / 'spatial_boundary.json'),
                  'mirror_root': str(self.assets / 'DAM'), 'mirror_source': str(ROOT / 'realsg/script/thirdparty/DAM'),
                  'dinov3_root': str(self.assets / 'dinov3'), 'minilm_root': str(self.assets / 'minilm'),
+                 'unsam_checkpoint': str(self.assets / 'unsam/unsam_plus.pt'),
                  'sam2_checkpoint': str(self.assets / 'sam2/sam2.1_hiera_large.pt'), 'aq3d_build': str(self.records / 'build/aq3d')}
         atomic_json(ROOT / '.realsg-local.json', {'schema': 'realsg_installation_v1', 'paths': paths, 'records': str(self.records)})
         private = ROOT / '.gpt-vision.local.json'
@@ -504,6 +516,7 @@ class Installer:
                  'import torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath,natsort; '
                  'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print("Model identities and CUDA verified")')
         self.run([paths['main_python'], '-B', '-c', probe], env=env)
+        self.check_unsam(paths['main_python'], env)
         self.run([paths['segmast3r_python'], '-B', '-c', 'from realsg.segmast3r_adapter import REPO; import sys; sys.path.insert(0,str(REPO)); import torch,huggingface_hub; assert str(torch.__version__)=="2.14.0+cu130"; assert huggingface_hub.__version__=="0.25.2"; from model_infer import MASt3RSegFeatInfer'], env=env)
         spatial = json.loads(Path(paths['spatial_boundary_config']).read_text())
         self.run([spatial['python'], '-B', '-c', 'import sys; sys.path.insert(0,' + repr(spatial['repository']) + '); import spatiallm,transformers,torch,torch_scatter; import spconv.pytorch; assert transformers.__version__=="4.46.1"; assert torch.cuda.is_available()'], env=env)
@@ -511,8 +524,30 @@ class Installer:
         self.rope2d_ok()
         event('check', 'complete', paid_requests=0)
 
+    def check_unsam(self, python, env):
+        self.run([python, '-B', '-c', 'from realsg.mask_source import assets,load_backend; assets(); load_backend()'], env=env)
+
+    def upgrade_unsam(self):
+        self.upstream_sources({'UnSAMv2': self.manifest['sources']['UnSAMv2']})
+        spec = next(row for row in self.manifest['assets'] if row['path'] == 'unsam/unsam_plus.pt')
+        installed = ROOT / '.realsg-local.json'
+        config = json.loads(installed.read_text()) if installed.is_file() else None
+        paths = config['paths'] if config else {}
+        target = safe_target(self.assets, spec['path'])
+        if not self.args.asset_root and paths.get('unsam_checkpoint'):
+            target = Path(paths['unsam_checkpoint'])
+        download(spec, target, self.records / 'downloads', offline=self.args.offline)
+        python = self.main if self.args.main_python else Path(paths.get('main_python', self.main))
+        if python.is_file():
+            self.check_unsam(python, {'PYTHONPATH': str(ROOT/'realsg/script'), 'REALSG_UNSAM_CHECKPOINT': str(target)})
+        if config and paths.get('unsam_checkpoint') != str(target):
+            paths['unsam_checkpoint'] = str(target)
+            atomic_json(installed, config)
+        event('unsam', 'complete', checkpoint=str(target), imports_checked=python.is_file())
+
     def verify_installed_assets(self, paths):
-        roots = {'sam2': Path(paths['sam2_checkpoint']).parent,
+        roots = {'unsam': Path(paths.get('unsam_checkpoint', self.assets / 'unsam/unsam_plus.pt')).parent,
+                 'sam2': Path(paths['sam2_checkpoint']).parent,
                  'segmast3r': Path(paths['segmast3r_checkpoint']).parent,
                  'DAM': Path(paths['mirror_root']), 'dinov3': Path(paths['dinov3_root']),
                  'minilm': Path(paths['minilm_root']),
@@ -540,6 +575,9 @@ class Installer:
             with (self.records / 'install.log').open('a') as self.log:
                 if self.args.check:
                     self.check()
+                    return
+                if self.args.unsam_only:
+                    self.upgrade_unsam()
                     return
                 if self.args.models_only:
                     self.sources()
@@ -581,6 +619,7 @@ def main(argv=None):
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--plan', action='store_true', help='Show the plan without writing or downloading')
     modes.add_argument('--check', action='store_true', help='Validate installation; no downloads or paid requests')
+    modes.add_argument('--unsam-only', action='store_true', help='Install only the shared UnSAMv2+ frontend and checkpoint')
     modes.add_argument('--models-only', action='store_true', help='Download/verify model assets only')
     parser.add_argument('--no-viewer', action='store_true', help='Skip interactive Tcl/Tk preparation and checks on compute-only hosts')
     parser.add_argument('--offline', action='store_true', help='Require existing local sources, packages and models')

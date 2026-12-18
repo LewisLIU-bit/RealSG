@@ -54,6 +54,10 @@ Existing compatible environments can be used explicitly:
 
 The supplied main environment receives import-path registration for SAM2/RealSG; it must already have the required packages. Default setup uses isolated environments instead. The current SegMASt3R adapter validates its exact torch/huggingface-hub versions. Other GPU stacks need validation rather than weakening the check.
 
+## Upgrade just the mask frontend
+
+Run `bash install_realsg.sh --unsam-only` from an existing checkout. Add `--main-python /path/to/python` for a custom environment. The installer verifies the pinned UnSAMv2 source and UnSAMv2+ weights without reinstalling other models or changing Python packages. If the download is unavailable, place the official checkpoint in `realsg/script/thirdparty/unsam/unsam_plus.pt` and rerun; the size and SHA256 must match the asset manifest. An external model root without an installation config requires `REALSG_UNSAM_CHECKPOINT` pointing to the installed file. `REALSG_UNSAM_SOURCE` can select another clean checkout of the pinned revision.
+
 ## Start construction
 
 Setup creates .gpt-vision.local.json from the public template only when absent. Set your service endpoint, model and protocol there; leave API-key storage out of the file. Existing private configuration is never overwritten. Then run:
@@ -64,7 +68,7 @@ Enter your API key at the hidden terminal prompt. For a single scene, run_realsg
 
 ## Model provenance and permissions
 
-Original model licenses continue to apply. Main sources are SAM2.1 Hiera Large (Meta), SegMASt3R SPP (rjayanti/segmast3r revision 769237c4f6e8efc244c7a262db54828398e916da), SpatialLM1.1-Qwen-0.5B (revision b3ae9ad7a8689bc130a242c7f922a8cc290c1b59), DAM (ge-xing/DAM), DINOv3 ViT-S/16 (timm, revision 3bf4720a82ec2066db88137180ff1f83a675cef0), and sentence-transformers/all-MiniLM-L6-v2 (revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41). Original download URLs, hashes and sizes are in realsg/script/realsg/config/install_assets.json. DAM's SHA256 is 57aab9a1a879aa151def349de42d32928e681a3a95cc9dd1cbde59ffe8b48135; its original Apache-2.0 license accompanies the Release asset.
+Original model licenses continue to apply. Main sources are UnSAMv2+ (yujunwei04/UnSAMv2), SAM2.1 Hiera Large (Meta, legacy), SegMASt3R SPP (rjayanti/segmast3r revision 769237c4f6e8efc244c7a262db54828398e916da), SpatialLM1.1-Qwen-0.5B (revision b3ae9ad7a8689bc130a242c7f922a8cc290c1b59), DAM (ge-xing/DAM), DINOv3 ViT-S/16 (timm, revision 3bf4720a82ec2066db88137180ff1f83a675cef0), and sentence-transformers/all-MiniLM-L6-v2 (revision 1110a243fdf4706b3f48f1d95db1a4f5529b4d41). Original download URLs, hashes and sizes are in realsg/script/realsg/config/install_assets.json. DAM's SHA256 is 57aab9a1a879aa151def349de42d32928e681a3a95cc9dd1cbde59ffe8b48135; its original Apache-2.0 license accompanies the Release asset.
 
 SegMASt3R and its underlying weights/datasets include non-commercial conditions; DINOv3 has its own license. The installer does not accept account-gated licenses on your behalf. If an original publisher requires authorization, complete that authorization and use HF_TOKEN in your shell, or provide the exact verified asset locally and repeat setup.
 

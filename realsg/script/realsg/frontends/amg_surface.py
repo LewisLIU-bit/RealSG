@@ -151,7 +151,7 @@ class SurfaceViews:
                 break
         return refs
 
-    def guides(self, index, masks, refs):
+    def guides(self, index, masks, refs, *, max_guides=None):
         shape = self.grid(index)
         targets = {i: _resize(mask, shape) for i, mask in enumerate(masks)
                    if _count(mask) >= POLICY['min_input_px']}
@@ -182,7 +182,7 @@ class SurfaceViews:
             for positive, negative, sources in _consensus(pools[i], targets[i], areas[i]):
                 guides.append((i, positive, negative, sources))
         guides.sort(key=lambda guide: -len(guide[3]))
-        return guides[:POLICY['max_guides']]
+        return guides[:POLICY['max_guides'] if max_guides is None else max_guides]
 
     def sibling_votes(self, index, masks, lineage, refs):
         groups = defaultdict(list)

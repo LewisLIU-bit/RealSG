@@ -157,12 +157,12 @@ def save_base(frame, out, rotate, shape, anns, parts, audit, times, peak):
     return row
 
 
-def publish_refined(source, frames, base, out, policy, get_predictor, streams=None):
+def publish_refined(source, frames, base, out, policy, get_predictor, streams=None, *, consensus=None):
     import torch
     from realsg.frontends import amg_surface
     from realsg.progress import report
     observations = policy['observations']
-    refs = [{'mask_path': row['grid_path']} for row in base]
+    refs = base if consensus else [{'mask_path': row['grid_path']} for row in base]
     scene = amg_surface.SurfaceViews(source, frames, refs)
     base_binding = hashlib.sha256(json.dumps([
         (r['frame_id'], r['grid_digest'], r['mask_sha256']) for r in base]).encode()).hexdigest()
@@ -190,10 +190,13 @@ def publish_refined(source, frames, base, out, policy, get_predictor, streams=No
         if streams:
             streams.embeddings.trim()
             cached = streams.embeddings.take(index)
-        with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
-            refined, audit = amg_surface.refine(scene, index, masks, get_predictor,
-                policy['shared_parts'], parts['input_count'], policy['rotate_clockwise90_for_model'],
-                cached=cached, timing=timing)
+        if consensus:
+            refined, audit = consensus(scene, index, masks, policy['shared_parts'], parts['input_count'], timing)
+        else:
+            with torch.inference_mode(), torch.autocast('cuda',dtype=torch.bfloat16):
+                refined, audit = amg_surface.refine(scene, index, masks, get_predictor,
+                    policy['shared_parts'], parts['input_count'], policy['rotate_clockwise90_for_model'],
+                    cached=cached, timing=timing)
         if streams and cached is not None and audit['guide_count']:
             streams.embeddings.hits += 1
         del cached
@@ -226,6 +229,39 @@ def save_surface(row, refined, scores, stability, audit, peak, timing, observati
                   shared_parts={**parts, 'outputs':outputs})
     atomic_json(receipt, result)
     return result
+
+
+def reuse_pool(prior, origin, policy, frames, out, guided):
+    reused={}
+    if prior is not None:
+        ignored={'source_manifest_sha256'}
+        if 'shared_parts' not in policy:
+            ignored.update({'generator_sha256','refinement_source_sha256'})
+        if {k:v for k,v in prior['policy'].items() if k not in ignored} != {k:v for k,v in policy.items() if k not in ignored}:
+            raise ValueError('AMG reuse model/code/generation parameters differ')
+        old={str(f['frame_id']):f for f in prior['frames']}
+        if guided and (len(old) != len(prior['frames']) or set(old) != {f['frame_id'] for f in frames}):
+            raise ValueError('Cross-view reuse requires the same complete reference set')
+        for f in frames:
+            fid=str(f['frame_id']);row=old.get(fid)
+            if row is None or row['rgb_sha256']!=sha(f['rgb']):
+                if guided:raise ValueError('Missing cross-view reference or RGB mismatch')
+                continue
+            if guided:check_surface_receipt(row,policy['observations'])
+            check_parts_receipt(policy,row)
+            source_mask=Path(row['mask_path'])
+            if sha(source_mask)!=row['mask_sha256']:raise ValueError('AMG reuse mask changed')
+            dst=out/(fid+'.npz');receipt=out/(fid+'.json')
+            if dst.is_symlink():raise ValueError('Unsafe AMG reuse target')
+            if not dst.exists():atomic_write(dst,lambda stream:stream.write(source_mask.read_bytes()))
+            if sha(dst)!=row['mask_sha256']:raise ValueError('AMG target collision')
+            row={**row,'rgb':f['rgb'],'mask_path':str(dst),'reused_verified':True,
+                 'reuse_manifest':str(origin/'mask_manifest.json')}
+            validate_mask_archive(dst,row)
+            atomic_json(receipt,row);reused[fid]=row
+        atomic_json(out/'reuse_receipt.json',{'origin':str(origin),'frames':list(reused),
+            'validation':'matching observations, calibration and AMG policy' if guided else 'matching RGB and legacy AMG parameters'})
+    return reused
 
 
 def main():
@@ -336,35 +372,7 @@ def main():
     base_dir=out/'base' if guided else out
     if base_dir.is_symlink():raise ValueError('Unsafe AMG base directory')
     base_dir.mkdir(exist_ok=True)
-    reused={}
-    if prior is not None:
-        ignored={'source_manifest_sha256'}
-        if 'shared_parts' not in policy:
-            ignored.update({'generator_sha256','refinement_source_sha256'})
-        if {k:v for k,v in prior['policy'].items() if k not in ignored} != {k:v for k,v in policy.items() if k not in ignored}:
-            raise ValueError('AMG reuse model/code/generation parameters differ')
-        old={str(f['frame_id']):f for f in prior['frames']}
-        if guided and (len(old) != len(prior['frames']) or set(old) != {f['frame_id'] for f in frames}):
-            raise ValueError('Cross-view reuse requires the same complete reference set')
-        for f in frames:
-            fid=str(f['frame_id']);row=old.get(fid)
-            if row is None or row['rgb_sha256']!=sha(f['rgb']):
-                if guided:raise ValueError('Missing cross-view reference or RGB mismatch')
-                continue
-            if guided:check_surface_receipt(row,policy['observations'])
-            check_parts_receipt(policy,row)
-            source_mask=Path(row['mask_path'])
-            if sha(source_mask)!=row['mask_sha256']:raise ValueError('AMG reuse mask changed')
-            dst=out/(fid+'.npz');receipt=out/(fid+'.json')
-            if dst.is_symlink():raise ValueError('Unsafe AMG reuse target')
-            if not dst.exists():atomic_write(dst,lambda stream:stream.write(source_mask.read_bytes()))
-            if sha(dst)!=row['mask_sha256']:raise ValueError('AMG target collision')
-            row={**row,'rgb':f['rgb'],'mask_path':str(dst),'reused_verified':True,
-                 'reuse_manifest':str(origin/'mask_manifest.json')}
-            validate_mask_archive(dst,row)
-            atomic_json(receipt,row);reused[fid]=row
-        atomic_json(out/'reuse_receipt.json',{'origin':str(origin),'frames':list(reused),
-            'validation':'matching observations, calibration and AMG policy' if guided else 'matching RGB and legacy AMG parameters'})
+    reused = reuse_pool(prior, origin if prior else None, policy, frames, out, guided)
     def get_predictor():
         nonlocal predictor
         if predictor is None:

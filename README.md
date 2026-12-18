@@ -1,6 +1,6 @@
 # RealSG
 
-Build measured object point clouds and native ScanNet-SG products from calibrated RGB-D scans with camera poses. The pipeline uses SAM2 AMG, MV3DIS geometry segmentation, SpatialLM boundaries, GPT multiview naming, and DINOv3/SBERT features. It exports coarse and fine levels plus a coarse level without building-envelope structures. At the fine level, GPT establishes identities from up to twelve complementary seed views; SegMASt3R and spatial evidence associate the original AMG masks across frames, followed by point completion within each coarse parent. The pipeline does not run full-scene SAM3/GroundingDINO redetection. The public entry point includes fine association and outdoor-point removal. Offline checks do not establish segmentation quality across scenes.
+Build measured object point clouds and native ScanNet-SG products from calibrated RGB-D scans with camera poses. The pipeline uses UnSAMv2+ adaptive AMG, MV3DIS geometry segmentation, SpatialLM boundaries, GPT multiview naming, and DINOv3/SBERT features. It exports coarse and fine levels plus a coarse level without building-envelope structures. At the fine level, GPT establishes identities from up to twelve complementary seed views; SegMASt3R and spatial evidence associate the original AMG masks across frames, followed by point completion within each coarse parent. The pipeline does not run full-scene SAM3/GroundingDINO redetection. The public entry point includes fine association and outdoor-point removal. Offline checks do not establish segmentation quality across scenes.
 
 ## Installation
 
@@ -9,6 +9,8 @@ After cloning, run the resumable installer from the repository root. It initiali
     bash install_realsg.sh
 
 It prepares isolated environments, verified model assets, AQ3D, RoPE2D and local model paths. Setup also checks MV3DIS, compiles the C++ reader with Eigen, tests vision client initialization offline and prepares the interactive viewer. Repeat the command after interruption. Run `bash install_realsg.sh --check` to validate an installation without downloads. Add `--no-viewer` to both commands for compute-only hosts. See [Installation](docs/INSTALLATION.md) for Linux/CUDA prerequisites, private-release authentication, model licenses, and existing-environment reuse. Requirements are listed in requirements.txt and the two realsg/requirements-*.txt overlays. No GPT API key is needed during installation.
+
+Already installed? Run `bash install_realsg.sh --unsam-only` after pulling this change. This installs only the pinned frontend and checkpoint. Use a fresh scene output to apply it.
 
 ## Build a scene
 
@@ -37,7 +39,7 @@ python -B run_realsg_queue.py --max-frames 800 --scene /data/scan_a /data/produc
 
 Selection happens before source fusion, AMG and MV3DIS. Native input decoding still processes the full scan. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
 
-New builds start with a 32 × 32 SAM 2 grid. The shared AMG worker splits islands and nested regions, then uses depth-checked observations from other cameras to prompt SAM 2 on undersegmented regions. It keeps each split's remainder. MV3DIS and fine matching consume **one final mask pool**, not two runs. Sibling votes help GPT distinguish fragments from separate objects without forcing an identity. Use a fresh build without a previous preprocessing cache to apply this change to both levels. See [the pipeline](docs/PIPELINE.md) for the evidence and cache contracts.
+New builds encode each RGB frame once with UnSAMv2+. A 32 × 32 grid, gap probes and small-detail probes share that encoding. Depth-checked observations from other cameras can split a mask directly when both sides have independent support. MV3DIS, coarse review and fine matching consume **one final mask pool**. A split preserves both sides and does not assign object identities. Start without an old preprocessing cache to recompute both levels. See [the pipeline](docs/PIPELINE.md) for evidence and cache rules.
 
 Object-region recognition with GPT, name calibration, DINOv3 visual embeddings, and text embeddings are part of the main pipeline. Configuration is read from the private `.gpt-vision.local.json` file. New scans incur GPT API charges. A valid model abstention is recorded separately from a failed request; failures cannot be presented as completed products.
 
@@ -183,7 +185,7 @@ Existing frozen products retain their original algorithms and frame selection; c
 
 - `realsg/script/run_scene.py`: the single graph-construction CLI; stages are in `realsg/script/realsg/stages/` and configuration in `realsg/script/realsg/config/`.
 - `script/visualize_map.py`: native visualization.
-- `realsg/script/thirdparty/`: third-party source trees. The local SAM2 weight is stored in the existing `sam2/` directory and excluded from version control.
+- `realsg/script/thirdparty/`: third-party source trees. UnSAMv2 source and the `unsam/unsam_plus.pt` checkpoint are installed locally, not committed.
 - `realsg/script/run_cached_experiment.py`: reusable preprocessing caches.
 - `realsg/script/prepare_fine_restart.py`: explicit fine-stage restarts.
 - [Pipeline](docs/PIPELINE.md): construction stages, identity constraints, relations, and checkpoint behavior.

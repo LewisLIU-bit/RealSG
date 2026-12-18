@@ -8,6 +8,7 @@ from pathlib import Path
 import tarfile
 import tempfile
 
+from . import mask_source
 from .graph_contract import load_json, sha256_file
 
 
@@ -134,7 +135,8 @@ def methods(config, has_hierarchy, has_relations):
                      'outlier_filter': 'statistical nearest-neighbor distance',
                      'node_position': 'equal-weight centroid of retained observed 3D points',
                      'box_center': 'box_center; also node position plus shape.center_offset in world axes'},
-        'coarse_nodes': {'mask_model': 'SAM2.1 automatic mask generation',
+        'coarse_nodes': {'mask_model': ('UnSAMv2+ adaptive masks with RGB-D consensus'
+                                       if p.get('mask_source') == mask_source.DEFAULT else 'SAM2.1 automatic mask generation'),
                          'association': 'MV3DIS geometry region growth',
                          'region_affinity_threshold': p.get('mv3dis_region_growth_threshold'),
                          'semantic_merging': 'multi-view object recognition and merge review'},

@@ -88,3 +88,6 @@ realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
 *.log
 *.pid
 *.bak
+
+/realsg/script/thirdparty/UnSAMv2/
+/realsg/script/thirdparty/unsam/

@@ -109,6 +109,7 @@ def main(argv=None):
         raise FileExistsError("Fresh output required: " + str(out))
 
     sys.path.insert(0, str(SCRIPT))
+    from realsg import mask_source
     from realsg.native_inputs import adapt_input
     original_input = str(Path(args.input).expanduser().resolve(strict=True))
     prepared_input = adapt_input(args.input, args.input_cache_root)
@@ -168,7 +169,7 @@ def main(argv=None):
             raise ValueError("Resume AMG cache differs")
         if policy["depth_reliability"].get("visibility_mode","occlusion-aware") != args.depth_visibility_mode:
             raise ValueError("Resume depth visibility mode differs")
-        if policy.get("mask_source") != "SAM2.1_AMG_only":
+        if policy.get("mask_source") not in mask_source.WORKERS:
             raise ValueError("Resume run does not freeze the AMG-only mask source")
         capture = json.loads(manifest.read_text(encoding="utf-8"))
         if len(capture["frames"]) != policy["named_frames"]:
@@ -176,6 +177,11 @@ def main(argv=None):
         sampling_value = json.loads(sampling.read_text(encoding="utf-8"))
     else:
         sys.path.insert(0, str(SCRIPT))
+        if not args.reuse_preprocessing_from:
+            mask_source.assets()
+        if args.reuse_amg_from:
+            mask_source.verify_manifest(mask_source.DEFAULT,
+                json.loads((Path(args.reuse_amg_from)/'mask_manifest.json').read_text()))
         from realsg.gpt_vision import Settings
         gpt_settings = Settings.load(gpt_config)
         from realsg.scan_input import prepare_capture
@@ -208,7 +214,7 @@ def main(argv=None):
         policy = {
             "execution_mode": mode(),
             "schema": "realsg_single_command_policy_v1",
-            "mask_source": "SAM2.1_AMG_only",
+            "mask_source": mask_source.DEFAULT,
             "amg_reuse_pool":str(Path(args.reuse_amg_from).resolve()) if args.reuse_amg_from else None,
             "hierarchy": {"enabled": True, "route":"fixed_identity_segmast3r", "association_mode":"joint_camera_metric", "match_head":head, "fine_excludes_envelope": True},
             "design": str(ROOT / "docs/PIPELINE.md"),
@@ -261,8 +267,8 @@ def main(argv=None):
             "capture_manifest": str(manifest),
             "sampling_policy": str(sampling),
             "execution_policy": str(policy_path),
-            "mask_source": "SAM2.1_AMG_only",
-            "frontend": "DAM finite-mirror verification/depth exclusion -> depth fusion/dual reliability/SOR/SpatialLM legacy perimeter crop -> superpoints/AMG/MV3DIS -> shared keyframe GPT naming -> multiview coarse assembly; fine final-parent up-to-twelve complementary-view fixed identities/SegMASt3R shared pair matching/conditional batched mask and point GPT review/complete measured export -> matched wall-free domains and final features",
+            "mask_source": policy["mask_source"],
+            "frontend": "DAM finite-mirror verification/depth exclusion -> depth fusion/dual reliability/SOR/SpatialLM legacy perimeter crop -> superpoints/UnSAMv2+ RGB-D consensus/MV3DIS -> shared keyframe GPT naming -> multiview coarse assembly; fine final-parent up-to-twelve complementary-view fixed identities/SegMASt3R shared pair matching/conditional batched mask and point GPT review/complete measured export -> matched wall-free domains and final features",
             "frame_stride": sampling_value["frame_stride"],
             "mv3dis_region_growth_threshold": .6 if args.region_growth_threshold is None else args.region_growth_threshold,
             "holdout_count": len(sampling_value["holdout_frame_ids"]),
