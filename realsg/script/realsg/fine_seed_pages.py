@@ -308,6 +308,7 @@ inside_hint lists [small target, larger target] in the SAME frame sharing at lea
 95% of the smaller target's raw samples. If RGB confirms a pull and its single
 mounting panel, check that both have the SAME panel ID before returning. This is
 NOT must_agree: overlap alone proves nothing; a broad mask can span several panels.
+Identify as many distinct items as the evidence supports, including those that exist separately, serve an independent function, or can be moved or operated independently, without stopping at whole pieces of furniture or needlessly splitting every component into its own object.
 Group by object, not mask: collect ALL fragments belonging to one item under one entry,
 even across frames or disconnected regions. A chair includes its legs, back and seat;
 a laptop includes screen and base. Separate movable contents, individual cabinet doors,
