@@ -12,7 +12,7 @@ import torch
 from realsg import mask_source
 from realsg.execution_tuning import automatic, cuda_plan, hardware, require_host_space
 from realsg.frontends import amg_parts, amg_stream, amg_surface, surface_consensus
-from realsg.frontends import mv3dis_generate_masks as archive
+from realsg.frontends import mask_archive as archive
 from realsg.progress import report
 
 GENERATOR = dict(points_per_side=32, mask_threshold=-1, stability_score_offset=.7,
@@ -136,12 +136,12 @@ def generate_frame(generator, image, recipe, batch, retry):
             retry(batch)
     finally:
         generator.predictor.reset_predictor()
-    parts, audit = amg_parts.decompose(image, items, None, recipe)
+    parts, audit = amg_parts.decompose(items, recipe)
     if len(parts) > recipe['max_masks'] or not np.array_equal(
             union(items, image.shape[:2]), union(parts, image.shape[:2])):
         raise ValueError('Shared AMG decomposition changed coverage or exceeded the mask limit')
     audit.update(points_per_batch=batch, cumulative_counts=counts)
-    return items, parts, audit
+    return parts, audit
 
 
 def generate_base(frames, out, policy, streams):
@@ -172,14 +172,14 @@ def generate_base(frames, out, policy, streams):
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter()
         with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
-            items, parts, audit = generate_frame(generator, image, policy['shared_parts'], batch,
-                                                 lambda n: archive.atomic_json(retry_path, dict(batch=n)))
+            parts, audit = generate_frame(generator, image, policy['shared_parts'], batch,
+                                          lambda n: archive.atomic_json(retry_path, dict(batch=n)))
         peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
         timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter()-start)
-        size = 2*(len(items)+len(parts))*image.shape[0]*image.shape[1] + image.nbytes
+        size = 3*len(parts)*image.shape[0]*image.shape[1] + image.nbytes
         streams.submit(rows, index, size, archive.save_base, frame, out, rotate, image.shape,
-                       items, parts, audit, timing, peak)
-        del items, parts
+                       parts, audit, timing, peak)
+        del parts
     streams.flush()
     return rows
 
@@ -197,15 +197,13 @@ def choose_batch(frames):
 
 def run(source, frames, out, policy):
     plan = amg_stream.resources(hardware())
-    plan['embedding_bytes'] = 0  # no later decoder needs a cached embedding
     streams = amg_stream.Streams(plan)
     start = time.perf_counter()
     try:
         base = generate_base(frames, out/'base', policy, streams)
         grid_end = time.perf_counter()
         torch.cuda.empty_cache()
-        rows = archive.publish_refined(source, frames, base, out, policy, None, streams,
-                                       consensus=surface_consensus.refine)
+        rows = archive.publish_refined(source, frames, base, out, policy, streams)
     finally:
         streams.close()
     profile = dict(**streams.report(), grid_wall_s=grid_end-start,
@@ -245,17 +243,17 @@ def main():
     if type(batch) is not int or batch not in (1, 2, 4, 8, 16, 32, 64, 128):
         raise ValueError('Unsupported frozen UnSAMv2+ prompt batch')
     modules = (archive, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
-    policy = dict(model=mask_source.MODELS[mask_source.DEFAULT], config='configs/unsamv2_small.yaml',
+    policy = dict(model=mask_source.MODEL, config='configs/unsamv2_small.yaml',
                   **mask_source.assets(), **GENERATOR, points_per_batch=batch, precision='bfloat16 autocast',
                   class_prompts=None, box_prompts=None, rotate_clockwise90_for_model=args.rotate_clockwise90,
                   mask_output_frame='original RGB pixels; exact inverse rotation',
-                  shared_parts=dict(amg_parts.POLICY, version='adaptive_parts', prompt_components=0),
+                  shared_parts=amg_parts.POLICY,
                   surface_guidance=surface_consensus.POLICY, observations=archive.observation_digest(source, frames),
                   generator_sha256=archive.sha(__file__), source_manifest_sha256=archive.sha(args.source_manifest),
                   module_digests={m.__name__: archive.sha(m.__file__) for m in modules})
     (out/'base').mkdir(parents=True, exist_ok=True)
     archive.freeze_policy(frozen, policy)
-    reused = archive.reuse_pool(prior, origin, policy, frames, out, True)
+    reused = archive.reuse_pool(prior, origin, policy, frames, out)
     rows = [reused[f['frame_id']] for f in frames] if reused else run(source, frames, out, policy)
     report(len(frames), len(frames), 'frames', 'AMG', force=True)
     archive.atomic_json(out/'mask_manifest.json', dict(schema='realsg_2d_mask_observations_v1',

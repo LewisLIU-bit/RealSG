@@ -59,7 +59,7 @@ class GeneratorTests(unittest.TestCase):
         gen, record = Mock(), Mock()
         image = np.zeros((16, 16, 3), np.uint8)
         with patch.object(worker, 'proposals', side_effect=[torch.cuda.OutOfMemoryError(), ([], [0]*4)]):
-            _, parts, audit = worker.generate_frame(gen, image, amg_parts.POLICY, 32, record)
+            parts, audit = worker.generate_frame(gen, image, amg_parts.POLICY, 32, record)
         gen.predictor.set_image.assert_called_once_with(image)
         gen.predictor.reset_predictor.assert_called_once()
         self.assertEqual(parts, [])
@@ -74,8 +74,9 @@ class GeneratorTests(unittest.TestCase):
 
     def test_budget_and_provider(self):
         self.assertLessEqual(worker.GRID_LIMIT + worker.DETAIL_LIMIT + amg_parts.POLICY['max_added'], 255)
-        self.assertEqual(mask_source.WORKERS[mask_source.DEFAULT], 'granular_masks.py')
+        self.assertEqual(mask_source.WORKER, 'granular_masks.py')
         legacy = dict(policy=dict(model='sam2.1_hiera_large'))
-        mask_source.verify_manifest(mask_source.LEGACY, legacy)
+        with self.assertRaises(ValueError):
+            mask_source.verify_manifest('SAM2.1_AMG_only', legacy)
         with self.assertRaises(ValueError):
             mask_source.verify_manifest(mask_source.DEFAULT, legacy)

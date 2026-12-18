@@ -674,8 +674,7 @@ def main():
         raise ValueError("Only the frozen build manifest may construct a scan")
     if len(capture["frames"]) != policy["named_frames"] or policy.get("source_voxel_m") != .01:
         raise ValueError("Frozen build-frame count / source voxel mismatch")
-    if policy.get("mask_source") not in mask_source.WORKERS:
-        raise ValueError("Main pipeline requires the frozen AMG-only mask pool")
+    mask_source.require_current(policy.get('mask_source'))
     growth_threshold = policy.get("mv3dis_region_growth_threshold", 0.2)
     if not isinstance(growth_threshold, (int, float)) or not 0.0 <= growth_threshold <= 1.0:
         raise ValueError("Invalid frozen MV3DIS region-growth threshold")
@@ -842,7 +841,7 @@ def main():
           ["--source", out / "source_oriented/source_geometry.npz", "--output", superpoints,
            "--k", "12", "--radius", ".10", "--threshold", ".01", "--min-size", "20"],
           ["superpoints.npy", "superpoints.json"], [geometric_source])
-    stage("amg", "realsg/frontends/" + mask_source.WORKERS[policy["mask_source"]],
+    stage("amg", "realsg/frontends/" + mask_source.WORKER,
           ["--source-manifest", geometric_source, "--output", out / "amg", "--crop-n-layers", "0"] + (["--reuse-mask-pool",policy["amg_reuse_pool"]] if policy.get("amg_reuse_pool") else []),
           ["amg/mask_manifest.json"], [geometric_source])
     stage("segmentation", "realsg/frontends/mv3dis_run.py",
@@ -1048,7 +1047,7 @@ def main():
             source,owner,prepared/'support/support_manifest.json',out/'amg/mask_manifest.json',
             policy['name_policy'],policy['gpt_config'],
             *[SCRIPT/('realsg/'+f) for f in ['amg_backtracking.py','derived_partition.py','fine_remainder_review.py','fine_identity_repair.py','identity_discrepancy.py','fine_merge_review.py','fine_export.py',
-              'amg_identity_association.py','fine_exclusive_assignment.py','local_mask_rescue.py','runtime_profile.py','review_index.py','review_images.py','coarse_batch.py','local_partition_review.py','coarse_completion.py','multiview_targets.py','progress.py','review_queue.py','identity_partition.py',
+              'amg_identity_association.py','fine_exclusive_assignment.py','runtime_profile.py','review_index.py','review_images.py','coarse_batch.py','local_partition_review.py','coarse_completion.py','multiview_targets.py','progress.py','review_queue.py','identity_partition.py',
               'stages/final_object_refinement.py',
               'instance_association.py','mask_consensus.py','surface_partition.py','observation_index.py','review_coverage.py','review_evidence.py',
               'object_domain.py','coarse_assemblies.py','name_consensus.py','entity_incidence.py',

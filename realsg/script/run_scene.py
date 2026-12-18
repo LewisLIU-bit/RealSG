@@ -169,8 +169,7 @@ def main(argv=None):
             raise ValueError("Resume AMG cache differs")
         if policy["depth_reliability"].get("visibility_mode","occlusion-aware") != args.depth_visibility_mode:
             raise ValueError("Resume depth visibility mode differs")
-        if policy.get("mask_source") not in mask_source.WORKERS:
-            raise ValueError("Resume run does not freeze the AMG-only mask source")
+        mask_source.require_current(policy.get('mask_source'))
         capture = json.loads(manifest.read_text(encoding="utf-8"))
         if len(capture["frames"]) != policy["named_frames"]:
             raise ValueError("Frozen capture and policy frame counts differ")

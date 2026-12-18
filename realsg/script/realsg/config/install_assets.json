@@ -78,12 +78,6 @@
       "bytes": 188689844
     },
     {
-      "path": "sam2/sam2.1_hiera_large.pt",
-      "url": "https://dl.fbaipublicfiles.com/segment_anything_2/092824/sam2.1_hiera_large.pt",
-      "sha256": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318",
-      "bytes": 898083611
-    },
-    {
       "path": "segmast3r/segmast3r_spp.ckpt",
       "url": "https://huggingface.co/rjayanti/segmast3r/resolve/769237c4f6e8efc244c7a262db54828398e916da/segmast3r_spp.ckpt",
       "bytes": 3694719868,
@@ -246,7 +240,6 @@
   ],
   "submodules": {
     "include/json": "eba0a92bfb1abf242f30e894b96ba11c9f4048c7",
-    "realsg/script/thirdparty/sam2": "2b90b9f5ceec907a1c18123530e92e794ad901a4",
     "realsg/script/thirdparty/MV3DIS": "3f1b7023c45c6d08dedbf9db3201e2f0620378c0",
     "realsg/script/thirdparty/aq3d_segmentator": "f7760caf73f963071c8cdeebed11d9ac5dd4e5d4",
     "realsg/script/thirdparty/segmast3r": "cd6583ec507ad6365a9e30bc94192e254d2d0002"

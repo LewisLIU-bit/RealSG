@@ -136,7 +136,7 @@ def methods(config, has_hierarchy, has_relations):
                      'node_position': 'equal-weight centroid of retained observed 3D points',
                      'box_center': 'box_center; also node position plus shape.center_offset in world axes'},
         'coarse_nodes': {'mask_model': ('UnSAMv2+ adaptive masks with RGB-D consensus'
-                                       if p.get('mask_source') == mask_source.DEFAULT else 'SAM2.1 automatic mask generation'),
+                                       if p.get('mask_source') == mask_source.DEFAULT else p.get('mask_source', 'automatic mask generation')),
                          'association': 'MV3DIS geometry region growth',
                          'region_affinity_threshold': p.get('mv3dis_region_growth_threshold'),
                          'semantic_merging': 'multi-view object recognition and merge review'},

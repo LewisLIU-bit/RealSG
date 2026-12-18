@@ -10,11 +10,9 @@ import numpy as np
 
 
 POLICY = {
-    'version': 'shared_parts_v1', 'min_component_px': 24,
+    'version': 'adaptive_parts', 'min_component_px': 24,
     'min_parent_px': 128, 'containment': .98, 'max_child_fraction': .92,
-    'prompt_min_fraction': .05, 'prompt_max_fraction': .60,
-    'prompt_min_child': .12, 'prompt_score': .92, 'prompt_stability': .93,
-    'prompt_components': 3, 'max_added': 48, 'max_masks': 255,
+    'max_added': 48, 'max_masks': 255,
 }
 
 
@@ -34,55 +32,7 @@ def _parts(mask, minimum, limit):
     return [body, *rest]
 
 
-def _interior(mask):
-    # Padding keeps a clipped border from masquerading as the deepest point.
-    return cv2.distanceTransform(np.pad(mask.astype(np.uint8), 1), cv2.DIST_L2, 5)[1:-1, 1:-1]
-
-
-def _probe(mask, predictor, cfg):
-    """Opposite interior points, not class names, boxes, time or scene IDs."""
-    y, x = np.nonzero(mask)
-    shape = mask.shape
-    total = len(x)
-    depth = _interior(mask)
-    for axis, coords in enumerate((y, x)):
-        if np.ptp(coords) < 12:
-            continue
-        half = np.arange(shape[axis]).reshape((-1, 1) if axis == 0 else (1, -1)) >= np.median(coords)
-        points = []
-        for region in (mask & half, mask & ~half):
-            dt = _interior(region)
-            quality = dt + .25 * np.minimum(depth, dt * 2)
-            py, px = np.unravel_index(quality.argmax(), shape)
-            if dt[py, px] < 3:
-                break
-            points.append((int(px), int(py)))
-        if len(points) != 2:
-            continue
-        for pos, neg in (points, points[::-1]):
-            logits, scores, _ = predictor.predict(
-                point_coords=np.array([pos, neg]), point_labels=np.array([1, 0]),
-                multimask_output=True, return_logits=True)
-            for i in np.argsort(-scores, kind='stable'):
-                score = float(scores[i])
-                if not np.isfinite(score) or score < cfg['prompt_score']:
-                    continue
-                logit = logits[i]
-                candidate = logit > 0
-                if not candidate[pos[1], pos[0]] or candidate[neg[1], neg[0]]:
-                    continue
-                inside = mask & candidate
-                area = int(inside.sum())
-                if (min(area, total-area) < max(cfg['min_component_px'], total*cfg['prompt_min_child'])
-                        or area < cfg['containment'] * candidate.sum()):
-                    continue
-                stable = np.count_nonzero(logit > 1) / max(1, np.count_nonzero(logit > -1))
-                if stable >= cfg['prompt_stability']:
-                    return inside, dict(score=score, stability=float(stable), positive=pos, negative=neg)
-    return None
-
-
-def decompose(image, anns, predictor, cfg=POLICY):
+def decompose(anns, cfg=POLICY):
     """Keep original child masks once; replace broad parents with residuals.
 
     The union of output pixels equals the input union. Inherited scores are
@@ -90,7 +40,7 @@ def decompose(image, anns, predictor, cfg=POLICY):
     """
     minimum = cfg['min_component_px']
     budget = min(cfg['max_added'], max(0, cfg['max_masks'] - len(anns)))
-    audit = {'version': cfg['version'], 'input_count': len(anns), 'probed': 0,
+    audit = {'version': cfg['version'], 'input_count': len(anns),
              'splits': [], 'budget_skips': [], 'outputs': []}
     masks = [np.asarray(a['segmentation'], dtype=bool) for a in anns]
     areas = [int(m.sum()) for m in masks]
@@ -132,51 +82,12 @@ def decompose(image, anns, predictor, cfg=POLICY):
             for piece in pieces:
                 jobs.append((i, piece, components_split, bool(children)))
 
-    # One image embedding at most. Prioritize suspect multi-island proposals;
-    # a small nested handle alone is not proof a whole door was separated.
-    chosen = {}
-    order = sorted(range(len(jobs)), key=lambda k: (not jobs[k][2], -int(jobs[k][1].sum())))
-    try:
-        for k in order:
-            if predictor is None or budget <= 0 or audit['probed'] >= cfg['prompt_components']:
-                break
-            i, piece, split, residual = jobs[k]
-            if not cfg['prompt_min_fraction'] <= piece.mean() <= cfg['prompt_max_fraction']:
-                continue
-            if residual and piece.sum() < areas[i]*.5:
-                continue
-            if not audit['probed']:
-                predictor.set_image(image)
-            audit['probed'] += 1
-            result = _probe(piece, predictor, cfg)
-            if result is None:
-                continue
-            inside, info = result
-            positive = _parts(inside, minimum, budget)
-            negative = _parts(piece & ~inside, minimum, budget+1-len(positive))
-            if not positive or not negative:
-                audit['budget_skips'].append(i)
-                continue
-            fragments = [(p, 'prompt') for p in positive]
-            fragments.extend((p, 'complement') for p in negative)
-            budget -= len(fragments)-1
-            chosen[k] = (fragments, info)
-    finally:
-        if audit['probed']:
-            predictor.reset_predictor()
-
     refined = []
-    for k in sorted(range(len(jobs)), key=lambda k: jobs[k][0]):
-        i, piece, split, residual = jobs[k]
+    for i, mask, split, residual in sorted(jobs, key=lambda job: job[0]):
         kind = 'residual' if residual else 'component' if split else 'original'
-        fragments, info = chosen.get(k, ([(piece, kind)], None))
-        for mask, method in fragments:
-            score, stability = anns[i]['predicted_iou'], anns[i]['stability_score']
-            if method == 'prompt':
-                score, stability = info['score'], info['stability']
-            refined.append(dict(segmentation=mask, area=int(mask.sum()),
-                                predicted_iou=score, stability_score=stability))
-            audit['outputs'].append(dict(original_index=i, kind=method, probe=info))
+        refined.append(dict(segmentation=mask, area=int(mask.sum()),
+                            predicted_iou=anns[i]['predicted_iou'], stability_score=anns[i]['stability_score']))
+        audit['outputs'].append(dict(original_index=i, kind=kind))
     # A split may expose new strict nesting not present in the input (e.g.
     # a detached handle). Keep the inner observation once, not the entire
     # enclosing mask: the fine leaf selector otherwise drops all of its rim.

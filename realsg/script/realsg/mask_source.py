@@ -8,13 +8,18 @@ from .deployment import installed_path
 
 SCRIPT = Path(__file__).resolve().parents[1]
 DEFAULT = 'UnSAMv2+_surface_consensus'
-LEGACY = 'SAM2.1_AMG_only'
-MODELS = {DEFAULT: 'UnSAMv2+', LEGACY: 'sam2.1_hiera_large'}
-WORKERS = {DEFAULT: 'granular_masks.py', LEGACY: 'mv3dis_generate_masks.py'}
+MODEL = 'UnSAMv2+'
+WORKER = 'granular_masks.py'
+
+
+def require_current(source):
+    if source != DEFAULT:
+        raise ValueError('Incompatible mask source. Use a fresh output or the original checkout for older runs.')
 
 
 def verify_manifest(source, manifest):
-    if manifest['policy'].get('model') != MODELS[source]:
+    require_current(source)
+    if manifest['policy'].get('model') != MODEL:
         raise ValueError('AMG model differs from frozen execution policy; start a separate build')
 
 
@@ -23,7 +28,7 @@ def upstream():
 
 
 def assets():
-    from .frontends.mv3dis_generate_masks import sha
+    from .frontends.mask_archive import sha
     manifest = json.loads((SCRIPT/'realsg/config/install_assets.json').read_text())
     spec = next(row for row in manifest['assets'] if row['path'] == 'unsam/unsam_plus.pt')
     checkpoint = installed_path('unsam_checkpoint', SCRIPT/'thirdparty'/spec['path']).resolve()

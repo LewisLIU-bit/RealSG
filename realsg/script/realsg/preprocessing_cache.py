@@ -15,7 +15,7 @@ SCRIPT = ROOT / "realsg/script"
 STAGES = ("source", "normals", "superpoints", "amg", "segmentation")
 COMPONENTS = ("source", "source_oriented", "superpoints.npy", "superpoints.json", "amg", "segmentation")
 WORKERS = dict(zip(STAGES, ("mv3dis_prepare_source.py", "mv3dis_orient_normals.py",
-                           "aq3d_source_superpoints.py", "mv3dis_generate_masks.py", "mv3dis_run.py")))
+                           "aq3d_source_superpoints.py", mask_source.WORKER, "mv3dis_run.py")))
 POLICY_DEFAULTS = {"source_voxel_m": None, "named_frames": None, "mask_source": None,
                    "source_sor_neighbors": 0, "source_sor_std_ratio": 2.0,
                    "depth_reliability": None, "spatial_boundary": None,
@@ -138,20 +138,18 @@ class Verifier:
                 yield from self.reference_rows(item)
 
 
-def algorithm_assets(*, provider=mask_source.DEFAULT, progress=None):
+def algorithm_assets(*, progress=None):
     """Supplement recorded workers with imported geometric code, never prompts."""
     names = ("geometry.py", "mask_entities.py", "mv3dis_trace.py", "mv3dis_lineage.py",
              "spatial_boundary.py", "spatial_layout.py", "mirror_detection.py",
              "frontends/mv3dis_prepare_source.py", "frontends/mv3dis_orient_normals.py",
-             "frontends/aq3d_source_superpoints.py", "frontends/mv3dis_generate_masks.py", "frontends/amg_parts.py",
-             "frontends/amg_surface.py", "frontends/amg_tuning.py", "frontends/amg_stream.py", "execution_tuning.py",
+             "frontends/aq3d_source_superpoints.py", "frontends/mask_archive.py", "frontends/amg_parts.py",
+             "frontends/amg_surface.py", "frontends/amg_stream.py", "execution_tuning.py",
              "frontends/mv3dis_run.py", "color_superpoints.py", "color_superpoints.cpp", "stages/spatial_layout_prediction.py")
     paths = [SCRIPT / "realsg" / name for name in names]
-    model_dirs = [SCRIPT / "thirdparty/sam2/sam2"]
-    if provider == mask_source.DEFAULT:
-        paths.extend(SCRIPT / "realsg" / p for p in ("mask_source.py", "frontends/granular_masks.py",
-                                                    "frontends/surface_consensus.py"))
-        model_dirs = [mask_source.upstream()/"sam2"/name for name in ("sam2", "training")]
+    paths.extend(SCRIPT / "realsg" / p for p in ("mask_source.py", "frontends/granular_masks.py",
+                                                "frontends/surface_consensus.py"))
+    model_dirs = [mask_source.upstream()/"sam2"/name for name in ("sam2", "training")]
     for folder in (*model_dirs, SCRIPT / "thirdparty/MV3DIS",
                    SCRIPT / "thirdparty/aq3d_segmentator/csrc"):
         paths.extend(p for p in folder.rglob("*") if p.is_file()
@@ -170,6 +168,7 @@ def verify_build(parent, *, capture=None, policy=None, progress=None, mode='all'
     verifier.checks([binding["manifest"], binding["policy"]], "frozen_inputs")
     old_capture = read(binding["manifest"]["path"])
     old_policy = read(binding["policy"]["path"])
+    mask_source.require_current(old_policy.get("mask_source"))
     verifier.references({key: old_policy.get(key) for key in ("spatial_boundary", "mirror_detection")}, "model_assets")
     if old_capture.get("GT_used") is not False or old_capture.get("frame_role") != "build":
         raise ValueError("Cache must contain a frozen GT-free build capture")
@@ -191,8 +190,7 @@ def verify_build(parent, *, capture=None, policy=None, progress=None, mode='all'
         if row.get("cache_reused"):
             raise ValueError("This experiment links another cache; use its preprocessing_reuse.json parent")
         worker = row["binding"]["worker"]
-        expected = mask_source.WORKERS[old_policy['mask_source']] if name == 'amg' else WORKERS[name]
-        if Path(worker["path"]).resolve() != SCRIPT / "realsg/frontends" / expected:
+        if Path(worker["path"]).resolve() != SCRIPT / "realsg/frontends" / WORKERS[name]:
             raise ValueError("Unexpected preprocessing worker: " + name)
         verifier.checks([worker, *row["binding"]["inputs"], *row["outputs"]], name + "_assets")
         receipts[name] = {"receipt": asset(path), "outputs": row["outputs"],
@@ -281,8 +279,7 @@ def seal_cache(cache, *, progress=None):
                  Path(binding["manifest"]["path"]).parent / "input_assets_index.json"))
     files = measured(paths_to_seal, asset, progress=progress, phase="seal_geometry")
     record = {"schema": "realsg_preprocessing_cache_v1", "build": str(parent),
-              "receipts": verified["stages"], "files": files, "algorithms": algorithm_assets(
-                  provider=read(binding['policy']['path'])['mask_source'], progress=progress),
+              "receipts": verified["stages"], "files": files, "algorithms": algorithm_assets(progress=progress),
               "scope": list(STAGES), "geometry_unchanged": True,
               "storage": "persistent geometry run; exclude from product cleanup",
               "GT_used": False}

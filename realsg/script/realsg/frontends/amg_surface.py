@@ -7,18 +7,13 @@ from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
 
-import time
 import cv2
 import numpy as np
 
-from .amg_parts import _interior
-
-POLICY = dict(method='cross_view_surface', camera_cell_m=.20, baseline_m=.12,
-              max_views=32, min_groups=2, min_input_px=240, max_guides=16,
+POLICY = dict(camera_cell_m=.20, baseline_m=.12,
+              max_views=32, min_groups=2, min_input_px=240,
               max_guides_per_mask=5, max_grid_side=512, min_iou=.53,
-              min_score=.80, min_stability=.88, min_recall=.65, max_spill=.12,
-              min_purity=.38, min_containment=.68, min_piece_fraction=.055,
-              automatic_prompts=['positive', 'negative', 'dense', 'projected_box'])
+              min_containment=.68, min_piece_fraction=.055)
 
 
 def _count(mask):
@@ -151,7 +146,7 @@ class SurfaceViews:
                 break
         return refs
 
-    def guides(self, index, masks, refs, *, max_guides=None):
+    def guides(self, index, masks, refs, *, max_guides):
         shape = self.grid(index)
         targets = {i: _resize(mask, shape) for i, mask in enumerate(masks)
                    if _count(mask) >= POLICY['min_input_px']}
@@ -182,7 +177,7 @@ class SurfaceViews:
             for positive, negative, sources in _consensus(pools[i], targets[i], areas[i]):
                 guides.append((i, positive, negative, sources))
         guides.sort(key=lambda guide: -len(guide[3]))
-        return guides[:POLICY['max_guides'] if max_guides is None else max_guides]
+        return guides[:max_guides]
 
     def sibling_votes(self, index, masks, lineage, refs):
         groups = defaultdict(list)
@@ -243,78 +238,6 @@ def _consensus(items, target, area):
             break
 
 
-def _sample(region, limit):
-    distance = _interior(region)
-    radius = max(5, int(np.sqrt(_count(region))*.29))
-    points = []
-    for _ in range(limit):
-        y, x = np.unravel_index(distance.argmax(), region.shape)
-        if distance[y, x] < 1.9:
-            break
-        points.append([int(x), int(y)])
-        cv2.circle(distance, points[-1], radius, 0, -1)
-    return points
-
-
-def _guided_predictions(predictor, xy, labels, box, prior, combine):
-    # A box and a no-box prompt have different token lengths. Keep both decoder
-    # calls unchanged, but transfer their outputs together, without unused low-res masks.
-    if not combine:
-        for bounds in (box, None):
-            logits, scores, _ = predictor.predict(point_coords=xy, point_labels=labels, box=bounds,
-                mask_input=prior, multimask_output=True, return_logits=True)
-            yield bounds, logits, scores
-        return
-    import torch
-    results = []
-    for bounds in (box, None):
-        dense, coords, classes, boxes = predictor._prep_prompts(xy, labels, bounds, prior, True)
-        logits, scores, _ = predictor._predict(coords, classes, boxes, dense, True, return_logits=True)
-        results.append((logits.squeeze(0), scores.squeeze(0)))
-    masks = torch.stack([r[0] for r in results]).float().cpu().numpy()
-    scores = torch.stack([r[1] for r in results]).float().cpu().numpy()
-    yield from zip((box, None), masks, scores)
-
-
-def _decode(predictor, positive, negative, combine=False):
-    distance = cv2.distanceTransform((~positive).astype(np.uint8), cv2.DIST_L2, 5)
-    radius = np.clip(np.sqrt(_count(positive))*.7, 16, 50)
-    foreground = _sample(positive, 3)
-    background = _sample(negative & (distance > 2) & (distance < radius), 4)
-    if not foreground or not background:
-        return None
-    xy = np.asarray(foreground + background)
-    labels = np.array([1]*len(foreground) + [0]*len(background))
-    h, w = positive.shape
-    y, x = np.where(positive)
-    x0, x1 = np.percentile(x, [1, 99])
-    y0, y1 = np.percentile(y, [1, 99])
-    box = np.array([max(0, x0-2), max(0, y0-2), min(w-1, x1+2), min(h-1, y1+2)])
-    prior = positive.astype(np.float32) - negative.astype(np.float32)
-    prior = 4*cv2.resize(cv2.GaussianBlur(prior, (5, 5), 1.2), (256, 256))[None]
-    best = None
-    for bounds, logits, scores in _guided_predictions(predictor, xy, labels, box, prior, combine):
-        for logit, score in zip(logits, scores):
-            if not np.isfinite(score) or score < POLICY['min_score'] or not np.isfinite(logit).all():
-                continue
-            mask = logit > 0
-            if not np.array_equal(mask[xy[:, 1], xy[:, 0]], labels):
-                continue
-            stability = _count(logit > 1) / max(1, _count(logit > -1))
-            overlap = _count(mask & positive)
-            recall = overlap / _count(positive)
-            spill = _count(mask & negative) / _count(mask)
-            purity = overlap / _count(mask)
-            if (recall < POLICY['min_recall'] or purity < POLICY['min_purity']
-                    or spill > POLICY['max_spill'] or stability < POLICY['min_stability']):
-                continue
-            grade = float(.45*recall + .20*purity + .20*score + .15*stability - spill)
-            if best is None or grade > best[0]:
-                best = (grade, mask, dict(box=bounds is not None, score=float(score),
-                        stability=stability, recall=recall, spill=spill, purity=purity))
-    return best
-
-
 def _nested(piece, others, replaced):
     size = _count(piece)
     return any(_count(piece & other) == min(size, _count(other))
@@ -362,48 +285,3 @@ def split_masks(masks, proposals, limit, minimum):
         if not np.array_equal(recovered, masks[parent]):
             raise ValueError('AMG split changed pixel coverage')
     return np.stack(pieces) if len(pieces) > len(masks) else masks, lineage, decisions
-
-
-def refine(scene, index, masks, get_predictor, recipe, input_count, rotate=False, *, cached=None, timing=None):
-    timing = {} if timing is None else timing
-    start = time.perf_counter()
-    limit = min(recipe['max_masks'], input_count + recipe['max_added'])
-    refs, guides, proposals = [], [], []
-    if len(masks) < limit and any(_count(m) >= POLICY['min_input_px'] for m in masks):
-        refs = scene.correspondences(index)
-        if len(refs) >= POLICY['min_groups']:
-            guides = scene.guides(index, masks, refs)
-    timing['surface_guides'] = time.perf_counter()-start
-    start = time.perf_counter()
-    if guides:
-        predictor = get_predictor()
-        try:
-            if cached is None:
-                image = cv2.cvtColor(cv2.imread(scene.frames[index]['rgb']), cv2.COLOR_BGR2RGB)
-                predictor.set_image(np.rot90(image, -1).copy() if rotate else image)
-            else:
-                from .amg_stream import activate
-                shape = masks.shape[1:][::-1] if rotate else masks.shape[1:]
-                activate(predictor, shape, tuple(v.to(predictor.device) for v in cached))
-            for parent, pos, neg, sources in guides:
-                pos, neg = _resize(pos, masks.shape[1:]), _resize(neg, masks.shape[1:])
-                if rotate:
-                    pos, neg = np.rot90(pos, -1).copy(), np.rot90(neg, -1).copy()
-                result = _decode(predictor, pos, neg, combine=cached is not None and pos.size <= 1024**2)
-                if result is None:
-                    continue
-                grade, region, evidence = result
-                if rotate:
-                    region = np.rot90(region, 1).copy()
-                evidence['reference_frames'] = [scene.frames[j]['frame_id'] for j in sources]
-                proposals.append((grade + .02*min(8, len(sources)), parent, region, evidence))
-        finally:
-            predictor.reset_predictor()
-    timing['surface_predict'] = time.perf_counter()-start
-    start = time.perf_counter()
-    result, lineage, decisions = split_masks(masks, proposals, limit, recipe['min_component_px'])
-    audit = dict(method=POLICY['method'], reference_count=len(refs), guide_count=len(guides),
-                 base_count=len(masks), lineage=lineage, decisions=decisions,
-                 sibling_votes=scene.sibling_votes(index, result, lineage, refs))
-    timing['surface_split_vote'] = time.perf_counter()-start
-    return result, audit

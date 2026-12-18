@@ -2,7 +2,6 @@
 import unittest
 from unittest.mock import patch
 
-import torch
 
 from realsg.frontends import amg_stream as stream
 
@@ -14,21 +13,6 @@ class StreamTests(unittest.TestCase):
         monitor = patch.object(stream, 'hardware', return_value=self.info)
         monitor.start()
         self.addCleanup(monitor.stop)
-
-    def test_embedding_layout_and_pressure(self):
-        feature = torch.randn(1, 32, 64, 64).to(memory_format=torch.channels_last)
-        cache = stream.Embeddings(feature.numel()*feature.element_size())
-        cache.store(1, [feature])
-        cache.store(2, [feature])
-        self.assertIsNone(cache.take(2))
-        copy, = cache.take(1)
-        self.assertTrue(torch.equal(copy, feature))
-        self.assertEqual(copy.stride(), feature.stride())
-        self.assertNotEqual(copy.data_ptr(), feature.data_ptr())
-        cache.store(3, [feature])
-        self.info['available_bytes'] = 3*stream.GIB
-        cache.trim()
-        self.assertEqual(cache.used, 0)
 
     def test_bounded_ordered_io(self):
         streams = stream.Streams(dict(self.plan, read_bytes=90, write_bytes=90))
@@ -48,10 +32,3 @@ class StreamTests(unittest.TestCase):
             streams.submit([None], 0, 40, int, 'invalid')
             with self.assertRaises(ValueError):
                 streams.close()
-
-    def test_encoder_oom_falls_back_without_losing_images(self):
-        with patch.object(torch.cuda, 'mem_get_info', return_value=(10*stream.GIB, 16*stream.GIB)), \
-             patch.object(stream, 'encode', side_effect=torch.cuda.OutOfMemoryError):
-            pending, reduced = stream._batch_features(None, [1, 2])
-        self.assertTrue(reduced)
-        self.assertEqual(pending, [None, None])

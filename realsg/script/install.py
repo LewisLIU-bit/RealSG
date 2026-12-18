@@ -279,7 +279,11 @@ class Installer:
                     raise InstallError('Refusing to overwrite modified upstream source: ' + str(folder))
                 if self.args.offline:
                     raise InstallError('Wrong offline source revision: ' + name)
-                self.run(['git', '-C', str(folder), 'fetch', '--depth', '1', 'origin', spec['revision']])
+                options = []
+                if name == 'UnSAMv2':
+                    self.run(['git', '-C', folder, 'sparse-checkout', 'set', 'sam2/sam2', 'sam2/training'])
+                    options = ['--filter=blob:none']
+                self.run(['git', '-C', str(folder), 'fetch', '--depth', '1', *options, 'origin', spec['revision']])
                 self.run(['git', '-C', str(folder), 'checkout', '--detach', spec['revision']])
             if name == 'UnSAMv2':
                 for required in ('sam2/sam2/configs/unsamv2_small.yaml', 'sam2/training/utils/checkpoint_utils.py'):
@@ -298,9 +302,8 @@ class Installer:
             path = ROOT / 'realsg/script/thirdparty/segmast3r' / row['path'].split(marker, 1)[1]
             if not path.is_file() or digest(path) != row['sha256']:
                 raise InstallError('Missing or modified pinned SegMASt3R source: ' + str(path))
-        for relative in ('sam2/sam2/__init__.py', 'aq3d_segmentator/csrc/CMakeLists.txt'):
-            if not (ROOT / 'realsg/script/thirdparty' / relative).is_file():
-                raise InstallError('Required third-party source missing: ' + relative)
+        if not (ROOT / 'realsg/script/thirdparty/aq3d_segmentator/csrc/CMakeLists.txt').is_file():
+            raise InstallError('Required AQ3D source missing')
 
     def main_environment(self):
         if self.args.main_python:
@@ -310,11 +313,7 @@ class Installer:
             self.run([self.main, '-B', '-m', 'pip', 'install', '--upgrade', 'pip', 'setuptools', 'wheel'])
             self.run([self.main, '-B', '-m', 'pip', 'install', 'torch==2.14.0', 'torchvision==0.29.0', '--index-url', 'https://download.pytorch.org/whl/cu130'])
             self.run([self.main, '-B', '-m', 'pip', 'install', '-r', ROOT / 'requirements.txt'])
-        # Register upstream imports without creating editable-build artifacts
-        # or egg-info files inside the source checkout.
-        self.python_check(self.main, 'import sysconfig; from pathlib import Path; '
-                          'p=Path(sysconfig.get_paths()["purelib"])/"realsg_sam2.pth"; '
-                          'p.write_text(' + repr(str(ROOT / 'realsg/script/thirdparty/sam2') + chr(10)) + ')')
+        # Only register RealSG. The mask worker selects its pinned backend in-process.
         self.python_check(self.main, 'import sysconfig; from pathlib import Path; '
                           'p=Path(sysconfig.get_paths()["purelib"])/"realsg_main.pth"; '
                           'p.write_text(' + repr(str(ROOT / 'realsg/script') + chr(10)) + ')')
@@ -322,7 +321,7 @@ class Installer:
         self.run([self.seg, '-B', '-m', 'pip', 'install', '--no-deps', '-r', ROOT / 'realsg/requirements-segmast3r.txt'])
 
     def main_ok(self):
-        self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath,natsort; assert str(torch.__version__)=="2.14.0+cu130"')
+        self.python_check(self.main, 'import torch,torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,iopath,natsort; assert str(torch.__version__)=="2.14.0+cu130"')
         self.python_check(self.seg, 'import huggingface_hub,torch; assert huggingface_hub.__version__=="0.25.2"; assert str(torch.__version__)=="2.14.0+cu130"')
         return True
 
@@ -435,7 +434,7 @@ class Installer:
                  'mirror_root': str(self.assets / 'DAM'), 'mirror_source': str(ROOT / 'realsg/script/thirdparty/DAM'),
                  'dinov3_root': str(self.assets / 'dinov3'), 'minilm_root': str(self.assets / 'minilm'),
                  'unsam_checkpoint': str(self.assets / 'unsam/unsam_plus.pt'),
-                 'sam2_checkpoint': str(self.assets / 'sam2/sam2.1_hiera_large.pt'), 'aq3d_build': str(self.records / 'build/aq3d')}
+                 'aq3d_build': str(self.records / 'build/aq3d')}
         atomic_json(ROOT / '.realsg-local.json', {'schema': 'realsg_installation_v1', 'paths': paths, 'records': str(self.records)})
         private = ROOT / '.gpt-vision.local.json'
         if not private.exists():
@@ -513,7 +512,7 @@ class Installer:
                  'from realsg.mirror_detection import frozen_policy as mirror; mirror(); '
                  'from realsg.text_features import _text_manifest; _text_manifest(); '
                  'from realsg.stages.dinov3_visual_embeddings import MODEL_DIR; assert (MODEL_DIR/"model.safetensors").is_file(); '
-                 'import torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,sam2,iopath,natsort; '
+                 'import torchvision,open3d,cv2,numpy,scipy,sentence_transformers,timm,iopath,natsort; '
                  'import torch; assert torch.cuda.is_available(), "CUDA unavailable"; print("Model identities and CUDA verified")')
         self.run([paths['main_python'], '-B', '-c', probe], env=env)
         self.check_unsam(paths['main_python'], env)
@@ -523,6 +522,16 @@ class Installer:
         self.run([paths['main_python'], '-B', '-c', 'import sys; sys.path.insert(0,' + repr(paths['aq3d_build']) + '); import torch,libsegmentator; assert callable(libsegmentator.segment_point)'], env=env)
         self.rope2d_ok()
         event('check', 'complete', paid_requests=0)
+
+    def remove_old_registration(self, python):
+        # Never remove packages, weights or a path file owned by another checkout.
+        purelib = self.python_check(python, 'import sysconfig; print(sysconfig.get_path("purelib"))').strip()
+        registration = Path(purelib) / 'realsg_sam2.pth'
+        old_root = ROOT / 'realsg/script/thirdparty/sam2'
+        if (not registration.is_symlink() and registration.is_file()
+                and registration.read_bytes() == (str(old_root) + '\n').encode()):
+            registration.unlink()
+            event('unsam', 'removed_obsolete_registration')
 
     def check_unsam(self, python, env):
         self.run([python, '-B', '-c', 'from realsg.mask_source import assets,load_backend; assets(); load_backend()'], env=env)
@@ -537,17 +546,24 @@ class Installer:
         if not self.args.asset_root and paths.get('unsam_checkpoint'):
             target = Path(paths['unsam_checkpoint'])
         download(spec, target, self.records / 'downloads', offline=self.args.offline)
-        python = self.main if self.args.main_python else Path(paths.get('main_python', self.main))
-        if python.is_file():
-            self.check_unsam(python, {'PYTHONPATH': str(ROOT/'realsg/script'), 'REALSG_UNSAM_CHECKPOINT': str(target)})
-        if config and paths.get('unsam_checkpoint') != str(target):
+        configured = self.args.main_python or os.environ.get('REALSG_PYTHON') or paths.get('main_python')
+        if configured:
+            python = Path(configured).expanduser()
+        else:
+            candidates = (self.main, Path.home()/'miniconda3/envs/scannet-sg/bin/python', Path(sys.executable))
+            python = next(p for p in candidates if p.is_file())
+        if not python.is_file():
+            raise InstallError('Missing main interpreter; pass --main-python /path/to/python')
+        self.check_unsam(python, {'PYTHONPATH': str(ROOT/'realsg/script'), 'REALSG_UNSAM_CHECKPOINT': str(target)})
+        self.remove_old_registration(python)
+        if config and (paths.get('unsam_checkpoint') != str(target) or 'sam2_checkpoint' in paths):
+            paths.pop('sam2_checkpoint', None)
             paths['unsam_checkpoint'] = str(target)
             atomic_json(installed, config)
-        event('unsam', 'complete', checkpoint=str(target), imports_checked=python.is_file())
+        event('unsam', 'complete', checkpoint=str(target), imports_checked=True)
 
     def verify_installed_assets(self, paths):
         roots = {'unsam': Path(paths.get('unsam_checkpoint', self.assets / 'unsam/unsam_plus.pt')).parent,
-                 'sam2': Path(paths['sam2_checkpoint']).parent,
                  'segmast3r': Path(paths['segmast3r_checkpoint']).parent,
                  'DAM': Path(paths['mirror_root']), 'dinov3': Path(paths['dinov3_root']),
                  'minilm': Path(paths['minilm_root']),
@@ -563,7 +579,7 @@ class Installer:
         if not (3, 10) <= sys.version_info[:2] <= (3, 12):
             raise InstallError('Use Python 3.10, 3.11 or 3.12')
         if self.args.plan:
-            event('plan', 'complete', stages=['sources', 'main/SegMASt3R environments', 'native reader, MV3DIS, proxy and optional Tk', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'RoPE2D CUDA build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
+            event('plan', 'complete', mask_model='UnSAMv2+', model_assets=len(self.manifest['assets']), stages=['sources', 'main/SegMASt3R environments', 'native reader, MV3DIS, proxy and optional Tk', 'SpatialLM environment', 'verified model downloads', 'AQ3D build', 'RoPE2D CUDA build', 'local configuration', 'checks'], model_download_bytes=sum(a['bytes'] for a in self.manifest['assets']), asset_root=str(self.assets), records=str(self.records))
             return
         self.records.mkdir(parents=True, exist_ok=True)
         (self.records / 'tmp').mkdir(exist_ok=True)
@@ -610,6 +626,7 @@ class Installer:
                 gpu = self.python_check(self.main, 'import torch,json; print(json.dumps({"torch":str(torch.__version__),"devices":[torch.cuda.get_device_capability(i) for i in range(torch.cuda.device_count())]}))').strip()
                 self.step('rope2d', [digest(ROOT / 'realsg/script/build_rope2d.py'), gpu, str(self.main)],
                           self.compile_rope2d, self.rope2d_ok)
+                self.remove_old_registration(self.main)
                 self.configure()
                 self.check(runtime_checked=True)
                 event('installation', 'complete', records=str(self.records), api_key_stored=False, next_step='Set service endpoint/model in .gpt-vision.local.json; start queues with --ask-api-key')

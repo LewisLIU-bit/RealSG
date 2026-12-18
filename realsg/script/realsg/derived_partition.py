@@ -5,7 +5,7 @@ from collections import defaultdict
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from .amg_backtracking import POLICY,mapped_masks,candidate_rows
+from .amg_backtracking import POLICY
 from .object_domain import user_granularity_kind
 from .stage_evidence import asset
 from .frontend_contract import json_sha
@@ -83,8 +83,8 @@ def resolve_partition(owner,support,responses,source,amg,out,settings=None):
     out=Path(out);out.mkdir(parents=True,exist_ok=True);images=out/'joint_images';images.mkdir(exist_ok=True)
     PROFILE.configure(out)
     np.save(out/'geometric_owner.npy',owner)
-    frames={str(f['frame_id']):f for f in source['frames']};amg_by={str(f['frame_id']):f for f in amg['frames']}
-    reqs=defaultdict(list);independent=defaultdict(list);bodies=defaultdict(list);unseeded=defaultdict(list);audit=[];rescue=None
+    frames={str(f['frame_id']):f for f in source['frames']}
+    reqs=defaultdict(list);independent=defaultdict(list);bodies=defaultdict(list);unseeded=defaultdict(list);audit=[]
     from .progress import report
     for request_index,req in enumerate(responses['observations'],1):
         report(request_index-1,len(responses['observations']),'views','seed_retrieval')
@@ -102,7 +102,7 @@ def resolve_partition(owner,support,responses,source,amg,out,settings=None):
                 if body_rows is None:
                     unseeded[rid].append({'object':obj,'req':req,'frame_id':fid,'role':role,'visible':visible})
                 continue
-            rows=retrieve_seed_masks(obj,{**req,'_frame_support':fs,'_frame_width':frames[fid]['rgb_shape'][1]},store,req.get('internal_candidates',[]));requires_joint=False
+            rows=retrieve_seed_masks(obj,{**req,'_frame_support':fs,'_frame_width':frames[fid]['rgb_shape'][1]},store,req.get('internal_candidates',[]))
             competitors=[]
             for other in objects:
                 if other is obj or other['local_id']==obj.get('possible_host_id'):continue
@@ -110,17 +110,6 @@ def resolve_partition(owner,support,responses,source,amg,out,settings=None):
                     other_rows=retrieve_seed_masks(other,req,store,req.get('internal_candidates',[]))
                     if other_rows is not None:competitors.append(other_rows)
             if rows is not None and any(len(np.intersect1d(rows,c,assume_unique=True))/max(1,len(c))>.10 for c in competitors):rows=None
-            if rows is None:
-                from .local_mask_rescue import LocalMaskRescue
-                if rescue is None:rescue=LocalMaskRescue()
-                with mapped_masks(amg_by[fid]['mask_path']) as masks:
-                    pool,_=candidate_rows(masks,np.asarray(fs['pixel_index'])[hit],np.asarray(fs['source_index'])[hit],frames[fid]['rgb_shape'][1],maximum=None)
-                local_fs={k:np.asarray(v)[hit] for k,v in fs.items() if isinstance(v,np.ndarray) and v.ndim and len(v)==len(hit)}
-                found=rescue.retrieve(req,obj,frames[fid],local_fs,pool)
-                if found is not None:
-                    proposed=np.unique(found['rows'])
-                    if not any(len(np.intersect1d(proposed,c,assume_unique=True))/max(1,len(c))>.10 for c in competitors):rows=proposed;requires_joint=True
-                audit.append({'region':rid,'frame':fid,'entity':obj['local_id'],'local_rescue':None if found is None else found.get('rescue')})
             if rows is None:
                 unseeded[rid].append({'object':obj,'req':req,'frame_id':fid,'role':role,'visible':visible})
                 continue
@@ -136,9 +125,7 @@ def resolve_partition(owner,support,responses,source,amg,out,settings=None):
                 unseeded[rid].append({'object':obj,'req':req,'frame_id':fid,'role':role,'visible':visible})
                 continue
             independent[rid].append({'rows':rows,'frame_id':fid,'local_id':obj['local_id'],'req':req,'object':obj,
-                'requires_joint':requires_joint,'role':role,'visible':visible})
-    if rescue is not None:
-        audit.append({'local_models':rescue.records});rescue.close()
+                'requires_joint':False,'role':role,'visible':visible})
     tracks=[]
     for rid,entities in independent.items():
         visible={e['frame_id']:e['visible'] for e in entities}

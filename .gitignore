@@ -57,7 +57,7 @@ realsg/script/thirdparty/SAM3/
 *.pt
 *.ckpt
 *.safetensors
-realsg/script/thirdparty/sam2/sam2.1_hiera_large.pt
+/realsg/script/thirdparty/sam2/
 
 # Tests and temporary validation work live outside this repository.
 /tests/
