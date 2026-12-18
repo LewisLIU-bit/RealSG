@@ -7,7 +7,6 @@ import time
 
 import cv2
 import numpy as np
-import torch
 
 from realsg import mask_source
 from realsg.execution_tuning import automatic, cuda_plan, hardware, require_host_space
@@ -25,12 +24,16 @@ REFERENCE_PIXELS = 256 * 192
 
 def decode(generator, points, shape, granularity, limit):
     """Keep compact runs and box scores, never an entire grid of dense logits."""
+    import torch
+    from realsg.frontends import adaptive_decode
     from sam2.utils.amg import rle_to_mask
     from torchvision.ops.boxes import batched_nms
     if not len(points):
         return []
     h, w = shape
     generator.pred_iou_thresh = .65 if granularity < .5 else .50
+    if getattr(generator, 'binary_masks', False):
+        return adaptive_decode.binary_decode(generator, points, shape, granularity, limit)
     batch = generator.points_per_batch
     boxes, scores, stability, runs = [], [], [], []
     for start in range(0, len(points), batch):
@@ -118,21 +121,28 @@ def proposals(generator, image):
     return items, counts+[len(items)]
 
 
-def generate_frame(generator, image, recipe, batch, retry):
+def generate_frame(generator, image, recipe, batch, retry, prepare=None):
+    import torch
+    generator.binary_masks = getattr(generator, 'binary_masks', False) is True
     try:
         generator.predictor.set_image(image)
+        if prepare is not None:
+            batch = prepare(generator, image)
         while True:
             generator.points_per_batch = batch
             try:
                 items, counts = proposals(generator, image)
                 break
-            except torch.cuda.OutOfMemoryError:
-                if batch == 1:
+            except (torch.cuda.OutOfMemoryError, MemoryError):
+                if batch == 1 and not getattr(generator, 'binary_masks', False):
                     raise
             # Leave the exception scope before clearing any retained tensors.
             gc.collect()
             torch.cuda.empty_cache()
-            batch //= 2
+            if generator.binary_masks is True:
+                generator.binary_masks = False
+            else:
+                batch //= 2
             retry(batch)
     finally:
         generator.predictor.reset_predictor()
@@ -140,14 +150,26 @@ def generate_frame(generator, image, recipe, batch, retry):
     if len(parts) > recipe['max_masks'] or not np.array_equal(
             union(items, image.shape[:2]), union(parts, image.shape[:2])):
         raise ValueError('Shared AMG decomposition changed coverage or exceeded the mask limit')
-    audit.update(points_per_batch=batch, cumulative_counts=counts)
+    audit.update(points_per_batch=batch, binary_masks=generator.binary_masks, cumulative_counts=counts)
     return parts, audit
 
 
-def generate_base(frames, out, policy, streams):
+def generate_base(frames, out, policy, streams, calibrate=False):
+    import torch
+    from realsg.frontends import adaptive_decode
     rows = [None]*len(frames)
     rotate = policy['rotate_clockwise90_for_model']
     generator = None
+    def prepare(generator, image):
+        (batch, binary), trials = adaptive_decode.calibrate(generator, image, decode, policy['points_per_batch'])
+        policy.update(points_per_batch=batch, binary_masks=binary)
+        archive.freeze_policy(out.parent/'frozen_mask_policy.json', policy)
+        record = dict(batch=batch, binary_masks=binary, trials=trials)
+        archive.atomic_json(out.parent/'prompt_calibration.json', record)
+        print(json.dumps(dict(event='amg_calibration', **record)), flush=True)
+        torch.cuda.reset_peak_memory_stats()
+        return batch
+
     def jobs():
         for index, frame in enumerate(frames):
             rows[index] = archive.base_checkpoint(frame, out)
@@ -160,20 +182,28 @@ def generate_base(frames, out, policy, streams):
         frame = frames[index]
         retry_path = out/(frame['frame_id']+'.batch.json')
         batch = policy['points_per_batch']
+        binary = policy['binary_masks']
         if retry_path.exists():
-            batch = json.loads(retry_path.read_text())['batch']
+            retry = json.loads(retry_path.read_text())
+            batch, binary = retry['batch'], retry['binary_masks']
+            if type(binary) is not bool or (binary and not policy['binary_masks']):
+                raise ValueError('Invalid frozen AMG retry backend')
             if type(batch) is not int or not 1 <= batch <= policy['points_per_batch'] or batch & (batch-1):
                 raise ValueError('Invalid frozen AMG retry batch')
         if generator is None:
             build, factory = mask_source.load_backend()
             model = build(policy['config'], policy['checkpoint'], device='cuda', apply_postprocessing=True)
             generator = factory(model=model, points_per_batch=batch, **GENERATOR)
+        generator.binary_masks = binary
         require_host_space(4*policy['shared_parts']['max_masks']*image.shape[0]*image.shape[1])
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter()
         with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
-            parts, audit = generate_frame(generator, image, policy['shared_parts'], batch,
-                                          lambda n: archive.atomic_json(retry_path, dict(batch=n)))
+            def retry_batch(n):
+                archive.atomic_json(retry_path, dict(batch=n, binary_masks=generator.binary_masks))
+            parts, audit = generate_frame(generator, image, policy['shared_parts'], batch, retry_batch,
+                                          prepare if calibrate else None)
+            calibrate = False
         peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
         timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter()-start)
         size = 3*len(parts)*image.shape[0]*image.shape[1] + image.nbytes
@@ -185,6 +215,7 @@ def generate_base(frames, out, policy, streams):
 
 
 def choose_batch(frames):
+    import torch
     plan = cuda_plan(torch, 'amg')
     batch = plan['max_prompts']
     pixels = max(f['rgb_shape'][0]*f['rgb_shape'][1] for f in frames)
@@ -195,18 +226,19 @@ def choose_batch(frames):
     return batch
 
 
-def run(source, frames, out, policy):
+def run(source, frames, out, policy, calibrate):
+    import torch
     plan = amg_stream.resources(hardware())
     streams = amg_stream.Streams(plan)
     start = time.perf_counter()
     try:
-        base = generate_base(frames, out/'base', policy, streams)
+        base = generate_base(frames, out/'base', policy, streams, calibrate)
         grid_end = time.perf_counter()
         torch.cuda.empty_cache()
         rows = archive.publish_refined(source, frames, base, out, policy, streams)
     finally:
         streams.close()
-    profile = dict(**streams.report(), grid_wall_s=grid_end-start,
+    profile = dict(**streams.report(), surface_plan=streams.surface_plan, grid_wall_s=grid_end-start,
                    surface_wall_s=time.perf_counter()-grid_end, frames=len(rows))
     if streams.written or not (out/'stream_profile.json').exists():
         archive.atomic_json(out/'stream_profile.json', profile)
@@ -215,6 +247,7 @@ def run(source, frames, out, policy):
 
 
 def main():
+    from realsg.frontends import adaptive_decode
     parser = argparse.ArgumentParser()
     parser.add_argument('--source-manifest', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
@@ -242,9 +275,12 @@ def main():
     batch = previous['points_per_batch'] if previous else choose_batch(frames)
     if type(batch) is not int or batch not in (1, 2, 4, 8, 16, 32, 64, 128):
         raise ValueError('Unsupported frozen UnSAMv2+ prompt batch')
-    modules = (archive, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
+    binary = previous.get('binary_masks') if previous else False
+    if type(binary) is not bool:
+        raise ValueError('Invalid frozen UnSAMv2+ decoder')
+    modules = (adaptive_decode, archive, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
     policy = dict(model=mask_source.MODEL, config='configs/unsamv2_small.yaml',
-                  **mask_source.assets(), **GENERATOR, points_per_batch=batch, precision='bfloat16 autocast',
+                  **mask_source.assets(), **GENERATOR, points_per_batch=batch, binary_masks=binary, precision='bfloat16 autocast',
                   class_prompts=None, box_prompts=None, rotate_clockwise90_for_model=args.rotate_clockwise90,
                   mask_output_frame='original RGB pixels; exact inverse rotation',
                   shared_parts=amg_parts.POLICY,
@@ -252,9 +288,11 @@ def main():
                   generator_sha256=archive.sha(__file__), source_manifest_sha256=archive.sha(args.source_manifest),
                   module_digests={m.__name__: archive.sha(m.__file__) for m in modules})
     (out/'base').mkdir(parents=True, exist_ok=True)
-    archive.freeze_policy(frozen, policy)
+    calibrate = previous is None and automatic() and len(frames) >= 12
+    if not calibrate:
+        archive.freeze_policy(frozen, policy)
     reused = archive.reuse_pool(prior, origin, policy, frames, out)
-    rows = [reused[f['frame_id']] for f in frames] if reused else run(source, frames, out, policy)
+    rows = [reused[f['frame_id']] for f in frames] if reused else run(source, frames, out, policy, calibrate)
     report(len(frames), len(frames), 'frames', 'AMG', force=True)
     archive.atomic_json(out/'mask_manifest.json', dict(schema='realsg_2d_mask_observations_v1',
         provider='UnSAMv2+ adaptive grid and bilateral RGB-D consensus', policy=policy,

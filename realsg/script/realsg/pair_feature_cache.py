@@ -68,7 +68,9 @@ class PairFeatureCache:
                         pairs[tuple(sorted((fid, seed)))] = None
                     if len(pairs) == count:
                         return [self.request(*pair) for pair in pairs]
-        return []
+        # Small scenes need not lose all tuning because the hardware ceiling grew.
+        width = next((n for n in (8, 4) if len(pairs) >= n), 0)
+        return [self.request(*pair) for pair in list(pairs)[:width]]
 
     def get_or_compute(self, frame_a, frame_b):
         return self.get_many([(frame_a, frame_b)])[0]

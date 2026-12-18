@@ -42,7 +42,7 @@ def _pixels(points, intrinsic, shape):
 
 class SurfaceViews:
     """Use axial depth and separate RGB/depth intrinsics; all mask indices are RGB."""
-    def __init__(self, source, frames, base_rows):
+    def __init__(self, source, frames, base_rows, *, plan=None):
         if (source['policy'].get('pose') != 'camera_to_world' or source['depth_type'] != 'axial_z'
                 or source['length_unit'] != 'm' or source['camera_extrinsics'] != 'source metadata color/depth extrinsics both identity, explicitly checked'):
             raise ValueError('Unsupported calibration for cross-view AMG')
@@ -59,11 +59,13 @@ class SurfaceViews:
         self.inverse = np.linalg.inv(self.poses)
         self.centers = self.poses[:, :3, 3]
         self.cells = np.floor(self.centers / POLICY['camera_cell_m']).astype(np.int64)
-        from ..execution_tuning import automatic, hardware, array_cache, cache_budget
+        from ..execution_tuning import automatic, hardware, array_cache, surface_plan
         if automatic():
-            budget = cache_budget(hardware()['available_bytes'])
-            self.depth = array_cache(self._depth, budget//4)
-            self.reference_masks = array_cache(self._reference_masks, budget*3//4)
+            if plan is None:
+                plan = surface_plan(hardware(), frames, base_rows, POLICY['max_grid_side'])
+                plan['workers'] = 1
+            self.depth = array_cache(self._depth, plan['depth_bytes']//plan['workers'])
+            self.reference_masks = array_cache(self._reference_masks, plan['mask_bytes']//plan['workers'])
         else:
             self.depth = lru_cache(maxsize=32)(self._depth)
             self.reference_masks = lru_cache(maxsize=16)(self._reference_masks)
@@ -156,6 +158,8 @@ class SurfaceViews:
             return []
         for other, destination, source in refs:
             visible = _close(shape, destination)
+            eligible = [(i, target, areas[i]) for i, target in targets.items()
+                        if _count(visible & target) >= .50*areas[i]]
             # Sample one reference mask at a time, not a K x H x W float volume.
             for mask in self.reference_masks(other):
                 hit = mask[source]
@@ -163,14 +167,12 @@ class SurfaceViews:
                     continue
                 region = _close(shape, destination[hit])
                 size = _count(region)
-                for i, target in targets.items():
-                    area = areas[i]
+                for i, target, area in eligible:
                     if size < .09*area or size > 1.65*area:
                         continue
                     part = region & target
                     count = _count(part)
-                    if (max(.075*area, 52) <= count <= .86*area and count > .42*size
-                            and _count(visible & target) >= .50*area):
+                    if max(.075*area, 52) <= count <= .86*area and count > .42*size:
                         pools[i].append((other, part, visible, count))
         guides = []
         for i in targets:

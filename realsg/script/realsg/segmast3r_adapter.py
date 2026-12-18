@@ -1,11 +1,12 @@
 """SegMASt3R dense head + original masked mean; fixed K decoding lives elsewhere."""
 from __future__ import annotations
 import json,sys,time,shutil
+from contextlib import contextmanager
 from collections import OrderedDict
 from pathlib import Path
 import numpy as np
 from .stage_evidence import asset
-from .execution_tuning import hardware, cache_budget, require_host_space, GIB
+from .execution_tuning import automatic, hardware, token_cache_limit, require_host_space, GIB
 from .deployment import installed_path, configuration
 
 UPSTREAM_COMMIT='cd6583ec507ad6365a9e30bc94192e254d2d0002'
@@ -35,6 +36,9 @@ class SegMASt3RAdapter:
         self.binding=model_binding(self.pool_batch);self.model=None;self.timings=[];self.load_seconds=0.
 
         self.tokens = OrderedDict()
+        self.mask_planes = OrderedDict()
+        self.mask_budget = max(0, hardware()['available_bytes']-6*GIB)//8 if automatic() else 0
+        self.mask_bytes = self.mask_peak = self.mask_hits = self.mask_misses = 0
         self.encoded = self.reused = 0
         self.evictions = self.disk_hits = self.fallbacks = self.peak_tokens = 0
         self.spills = self.spill_bytes = 0
@@ -48,18 +52,20 @@ class SegMASt3RAdapter:
         if type(batch) is not int or batch not in (1, 2, 4, 8) or type(reuse) is not bool:
             raise ValueError('Unsupported frozen SegMASt3R execution plan')
         self.pair_batch = batch
+        self.release_tokens()
         free = hardware()['available_bytes'] if reuse else 0
         # A 1000-frame pass needs about 4 GiB at the current resolution. Grow
         # only for actual misses; retain room for the score queue and geometry.
-        self.token_budget = min(8*GIB, max(0, free-5*GIB)//4) if free >= 8*GIB else cache_budget(free)
-        self.release_tokens()
+        self.token_budget = token_cache_limit(free)
         self.binding.update(pair_batch=batch, reuse_tokens=reuse)
 
     def release_tokens(self):
         self.tokens.clear()
+        self._trim_masks(0)
         self.token_bytes = 0
 
     def unload(self):
+        self.release_tokens()
         if self.model is not None:
             import torch
             self.model = None
@@ -74,8 +80,50 @@ class SegMASt3RAdapter:
                 self._spill(key, old, cost)
             self.evictions += 1
 
+    def _trim_masks(self, limit):
+        while self.mask_planes and self.mask_bytes > limit:
+            _, (planes, _) = self.mask_planes.popitem(last=False)
+            self.mask_bytes -= planes.nbytes
+
+    @contextmanager
+    def _frame_masks(self, source):
+        """Keep immutable contours, never pair-specific pooled descriptors, in the LRU."""
+        from .amg_backtracking import mapped_masks
+        path = source['path']
+        key = (path, source['sha256'])
+        if key in self.mask_planes:
+            self.mask_planes.move_to_end(key)
+            self.mask_hits += 1
+            yield self.mask_planes[key]
+            return
+        self.mask_misses += 1
+        with mapped_masks(path) as masks:
+            cost = len(masks)*masks.shape[1]*((masks.shape[2]+7)//8)
+            if not self.mask_budget or not 0 < cost <= self.mask_budget or masks.dtype != np.bool_:
+                yield masks, None
+                return
+            self._trim_masks(self.mask_budget-cost)
+            if hardware()['available_bytes'] < 3*GIB + cost + masks.nbytes:
+                yield masks, None
+                return
+            width = masks.shape[2]
+            try:
+                packed = np.packbits(masks, axis=2)
+            except MemoryError:
+                packed = None
+            if packed is None:
+                yield masks, None
+                return
+        self.mask_planes[key] = (packed, width)
+        self.mask_bytes += packed.nbytes
+        self.mask_peak = max(self.mask_peak, self.mask_bytes)
+        yield packed, width
+
     def guard_host(self, extra=0):
         free = hardware()['available_bytes']
+        if free < 3*GIB + extra and self.mask_planes:
+            self._trim_masks(max(0, self.mask_bytes + free - 3*GIB - extra))
+            free = hardware()['available_bytes']
         if free < 3*GIB + extra and self.tokens:
             self._trim(max(0, self.token_bytes + free - 3*GIB - extra))
             free = hardware()['available_bytes']
@@ -127,6 +175,8 @@ class SegMASt3RAdapter:
     def execution_report(self):
         return dict(pair_batch=self.pair_batch, pool_batch=self.pool_batch, token_budget=self.token_budget,
                     token_bytes=self.token_bytes, peak_token_bytes=self.peak_tokens,
+                    mask_cache_budget=self.mask_budget, mask_cache_peak=self.mask_peak,
+                    mask_cache_hits=self.mask_hits, mask_cache_misses=self.mask_misses,
                     evictions=self.evictions, disk_hits=self.disk_hits, fallbacks=self.fallbacks,
                     spilled_frames=self.spills, spill_bytes=self.spill_bytes,
                     encoded_frames=self.encoded,
@@ -207,25 +257,28 @@ class SegMASt3RAdapter:
         self.binding['pooling'] = f'original_masked_average_pooling_chunk{self.pool_batch}'
         cuda.empty_cache()
         headroom = cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
-        while ceiling > 1 and headroom < GIB + ceiling*768*1024**2:
+        # Subtract persistent model memory: only transient workspace scales with pairs.
+        scalar = max(768*1024**2, self.timings[-1]['peak_bytes'] - cuda.memory_allocated())
+        while ceiling > 1 and headroom < GIB + ceiling*scalar*5//4:
             ceiling //= 2
         reference, best = measure(1)
         trials.append(dict(batch=1, cache=False, seconds=best, status='baseline'))
         choice = (1, False)
         self.configure_pairs(1, True)
+        cache_valid = False
         if self.token_budget:
             # Check cold misses (including one-sided hits) and warm reloads separately.
             try:
                 cold, _ = measure(1)
                 warm, elapsed = measure(1)
-                equal = matches(cold) and matches(warm)
+                cache_valid = equal = matches(cold) and matches(warm)
                 trials.append(dict(batch=1, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
                 if equal and elapsed < .95*best:
                     choice, best = (1, True), elapsed
             except (cuda.OutOfMemoryError, MemoryError):
                 trials.append(dict(batch=1, cache=True, status='out_of_memory'))
         for batch in (2, 4, 8):
-            if batch > ceiling or len(requests) % batch or not choice[1]:
+            if batch > ceiling or len(requests) % batch or not cache_valid:
                 break
             try:
                 result, elapsed = measure(batch)
@@ -247,11 +300,12 @@ class SegMASt3RAdapter:
                                for req, value in zip(requests, reference)}
         self.evictions = self.disk_hits = self.fallbacks = self.peak_tokens = 0
         self.spills = self.spill_bytes = 0
+        self.mask_hits = self.mask_misses = self.mask_peak = 0
         self.timings.clear()
         self.encoded = self.reused = 0
         cuda.empty_cache()
         print(json.dumps(dict(event='fine_match_calibration', pair_batch=choice[0], pool_batch=self.pool_batch,
-                              post_load_headroom=headroom, pair_ceiling=ceiling,
+                              post_load_headroom=headroom, scalar_workspace=scalar, pair_ceiling=ceiling,
                               reuse_tokens=choice[1], trials=trials)), flush=True)
         return choice
 
@@ -411,24 +465,26 @@ class SegMASt3RAdapter:
 
     def _pool_masks(self,features,records,size):
         import torch
-        from .amg_backtracking import mapped_masks
         result=np.full((len(records),24),np.nan,np.float32)
         groups={}
         for i,m in enumerate(records):groups.setdefault(m['mask_source']['path'],[]).append((i,m['amg_index']))
-        for path,items in groups.items():
-            with mapped_masks(path) as masks:
+        for items in groups.values():
+            with self._frame_masks(records[items[0][0]]['mask_source']) as (masks, width):
+                shape = (masks.shape[1], width or masks.shape[2])
                 for start in range(0,len(items),self.pool_batch):
                     block=items[start:start+self.pool_batch]
-                    need = len(block)*int(np.prod(masks.shape[1:]))*4
+                    need = len(block)*int(np.prod(shape))*4
                     if need >= 32*1024**2:
                         self.guard_host(need)
-                    values = np.empty((len(block), *masks.shape[1:]), dtype=np.float32)
+                    values = np.empty((len(block), *shape), dtype=np.float32)
                     for n, (_, j) in enumerate(block):
-                        values[n] = masks[j]
+                        values[n] = (masks[j] if width is None else
+                                     np.unpackbits(masks[j], axis=1, count=width))
                     masks_gpu=torch.nn.functional.interpolate(torch.from_numpy(values).unsqueeze(1).cuda(),size=(size,size),mode='nearest').squeeze(1)
                     valid=masks_gpu.flatten(1).sum(1)>0
                     pooled=self.pool(features,masks_gpu.unsqueeze(0)).squeeze(0).T.cpu().numpy().astype(np.float32)
                     valid_cpu = valid.cpu().numpy()
                     for n, (i, _) in enumerate(block):
                         if valid_cpu[n]:result[i]=pooled[n]
+                    del values, masks_gpu, valid, pooled
         return result

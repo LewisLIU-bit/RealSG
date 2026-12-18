@@ -117,6 +117,8 @@ def stage_environment(stage, env, info=None):
     plan = cpu_plan(stage, info['cpu_slots'], topo)
     if 'REALSG_QUERY_WORKERS' in env:
         plan['query_workers'] = min(plan['query_workers'], max(1, int(env['REALSG_QUERY_WORKERS'])))
+    if stage == 'amg':
+        plan['threads'] = 1  # multiple independent RGB-D jobs; no nested BLAS teams
     threads = str(plan['threads'])
     print(json.dumps(dict(event='execution_resources', stage=stage, **info, **topo, **plan)), flush=True)
     return {**env, 'OMP_NUM_THREADS':threads, 'OPENBLAS_NUM_THREADS':threads,
@@ -227,6 +229,16 @@ def resource_sample(pid, *, gpu=False):
     parts = stat[stat.rfind(')')+2:].split()
     if len(parts)>12:
         values['cpu_seconds'] = (int(parts[11])+int(parts[12]))/os.sysconf('SC_CLK_TCK')
+    # Spawned RGB-D workers are separate processes. RSS sums can double-count
+    # shared pages; expose them separately rather than changing the PID metric.
+    children = _read(proc/'task'/str(pid)/'children').split()
+    if children:
+        child_rss = 0
+        for child in children:
+            for line in _read(Path('/proc')/child/'status').splitlines():
+                if line.startswith('VmRSS:'):
+                    child_rss += int(line.split()[1])*1024
+        values.update(child_processes=len(children), child_rss_sum_bytes=child_rss)
     if gpu:
         try:
             result = subprocess.run(['nvidia-smi','--query-gpu=index,utilization.gpu,memory.used,memory.total',
@@ -279,6 +291,49 @@ def array_cache(load, budget):
     return cached
 
 
+def scratch_plan(available):
+    # Keep the previous envelope on constrained hosts; admit more resident
+    # arrays only out of headroom beyond 16 GiB. Unused pages are not free.
+    reserve = max(5*GIB, available//4)
+    spare = max(0, available-reserve)
+    limit = min(spare*3//4, spare//2 + max(0, available-16*GIB)//4)
+    return reserve, limit
+
+
+def device_budget(free):
+    spare = max(0, free-2*GIB)
+    return min(spare*3//4, spare//2 + max(0, free-8*GIB)//2)
+
+
+def token_cache_limit(available):
+    if available < 8*GIB:
+        return cache_budget(available)
+    return (available-5*GIB)//4 + max(0, available-16*GIB)//8
+
+
+def surface_plan(info, frames, base, grid_side=512):
+    """Joint host budget for immutable references and in-flight targets."""
+    from math import prod
+    room = max(0, info['available_bytes']-4*GIB)
+    depth = sum(prod(f['depth_shape'])*4 for f in frames)
+    masks = sum(min(prod(f['rgb_shape'][:2]), grid_side**2)*r.get('mask_count', 255)
+                for f,r in zip(frames, base))
+    budget = min(room//3, (depth+masks))
+    depth_cache = min(depth, budget//4)
+    mask_cache = min(masks, budget-depth_cache)
+    depth_cache = min(depth, budget-mask_cache)
+    # Include simultaneous decompression, output stacks, reference projections
+    # and candidate workspaces. A single large image is never multiplied by CPU count.
+    pixels = max(prod(f['rgb_shape'][:2]) for f in frames)
+    task = max(512*1024**2, pixels*255*6 + min(pixels, grid_side**2)*4096)
+    # Per-process reference caches must each accommodate a useful camera window.
+    # Avoid process startup for small jobs; count aggregate budgets only once.
+    frame_bytes = max(1, masks//len(frames))
+    workers = max(1, min(6, info['cpu_slots']//3, len(frames)//8,
+                         mask_cache//(32*frame_bytes), (room-budget)//task))
+    return dict(workers=workers, depth_bytes=depth_cache, mask_bytes=mask_cache, task_bytes=task)
+
+
 def gpu_plan(free, available):
     # Inputs are actual headroom on the current CUDA device and host. All
     # values are execution ceilings, not allocations or predicted speedups.
@@ -292,8 +347,10 @@ def gpu_plan(free, available):
             prompts = count
     # Small mask-pooling tiles need far less VRAM than a second full decoder.
     pool = max(32 if gpu >= 4*GIB and host >= 3*GIB else 16, min(64,16*factor))
-    return dict(max_prompts=prompts, max_images=factor, projection_rows=262144*factor,
-                pool_masks=pool, max_pairs=factor)
+    # Pair count is a trial ceiling, not an allocation. Recheck after model load.
+    pairs = 8 if gpu >= 11*GIB and host >= 16*GIB else factor
+    return dict(max_prompts=prompts, projection_rows=262144*factor,
+                pool_masks=pool, max_pairs=pairs)
 
 
 def cuda_plan(torch, stage):
@@ -314,7 +371,8 @@ if __name__ == '__main__':
     info = hardware()
     topo = cpu_topology()
     print(json.dumps({**info, **topo, **cpu_plan('segmentation', info['cpu_slots'], topo),
-                      'cache_bytes':cache_budget(info['available_bytes'])}, indent=2))
+                      'scratch_limit_bytes':scratch_plan(info['available_bytes'])[1],
+                      'token_limit_bytes':token_cache_limit(info['available_bytes'])}, indent=2))
     import torch
     if torch.cuda.is_available():
         free, total = torch.cuda.mem_get_info()

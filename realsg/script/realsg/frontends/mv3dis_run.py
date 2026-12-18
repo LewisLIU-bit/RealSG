@@ -18,7 +18,7 @@ sys.path.insert(0,str(ROOT/'realsg/script'))
 sys.path.insert(0,str(UPSTREAM))
 from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids
 from realsg.mv3dis_lineage import capture_mask_updates
-from realsg.execution_tuning import query_workers, cuda_plan, automatic, hardware, GIB
+from realsg.execution_tuning import query_workers, cuda_plan, automatic, hardware, GIB, scratch_plan, device_budget
 from realsg.mv3dis_trace import capture_complete_mv_trace, stable_geometry_order
 from mv3dis_main import ScanNetMV3DIS,build_argument_parser
 from helpers import mv3dis_utils as utils
@@ -37,11 +37,11 @@ class _ScratchArray(np.ndarray):
 
 
 class ScratchBudget:
-    """Limit cumulative host allocations, including maps not yet fully touched."""
+    """Limit live host allocations, including maps not yet fully touched."""
     def __init__(self):
         free = hardware()['available_bytes'] if automatic() else 0
-        self.reserve = max(5*GIB, free//4)
-        self.limit = max(0, free-self.reserve)//2
+        self.reserve, self.limit = scratch_plan(free)
+        self.live = self.peak = 0
         self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
         self.resident = {}
         self.edges = self.skipped = self.column_peak = self.knn_hits = 0
@@ -52,13 +52,18 @@ class ScratchBudget:
         # Keep capacity for repeated N x M visibility/weight passes even if
         # masks arrive first. Never pin the entire scan or depend on swap.
         ceiling = self.limit//5 if name in ('depth_images','frame_masks') else self.limit
-        if (size and self.used + size <= ceiling and
+        if (size and self.live + size <= ceiling and
                 hardware()['available_bytes'] >= self.reserve + size):
             try:
                 data = np.zeros(shape, dtype=dtype, order=order).view(_ScratchArray)
             except MemoryError:
                 pass
             else:
+                # Return capacity only when the owning ndarray and all views die.
+                import weakref
+                self.live += size
+                self.peak = max(self.peak, self.live)
+                weakref.finalize(data.base, self._release, size)
                 self.used += size
                 self.resident[name] = self.resident.get(name, 0) + size
                 return data
@@ -66,8 +71,11 @@ class ScratchBudget:
             self.mapped += size
         return None
 
+    def _release(self, size):
+        self.live -= size
+
     def report(self):
-        return dict(host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
+        return dict(host_peak_bytes=self.peak, host_live_bytes=self.live, host_limit_bytes=self.limit, host_reserve_bytes=self.reserve,
                     host_allocated_bytes=self.used, file_backed_bytes=self.mapped,
                     host_arrays=self.resident, gpu_point_bytes=self.gpu_points,
                     gpu_mask_frames=self.gpu_frames, knn_cache_hits=self.knn_hits, edge_visits=self.edges,
@@ -79,7 +87,7 @@ def device_cache(data, size, workspace):
     if not automatic() or not torch.cuda.is_available():
         return None
     free = torch.cuda.mem_get_info(utils.device)[0]
-    if size + workspace > max(0, free - 2*GIB)//2:
+    if size + workspace > device_budget(free):
         return None
     try:
         return data()
@@ -278,7 +286,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             column_limit = 128
             if automatic():
                 free = hardware()['available_bytes']
-                room = min(GIB, max(0, free-self.scratch.reserve)//8)
+                room = min(3*GIB, max(0, free-self.scratch.reserve)//8)
                 column_limit = max(1, min(node_count, room//max(1,column_bytes)))
             column_matrix.sum_duplicates()
             def column_values(neighbor):

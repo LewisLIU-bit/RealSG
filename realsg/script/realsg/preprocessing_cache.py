@@ -148,7 +148,7 @@ def algorithm_assets(*, progress=None):
              "frontends/mv3dis_run.py", "color_superpoints.py", "color_superpoints.cpp", "stages/spatial_layout_prediction.py")
     paths = [SCRIPT / "realsg" / name for name in names]
     paths.extend(SCRIPT / "realsg" / p for p in ("mask_source.py", "frontends/granular_masks.py",
-                                                "frontends/surface_consensus.py"))
+                                                "frontends/surface_consensus.py", "frontends/adaptive_decode.py"))
     model_dirs = [mask_source.upstream()/"sam2"/name for name in ("sam2", "training")]
     for folder in (*model_dirs, SCRIPT / "thirdparty/MV3DIS",
                    SCRIPT / "thirdparty/aq3d_segmentator/csrc"):

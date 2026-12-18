@@ -153,35 +153,94 @@ def save_base(frame, out, rotate, shape, parts, audit, times, peak):
     return row
 
 
+def _surface_job(scene, index, out, policy, binding):
+    from . import surface_consensus
+    frame, row = scene.frames[index], scene.base_rows[index]
+    fid = frame['frame_id']
+    dst, receipt = out/(fid+'.npz'), out/(fid+'.json')
+    saved = load_frame_checkpoint(frame, dst, receipt)
+    if saved is not None:
+        check_parts_receipt(policy, saved)
+        check_surface_receipt(saved, policy['observations'])
+        if saved['surface_refinement'].get('base_binding') == binding:
+            return saved, False
+    start = time.perf_counter()
+    if 'shared_parts' not in row:
+        base = json.loads((out/'base'/(fid+'.json')).read_text())
+        if any(base[k] != row[k] for k in ('frame_id', 'mask_path', 'mask_sha256')):
+            raise ValueError('AMG base receipt changed during surface refinement')
+        check_parts_receipt(policy, base)
+        row = base
+    with np.load(row['mask_path'], allow_pickle=False) as archive:
+        masks, scores, stability = (archive[k] for k in ('masks','scores','stability_scores'))
+    timing = {'surface_read':time.perf_counter()-start}
+    refined, audit = surface_consensus.refine(scene, index, masks, policy['shared_parts'],
+                                              row['shared_parts']['input_count'], timing)
+    saved = save_surface(row, refined, scores, stability, audit, timing, policy['observations'],
+                         binding, dst, receipt)
+    return saved, True
+
+
+def _init_surface(source, frames, base, out, policy, binding, plan):
+    import cv2
+    from .amg_surface import SurfaceViews
+    cv2.setNumThreads(1)
+    global _context
+    _context = (SurfaceViews(source, frames, base, plan=plan), out, policy, binding, plan['task_bytes'])
+
+
+def _process_target(index):
+    from ..execution_tuning import require_host_space
+    scene, out, policy, binding, cost = _context
+    require_host_space(cost)
+    return _surface_job(scene, index, out, policy, binding)
+
+
 def publish_refined(source, frames, base, out, policy, streams):
-    from realsg.frontends import amg_surface, surface_consensus
-    from realsg.progress import report
-    observations = policy['observations']
-    scene = amg_surface.SurfaceViews(source, frames, base)
-    base_binding = hashlib.sha256(json.dumps([
+    from collections import deque
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+    from ..execution_tuning import automatic, hardware, surface_plan, require_host_space, GIB
+    from ..progress import report
+    from . import amg_surface
+    binding = hashlib.sha256(json.dumps([
         (r['frame_id'], r['mask_sha256']) for r in base]).encode()).hexdigest()
-    final = [None]*len(frames)
-    for index, (frame, row) in enumerate(zip(frames, base)):
-        report(index, len(frames), 'frames', 'AMG surface refinement')
-        fid = frame['frame_id']
-        dst, receipt = out/(fid+'.npz'), out/(fid+'.json')
-        saved = load_frame_checkpoint(frame, dst, receipt)
-        if saved is not None:
-            check_parts_receipt(policy, saved)
-            check_surface_receipt(saved, observations)
-            if saved['surface_refinement'].get('base_binding') == base_binding:
-                final[index] = saved
-                continue
-        start = time.perf_counter()
-        with np.load(row['mask_path'], allow_pickle=False) as archive:
-            masks, scores, stability = (archive[k] for k in ('masks','scores','stability_scores'))
-        parts = row['shared_parts']
-        timing = {'surface_read':time.perf_counter()-start}
-        refined, audit = surface_consensus.refine(scene, index, masks, policy['shared_parts'],
-                                                  parts['input_count'], timing)
-        streams.submit(final, index, 2*refined.nbytes, save_surface, row, refined, scores, stability,
-                       audit, timing, observations, base_binding, dst, receipt)
-    streams.flush()
+    plan = (surface_plan(hardware(), frames, base, amg_surface.POLICY['max_grid_side']) if automatic()
+            else dict(workers=1, task_bytes=0))
+    streams.surface_plan = plan
+    print(json.dumps(dict(event='surface_resources', **plan)), flush=True)
+    final = []
+    def consume(result):
+        row, written = result
+        streams.written += int(written)
+        final.append(row)
+        report(len(final), len(frames), 'frames', 'AMG surface refinement')
+
+    report(0, len(frames), 'frames', 'AMG surface refinement')
+    if plan['workers'] == 1:
+        scene = amg_surface.SurfaceViews(source, frames, base, plan=plan)
+        for index in range(len(frames)):
+            if plan['task_bytes']:
+                require_host_space(plan['task_bytes'])
+            consume(_surface_job(scene, index, out, policy, binding))
+    else:
+        # Never fork a process owning CUDA. Workers read immutable partitions
+        # and atomically publish disjoint targets. Only receipts cross the pipe.
+        calibration = {k: source[k] for k in ('policy', 'camera_extrinsics', 'depth_type', 'depth_scale',
+                                             'intrinsics_rgb', 'intrinsics_depth', 'length_unit')}
+        # Send paths instead of copying all per-mask histories into every worker.
+        references = [{k: r[k] for k in ('frame_id', 'mask_path', 'mask_sha256')} for r in base]
+        init = (calibration, frames, references, out, policy, binding, plan)
+        todo = deque()
+        with ProcessPoolExecutor(plan['workers'], mp_context=get_context('spawn'),
+                                 initializer=_init_surface, initargs=init) as pool:
+            for index in range(len(frames)):
+                while todo and (len(todo) >= plan['workers'] or
+                                hardware()['available_bytes'] < 2*GIB + (len(todo)+1)*plan['task_bytes']):
+                    consume(todo.popleft().result())
+                todo.append(pool.submit(_process_target, index))
+            while todo:
+                consume(todo.popleft().result())
     report(len(frames), len(frames), 'frames', 'AMG surface refinement', force=True)
     return final
 

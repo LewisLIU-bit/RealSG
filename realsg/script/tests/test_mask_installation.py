@@ -61,7 +61,7 @@ class ArchiveTests(unittest.TestCase):
             base.mkdir()
             rgb = out/'test.rgb'
             rgb.write_bytes(b'synthetic')
-            frame = dict(frame_id='test', rgb=str(rgb), rgb_shape=[20, 12, 3])
+            frame = dict(frame_id='test', rgb=str(rgb), rgb_shape=[20, 12, 3], depth_shape=[20, 12])
             child = np.indices((12, 20))[1] < 6
             parts, audit = amg_parts.decompose([dict(segmentation=m, predicted_iou=.8, stability_score=.9)
                                                 for m in (np.ones_like(child), child)])
@@ -74,11 +74,10 @@ class ArchiveTests(unittest.TestCase):
                 masks = z['masks']
                 np.testing.assert_array_equal(masks.sum(0), np.ones((20, 12)))
                 np.testing.assert_array_equal(masks[1], np.rot90(child))
-            streams = Mock()
-            def write(rows, index, size, fn, *args):
-                rows[index] = fn(*args)
-            streams.submit.side_effect = write
+            streams = Mock(written=0)
             with patch('realsg.frontends.amg_surface.SurfaceViews') as views:
+                views.return_value.frames = [frame]
+                views.return_value.base_rows = [row]
                 views.return_value.correspondences.return_value = []
                 views.return_value.guides.return_value = []
                 views.return_value.sibling_votes.return_value = []
@@ -86,5 +85,5 @@ class ArchiveTests(unittest.TestCase):
                 args = ({}, [frame], [row], out, policy, streams)
                 published = mask_archive.publish_refined(*args)
                 self.assertEqual(mask_archive.publish_refined(*args), published)
-                streams.submit.assert_called_once()
+                self.assertEqual(streams.written, 1)
                 self.assertEqual(published[0]['surface_refinement']['lineage'], [0, 1])
