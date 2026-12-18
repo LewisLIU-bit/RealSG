@@ -851,7 +851,9 @@ def main():
           ["segmentation/min200/instance_labels.npy",
            "segmentation/min200/proposal_manifest.json"],
           [geometric_source, out / "amg/mask_manifest.json", superpoints,
-           SCRIPT/'realsg/color_superpoints.py',SCRIPT/'realsg/color_superpoints.cpp'])
+           SCRIPT/'realsg/color_superpoints.py',SCRIPT/'realsg/color_superpoints.cpp',
+           SCRIPT/'realsg/frontends/region_growth_native.py',
+           SCRIPT/'realsg/frontends/region_growth.cpp'])
     batched = policy.get('target_response_schema') == 'coarse_names_v2'
     plan_outputs = ['prepared/eligible_owner.npy'] if batched else []
     target_code = [SCRIPT/'realsg/coarse_names.py'] if batched else []

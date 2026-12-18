@@ -14,6 +14,8 @@ UPSTREAM_COMMIT='cd6583ec507ad6365a9e30bc94192e254d2d0002'
 HF_REVISION='769237c4f6e8efc244c7a262db54828398e916da'
 REPO=Path(__file__).resolve().parents[1]/'thirdparty/segmast3r'
 CHECKPOINT=installed_path('segmast3r_checkpoint', '/home/lewisliu/models/segmast3r/segmast3r_spp.ckpt')
+REFERENCE_MASK_PIXELS = 256 * 192
+GPU_MASK_CACHE_VERSION = 'nearest_mask_cache_v1'
 
 MODEL_PYTHON=installed_path('segmast3r_python', Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python')
 
@@ -38,6 +40,11 @@ class SegMASt3RAdapter:
 
         self.tokens = OrderedDict()
         self.mask_planes = OrderedDict()
+        self.gpu_mask_cache = OrderedDict()
+        self.gpu_mask_cache_bytes = 0
+        self.gpu_mask_cache_peak = 0
+        self.gpu_mask_cache_hits = 0
+        self.gpu_mask_cache_misses = 0
         self.mask_working_set = 0
         self.frame_costs = {}
         self.mask_promotions = 0
@@ -68,6 +75,8 @@ class SegMASt3RAdapter:
         self.tokens.clear()
         self.mask_planes.clear()
         self.mask_bytes = self.token_bytes = 0
+        self.gpu_mask_cache.clear()
+        self.gpu_mask_cache_bytes = 0
 
     def unload(self):
         self.release_tokens()
@@ -256,6 +265,10 @@ class SegMASt3RAdapter:
                     mask_cache_hits=self.mask_hits, mask_cache_misses=self.mask_misses,
                     evictions=self.evictions, disk_hits=self.disk_hits, fallbacks=self.fallbacks,
                     spilled_frames=self.spills, spill_bytes=self.spill_bytes,
+                    gpu_mask_cache_bytes=self.gpu_mask_cache_bytes,
+                    gpu_mask_cache_peak=self.gpu_mask_cache_peak,
+                    gpu_mask_cache_hits=self.gpu_mask_cache_hits,
+                    gpu_mask_cache_misses=self.gpu_mask_cache_misses,
                     encoded_frames=self.encoded,
                     reused_frames=self.reused, batches=len(self.timings),
                     inference_seconds=sum(t['seconds'] for t in self.timings),
@@ -384,6 +397,8 @@ class SegMASt3RAdapter:
         self.spills = self.spill_bytes = 0
         self.mask_hits = self.mask_misses = self.mask_peak = 0
         self.cache_peak = self.mask_evictions = self.dense_hits = self.packed_hits = self.mask_promotions = 0
+        self.gpu_mask_cache_bytes = self.gpu_mask_cache_peak = 0
+        self.gpu_mask_cache_hits = self.gpu_mask_cache_misses = 0
         self.limit_peak = self.cache_limit
         self.timings.clear()
         self.encoded = self.reused = 0
@@ -557,20 +572,88 @@ class SegMASt3RAdapter:
         for items in groups.values():
             with self._frame_masks(records[items[0][0]]['mask_source']) as (masks, width):
                 shape = (masks.shape[1], width or masks.shape[2])
+                source = records[items[0][0]]['mask_source']
+                high_resolution = int(shape[0]) * int(shape[1]) > REFERENCE_MASK_PIXELS
                 for start in range(0,len(items),self.pool_batch):
                     block=items[start:start+self.pool_batch]
                     need = len(block)*int(np.prod(shape))*4
                     if need >= 32*1024**2:
                         self.guard_host(need)
-                    values = np.empty((len(block), *shape), dtype=np.float32)
-                    for n, (_, j) in enumerate(block):
-                        values[n] = (masks[j] if width is None else
-                                     np.unpackbits(masks[j], axis=1, count=width))
-                    masks_gpu=torch.nn.functional.interpolate(torch.from_numpy(values).unsqueeze(1).cuda(),size=(size,size),mode='nearest').squeeze(1)
+                    cache_key = (GPU_MASK_CACHE_VERSION, source['sha256'],
+                                 tuple(int(x) for x in shape), int(size),
+                                 'nearest', tuple(int(j) for _, j in block))
+                    masks_gpu = self._gpu_mask_cache_get(cache_key) if high_resolution else None
+                    values = None
+                    if masks_gpu is None:
+                        values = np.empty((len(block), *shape), dtype=np.float32)
+                        for n, (_, j) in enumerate(block):
+                            values[n] = (masks[j] if width is None else
+                                         np.unpackbits(masks[j], axis=1, count=width))
+                        masks_gpu=torch.nn.functional.interpolate(
+                            torch.from_numpy(values).unsqueeze(1).cuda(),
+                            size=(size,size),mode='nearest').squeeze(1)
+                        if high_resolution:
+                            self._gpu_mask_cache_put(cache_key, masks_gpu)
+                    else:
+                        # The cache stores exact 0/1 nearest-neighbour planes
+                        # as uint8. Convert only the current block for the
+                        # published pooling operator.
+                        masks_gpu = masks_gpu.to(dtype=torch.float32)
                     valid=masks_gpu.flatten(1).sum(1)>0
                     pooled=self.pool(features,masks_gpu.unsqueeze(0)).squeeze(0).T.cpu().numpy().astype(np.float32)
                     valid_cpu = valid.cpu().numpy()
                     for n, (i, _) in enumerate(block):
                         if valid_cpu[n]:result[i]=pooled[n]
-                    del values, masks_gpu, valid, pooled
+                    if values is not None:
+                        del values
+                    del masks_gpu, valid, pooled
         return result
+
+    def _gpu_mask_cache_limit(self):
+        import torch
+        if not self.cache_masks or not torch.cuda.is_available():
+            return 0
+        try:
+            free = int(torch.cuda.mem_get_info()[0])
+        except (RuntimeError, ValueError):
+            return 0
+        # Keep a bounded fraction for the derived planes. The model and pair
+        # workspace retain priority, and cache admission remains best effort.
+        return max(0, min(2 * GIB, free // 6))
+
+    def _gpu_mask_cache_trim(self, required=0):
+        import torch
+        limit = self._gpu_mask_cache_limit()
+        while self.gpu_mask_cache and self.gpu_mask_cache_bytes + required > limit:
+            _, old = self.gpu_mask_cache.popitem(last=False)
+            self.gpu_mask_cache_bytes -= int(old.numel() * old.element_size())
+            del old
+        if self.gpu_mask_cache_bytes < 0:
+            self.gpu_mask_cache_bytes = 0
+
+    def _gpu_mask_cache_get(self, key):
+        value = self.gpu_mask_cache.get(key)
+        if value is None:
+            self.gpu_mask_cache_misses += 1
+            return None
+        self.gpu_mask_cache.move_to_end(key)
+        self.gpu_mask_cache_hits += 1
+        return value
+
+    def _gpu_mask_cache_put(self, key, value):
+        import torch
+        if not self.cache_masks or not torch.cuda.is_available():
+            return
+        compact = value.detach().to(dtype=torch.uint8).contiguous()
+        cost = int(compact.numel() * compact.element_size())
+        self._gpu_mask_cache_trim(cost)
+        if cost <= 0 or cost > self._gpu_mask_cache_limit():
+            del compact
+            return
+        old = self.gpu_mask_cache.pop(key, None)
+        if old is not None:
+            self.gpu_mask_cache_bytes -= int(old.numel() * old.element_size())
+            del old
+        self.gpu_mask_cache[key] = compact
+        self.gpu_mask_cache_bytes += cost
+        self.gpu_mask_cache_peak = max(self.gpu_mask_cache_peak, self.gpu_mask_cache_bytes)

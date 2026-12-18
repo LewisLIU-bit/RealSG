@@ -46,6 +46,7 @@ class ScratchBudget:
         self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
         self.resident = {}
         self.edges = self.skipped = self.column_peak = self.knn_hits = 0
+        self.sparse_point_observations = self.sparse_superpoint_observations = 0
 
     def allocate(self, name, dtype, shape, order='C'):
         from math import prod
@@ -86,7 +87,9 @@ class ScratchBudget:
                     host_allocated_bytes=self.used, file_backed_bytes=self.mapped,
                     host_arrays=self.resident, gpu_point_bytes=self.gpu_points,
                     gpu_mask_frames=self.gpu_frames, knn_cache_hits=self.knn_hits, edge_visits=self.edges,
-                    skipped_zero_weight_edges=self.skipped, peak_column_bytes=self.column_peak)
+                    skipped_zero_weight_edges=self.skipped, peak_column_bytes=self.column_peak,
+                    sparse_point_observations=self.sparse_point_observations,
+                    sparse_superpoint_observations=self.sparse_superpoint_observations)
 
 
 def device_cache(data, size, workspace):
@@ -120,6 +123,8 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self.scratch = ScratchBudget()
         self._map_counter=0
         self._graph_loaded=False
+        self._sparse_point_view=None
+        self._sparse_superpoint_view=None
         super().__init__(points,args)
 
     def _new_map(self,name,dtype,shape):
@@ -154,6 +159,8 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self._point_knn_cache=None
         self._graph_point_cache=None
         self._current_points_seen=None
+        self._sparse_point_view=None
+        self._sparse_superpoint_view=None
         self._streamed_color_pixels=None
         self.seg_direct_neighbors=None
         self.seg_indirect_neighbors=None
@@ -267,7 +274,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         super()._load_segment_data(*a,**kw)
         self._graph_loaded=True
 
-    def region_growth_scannet(self,adjacency,*a,**kw):
+    def _region_growth_python(self,adjacency,*a,**kw):
         if sparse.issparse(adjacency):
             threshold=a[0] if a else kw['threshold']
             seg_labels=kw.get('seg_labels',a[1] if len(a)>1 else None)
@@ -353,6 +360,28 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         finally:
             if isinstance(adjacency,np.memmap):self._discard_map(adjacency)
 
+    def region_growth_scannet(self,adjacency,*a,**kw):
+        threshold=a[0] if a else kw.get('threshold')
+        seg_labels=kw.get('seg_labels',a[1] if len(a)>1 else None)
+        if (sparse.issparse(adjacency) and automatic() and threshold is not None
+                and not getattr(self,'_debug_validate_region_members',False)):
+            try:
+                from realsg.frontends.region_growth_native import run as native_growth
+                labels,sizes,counters=native_growth(adjacency, self.distance_matrix,
+                                                     self.seg_member_count, threshold, seg_labels)
+                print(json.dumps({'event':'region_growth_native','nodes':int(adjacency.shape[0]),
+                                  'edges':int(adjacency.nnz),'affinity_calls':int(counters[0]),
+                                  'region_splits':int(counters[1]),
+                                  'unions':int(counters[2]),'exact_fallbacks':int(counters[3])}),
+                      flush=True)
+                from realsg.progress import report
+                report(adjacency.shape[0],adjacency.shape[0],'superpoints','region_growth')
+                return labels,sizes
+            except (OSError,RuntimeError,ValueError,MemoryError,AttributeError,TypeError) as error:
+                print(json.dumps({'event':'region_growth_native_fallback',
+                                  'error':type(error).__name__,'message':str(error)}),flush=True)
+        return self._region_growth_python(adjacency,*a,**kw)
+
     @staticmethod
     def _evict_maps(*values):
         """Release reclaimable file pages after a bounded sequential pass."""
@@ -381,6 +410,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         labels=self._new_map('point_masks',np.uint8,(self.N,M))
         weights=self._new_map('point_weights',np.float32,(self.N,M))
         color=self._new_map('color_pixels',color_dtype,(self.N,M,2))
+        sparse_rows=[]
         from realsg.progress import report
         with torch.no_grad():
             inverse=torch.linalg.inv(torch.as_tensor(poses,device=utils.device,dtype=torch.float32))
@@ -421,6 +451,9 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                     weights[lo:hi,frame]=np.where(visible,1-abs(z-captured)/tolerance,0)
                     labels[lo:hi,frame]=self.masks_2D[frame,y.clip(0,self.CH-1),x.clip(0,self.CW-1)]*visible
                     seen[lo:hi,frame]=visible
+                    visible_rows=np.flatnonzero(visible)
+                    if len(visible_rows):
+                        sparse_rows.append((frame, visible_rows + lo))
                     # Later consumers only use clipped RGB indices; visibility
                     # above still uses the original signed coordinates.
                     color[lo:hi,frame,0]=x.clip(0,self.CW-1)
@@ -429,6 +462,15 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                 if (frame+1)%16==0 or frame+1==M:self._evict_maps(color,seen,labels,weights)
                 if (frame+1)%50==0:print(json.dumps({'mv3dis_step':'projection_visibility','frames_done':frame+1,'frames':M}),flush=True)
         self._projected_color_pixels=color
+        by_frame=[[] for _ in range(M)]
+        for frame, rows in sparse_rows:
+            by_frame[frame].append(rows)
+        rows_by_frame=[np.concatenate(parts).astype(np.int64,copy=False) if parts else np.empty(0,np.int64)
+                       for parts in by_frame]
+        self._sparse_point_view={'n_points':self.N,'frames':M,'rows':rows_by_frame,
+                                 'visible_observations':int(sum(len(x) for x in rows_by_frame)),
+                                 'dense_observations':int(self.N*M)}
+        self.scratch.sparse_point_observations=self._sparse_point_view['visible_observations']
         return labels,seen,weights
 
     def get_points_label_seen(self,depths,pts_cam,color_pixels,depth_pixels,vis_dis,M=0):
@@ -494,11 +536,19 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             member_rank[ids]=np.arange(len(ids));member_count[sid]=len(ids)
         from realsg.progress import report
         valid=point2seg>=0
+        sparse_view=getattr(self,'_sparse_point_view',None)
+        use_sparse=(sparse_view is not None and sparse_view.get('n_points')==self.N
+                    and sparse_view.get('frames')==frame_count
+                    and len(sparse_view.get('rows',()))==frame_count)
         report(0,frame_count,'frames','mask_visibility_counts')
         for frame in range(frame_count):
-            seen=np.asarray(points_seen[:,frame],bool)&valid
+            if use_sparse:
+                seen=np.asarray(sparse_view['rows'][frame],np.int64)
+                seen=seen[valid[seen]]
+            else:
+                seen=np.flatnonzero(np.asarray(points_seen[:,frame],bool)&valid)
             visible_counts[:,frame]=np.bincount(point2seg[seen],minlength=seg_num)
-            visible_weight_counts[:,frame]=np.bincount(point2seg[valid],weights=np.asarray(weight_points[:,frame])[valid],minlength=seg_num)
+            visible_weight_counts[:,frame]=np.bincount(point2seg[seen],weights=np.asarray(weight_points[:,frame])[seen],minlength=seg_num)
             report(frame+1,frame_count,'frames','mask_visibility_counts')
             if (frame+1)%16==0 or frame+1==frame_count:self._evict_maps(points_seen,weight_points)
         selected_frames=visible_weight_counts/np.maximum(member_count[:,None],1)>iou
@@ -508,7 +558,9 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         cursor=0
         report(0,frame_count,'frames','mask_visibility_coordinates')
         for frame in range(frame_count):
-            ids=np.flatnonzero(np.asarray(points_seen[:,frame],bool)&valid)
+            ids=(np.asarray(sparse_view['rows'][frame],np.int64) if use_sparse
+                 else np.flatnonzero(np.asarray(points_seen[:,frame],bool)))
+            ids=ids[valid[ids]]
             ids=ids[selected_frames[point2seg[ids],frame]]
             if not len(ids):
                 report(frame+1,frame_count,'frames','mask_visibility_coordinates')
@@ -533,6 +585,19 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             report(frame+1,frame_count,'frames','mask_visibility_coordinates')
             if (frame+1)%16==0 or frame+1==frame_count:self._evict_maps(points_seen,weight_points,color_pixels,coords_map,weights_map)
         if cursor!=total:raise RuntimeError('Packed visibility coordinate count mismatch')
+        active=np.flatnonzero(visible_counts.sum(axis=1)>0).astype(np.int32)
+        offsets=np.zeros(frame_count+1,np.int64)
+        super_ids=[]
+        for frame in range(frame_count):
+            ids=np.flatnonzero(visible_counts[:,frame]>0).astype(np.int32)
+            super_ids.append(ids);offsets[frame+1]=offsets[frame]+len(ids)
+        self._sparse_superpoint_view={'frame_offsets':offsets,
+            'superpoint_indices':np.concatenate(super_ids) if super_ids else np.empty(0,np.int32),
+            'visible_counts':visible_counts[np.concatenate(super_ids),np.repeat(np.arange(frame_count),np.diff(offsets))] if super_ids and offsets[-1] else np.empty(0,np.float64),
+            'weight_sums':visible_weight_counts[np.concatenate(super_ids),np.repeat(np.arange(frame_count),np.diff(offsets))] if super_ids and offsets[-1] else np.empty(0,np.float64),
+            'active_superpoints':int(len(active)),
+            'dense_superpoint_observations':int(seg_num*frame_count)}
+        self.scratch.sparse_superpoint_observations=int(offsets[-1])
         return visible_counts,visible_coords,visible_weight_counts,visible_weight_coords
 
     def update_masks_bounded(self,mask_list,keep_indices,mask_weights):

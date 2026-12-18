@@ -4,6 +4,8 @@ import gc
 import json
 from pathlib import Path
 import time
+from concurrent.futures import ThreadPoolExecutor
+from collections import deque
 
 import cv2
 import numpy as np
@@ -121,7 +123,16 @@ def proposals(generator, image):
     return items, counts+[len(items)]
 
 
-def generate_frame(generator, image, recipe, batch, retry, prepare=None):
+def _finish_frame(items, counts, recipe, shape, batch, binary):
+    parts, audit = amg_parts.decompose(items, recipe)
+    if len(parts) > recipe['max_masks'] or not np.array_equal(
+            union(items, shape[:2]), union(parts, shape[:2])):
+        raise ValueError('Shared AMG decomposition changed coverage or exceeded the mask limit')
+    audit.update(points_per_batch=batch, binary_masks=binary, cumulative_counts=counts)
+    return parts, audit
+
+
+def generate_frame(generator, image, recipe, batch, retry, prepare=None, *, raw=False):
     import torch
     generator.binary_masks = getattr(generator, 'binary_masks', False) is True
     try:
@@ -146,12 +157,9 @@ def generate_frame(generator, image, recipe, batch, retry, prepare=None):
             retry(batch)
     finally:
         generator.predictor.reset_predictor()
-    parts, audit = amg_parts.decompose(items, recipe)
-    if len(parts) > recipe['max_masks'] or not np.array_equal(
-            union(items, image.shape[:2]), union(parts, image.shape[:2])):
-        raise ValueError('Shared AMG decomposition changed coverage or exceeded the mask limit')
-    audit.update(points_per_batch=batch, binary_masks=generator.binary_masks, cumulative_counts=counts)
-    return parts, audit
+    if raw:
+        return items, counts, batch, generator.binary_masks
+    return _finish_frame(items, counts, recipe, image.shape, batch, generator.binary_masks)
 
 
 def generate_base(frames, out, policy, streams, calibrate=False):
@@ -160,6 +168,38 @@ def generate_base(frames, out, policy, streams, calibrate=False):
     rows = [None]*len(frames)
     rotate = policy['rotate_clockwise90_for_model']
     generator = None
+    # The GPU decoder stays ordered and single-owner.  On the measured 24-core
+    # host four CPU decomposition jobs overlap the decoder without changing
+    # candidate order.  Smaller hosts scale down conservatively.
+    post_workers = min(4, max(1, (hardware()['cpu_slots'] + 5) // 6)) if automatic() else 1
+    pending = deque()
+    post_pool = ThreadPoolExecutor(post_workers, thread_name_prefix='amg-post') if post_workers > 1 else None
+
+    def run_post(args):
+        started = time.perf_counter()
+        result = _finish_frame(*args)
+        return result[0], result[1], time.perf_counter() - started
+
+    def submit_post(index, image, items, counts, batch, binary, read_time, peak, timing):
+        args = (items, counts, policy['shared_parts'], image.shape, batch, binary)
+        future = post_pool.submit(run_post, args) if post_pool else None
+        pending.append((index, future, args, read_time, peak, timing))
+
+    def consume_post(force=False):
+        while pending and (force or len(pending) >= post_workers):
+            index, future, args, read_time, peak, timing = pending.popleft()
+            if future is not None:
+                parts, audit, cpu_elapsed = future.result()
+            else:
+                started = time.perf_counter()
+                parts, audit = _finish_frame(*args)
+                cpu_elapsed = time.perf_counter() - started
+            timing = dict(timing, cpu_mask_decompose=cpu_elapsed)
+            timing.pop('adaptive_started', None)
+            image_shape = args[3]
+            size = 3*len(parts)*image_shape[0]*image_shape[1] + 3*image_shape[0]*image_shape[1]
+            streams.submit(rows, index, size, archive.save_base, frames[index], out, rotate,
+                           image_shape, parts, audit, timing, peak)
     def prepare(generator, image):
         (batch, binary), trials = adaptive_decode.calibrate(generator, image, decode, policy['points_per_batch'])
         policy.update(points_per_batch=batch, binary_masks=binary)
@@ -197,20 +237,25 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         generator.binary_masks = binary
         require_host_space(4*policy['shared_parts']['max_masks']*image.shape[0]*image.shape[1])
         torch.cuda.reset_peak_memory_stats()
-        start = time.perf_counter()
         with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
             def retry_batch(n):
                 archive.atomic_json(retry_path, dict(batch=n, binary_masks=generator.binary_masks))
-            parts, audit = generate_frame(generator, image, policy['shared_parts'], batch, retry_batch,
-                                          prepare if calibrate else None)
+            adaptive_started = time.perf_counter()
+            items, counts, used_batch, used_binary = generate_frame(
+                generator, image, policy['shared_parts'], batch, retry_batch,
+                prepare if calibrate else None, raw=True)
             calibrate = False
         peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
-        timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter()-start)
-        size = 3*len(parts)*image.shape[0]*image.shape[1] + image.nbytes
-        streams.submit(rows, index, size, archive.save_base, frame, out, rotate, image.shape,
-                       parts, audit, timing, peak)
-        del parts
+        timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter()-adaptive_started,
+                      adaptive_started=adaptive_started)
+        submit_post(index, image, items, counts, used_batch, used_binary, read_time, peak, timing)
+        consume_post()
+        del items
+    while pending:
+        consume_post(force=True)
     streams.flush()
+    if post_pool:
+        post_pool.shutdown(wait=True, cancel_futures=True)
     return rows
 
 

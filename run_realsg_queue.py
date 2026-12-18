@@ -123,7 +123,8 @@ def packaged_scene(output_path):
 
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
-                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=24):
+                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=24,
+                  allow_heavy_overlap=False):
     labels = [f'{i + 1}/{len(scenes)} {inp.name}' for i, (inp, _) in enumerate(scenes)]
     outputs={key: out for key, (_, out) in zip(labels, scenes)}
     if workspace and not os.environ.get('WSL_DISTRO_NAME'):
@@ -133,7 +134,8 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
     events = queue.Queue()
     jobs = {}; completed = set(); threads = []; failed = {}
     # Abstract local socket: no queue log, PID file or temporary pathname.
-    broker = ResourceBroker(reserve_ram=min_memory_gb, reserve_gpu=min_gpu_gb)
+    broker = ResourceBroker(reserve_ram=min_memory_gb, reserve_gpu=min_gpu_gb,
+                            allow_heavy_overlap=allow_heavy_overlap)
     stopping = {'signal': None, 'deadline': None}
     failure = 0; next_index = 0; next_resource_check = 0.0; waiting_announced = False
 
@@ -213,7 +215,7 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                 active = [i for i in jobs if i not in completed]
                 active_count = len(active)
                 can_start = next_index < len(scenes) and (not active or (
-                    max_active == 2 and len(active)==1 and broker.can_overlap(active[0])))
+                    max_active > 1 and len(active) < max_active and broker.can_overlap(active[0])))
                 if not active:next_resource_check=0.0
                 now = time.monotonic()
                 if can_start and now >= next_resource_check:
@@ -305,8 +307,8 @@ def main(argv=None):
     parser.add_argument('--min-free-memory-gb', type=float, default=2.0)
     parser.add_argument('--min-free-gpu-gb', type=float, default=1.0)
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
-    parser.add_argument('--queue-mode',choices=['serial','overlap'],default='serial',
-                        help='Run one at a time (default), or allow one successor during fine_seeds')
+    parser.add_argument('--queue-mode',choices=['serial','overlap','throughput'],default='serial',
+                        help='serial keeps one heavy scene, overlap overlaps a successor during fine_seeds, throughput admits up to two resource-safe heavy scenes')
     parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.seed_max_mib < 1:
@@ -339,10 +341,12 @@ def main(argv=None):
 
 def dispatch_queue(args, scenes):
     """Run either queue mode inside the same temporary credential scope."""
-    limit=2 if args.queue_mode=='overlap' else 1
+    limit=1 if args.queue_mode=='serial' else 2
+    allow_heavy_overlap=args.queue_mode=='throughput'
     print(f'queue: {len(scenes)} scene(s); mode={args.queue_mode}; max active={limit}',flush=True)
     options=dict(force_resume=args.resume,max_frames=args.max_frames,seed_max_mib=args.seed_max_mib,min_memory_gb=args.min_free_memory_gb,
-                 min_gpu_gb=args.min_free_gpu_gb,poll_seconds=args.resource_poll_seconds,max_active=limit)
+                 min_gpu_gb=args.min_free_gpu_gb,poll_seconds=args.resource_poll_seconds,max_active=limit,
+                 allow_heavy_overlap=allow_heavy_overlap)
     if args.local_work_root:
         from realsg.local_workspace import _workspace_lock
         work=Path(args.local_work_root).expanduser().resolve()

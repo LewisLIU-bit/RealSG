@@ -183,7 +183,7 @@ class Budget:
 
 class ResourceBroker:
     def __init__(self,reserve_ram=2.,reserve_gpu=1.,sampler=snapshot,capacity_sampler=total_capacity,
-                 idle_timeout_s=120.,heartbeat_s=1.):
+                 idle_timeout_s=120.,heartbeat_s=1.,allow_heavy_overlap=False):
         self.budget=Budget(reserve_ram,reserve_gpu);self.sampler=sampler
         self.address='\0realsg-resources-'+str(os.getpid())+'-'+str(time.monotonic_ns())
         self.server=socket.socket(socket.AF_UNIX);self.server.bind(self.address);self.server.listen()
@@ -191,6 +191,7 @@ class ResourceBroker:
         self.capacity=None;self.capacity_sampler=capacity_sampler;self.idle_timeout_s=idle_timeout_s
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
         self.active_scenes=set();self.seed_window=None
+        self.allow_heavy_overlap=bool(allow_heavy_overlap)
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
     def env_address(self):return '@'+self.address[1:]
@@ -218,9 +219,13 @@ class ResourceBroker:
 
     def can_overlap(self,index):
         with self.lock:
+            if self.allow_heavy_overlap:
+                return index in self.active_scenes
             return self.active_scenes=={index} and self.seed_window==index
 
     def _priority_wait(self,req):
+        if self.allow_heavy_overlap:
+            return None
         # Keep the oldest scene's place even between leases (validation,
         # checkpoint commits, packaging). A running younger stage can finish.
         order=req.get('scene_order',0)
@@ -323,7 +328,7 @@ class ResourceBroker:
                 decision['reason']='earlier_scene_priority'
                 decision['blocking_stage']=blocker['stage']
                 decision['blocking_scene_order']=blocker.get('scene_order',0)
-            if blocker is None:
+            if blocker is None and not self.allow_heavy_overlap:
                 decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus)
             if decision['reason'] is not None:
                 self._waiting(conn,decision,now)

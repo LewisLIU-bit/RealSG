@@ -16,6 +16,26 @@ POLICY = {
 }
 
 
+def _mask_bbox(mask):
+    """Return a half-open bounding box without changing mask semantics."""
+    ys, xs = np.nonzero(mask)
+    if not len(xs):
+        return 0, 0, 0, 0
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _intersection_count(first, second, boxes):
+    """Count an intersection in its exact ROI, preserving integer arithmetic."""
+    x0, y0, x1, y1 = boxes[id(first)]
+    u0, v0, u1, v1 = boxes[id(second)]
+    left, top = max(x0, u0), max(y0, v0)
+    right, bottom = min(x1, u1), min(y1, v1)
+    if left >= right or top >= bottom:
+        return 0
+    return int(np.count_nonzero(first[top:bottom, left:right] &
+                                second[top:bottom, left:right]))
+
+
 def _parts(mask, minimum, limit):
     """Split substantial islands; leave sub-threshold specks with the body."""
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
@@ -44,6 +64,7 @@ def decompose(anns, cfg=POLICY):
              'splits': [], 'budget_skips': [], 'outputs': []}
     masks = [np.asarray(a['segmentation'], dtype=bool) for a in anns]
     areas = [int(m.sum()) for m in masks]
+    boxes = {id(mask): _mask_bbox(mask) for mask in masks}
     jobs = []
     # Work largest first. If a parent is fully covered by smaller candidates,
     # their own decomposition must also conserve coverage (strictly smaller DAG).
@@ -59,11 +80,20 @@ def decompose(anns, cfg=POLICY):
             remaining = component
             area = int(component.sum())
             children = []
+            component_box = _mask_bbox(component)
+            boxes[id(component)] = component_box
             if area >= cfg['min_parent_px']:
                 for j, child_area in enumerate(areas):
                     if not 0 < child_area <= area * cfg['max_child_fraction']:
                         continue
-                    hit = int(np.count_nonzero(component & masks[j]))
+                    if (component_box[2] <= boxes[id(masks[j])][0] or
+                            boxes[id(masks[j])][2] <= component_box[0] or
+                            component_box[3] <= boxes[id(masks[j])][1] or
+                            boxes[id(masks[j])][3] <= component_box[1]):
+                        continue
+                    # The ROI path is exact and the full-frame path remains
+                    # the semantic reference for non-overlap.
+                    hit = _intersection_count(component, masks[j], boxes)
                     if hit >= cfg['containment'] * child_area:
                         if not children:
                             remaining = component.copy()
@@ -98,6 +128,7 @@ def _remove_containers(anns, audit, minimum, budget):
     kept = []
     outputs = audit['outputs']
     audit['removed_duplicates'] = []
+    boxes = {id(a['segmentation']): _mask_bbox(a['segmentation']) for a in anns}
     # Requeue each residual by its new (strictly smaller) area. It may itself
     # be nested in an earlier observation, so always test both directions.
     queue = [(a['area'], i, i, a, outputs[i]) for i, a in enumerate(anns)]
@@ -108,7 +139,13 @@ def _remove_containers(anns, audit, minimum, budget):
         mask = ann['segmentation']
         for j, (other, other_record, other_index) in enumerate(kept):
             child = other['segmentation']
-            overlap = np.count_nonzero(child & mask)
+            child_box = boxes[id(child)]
+            mask_box = boxes[id(mask)]
+            if (child_box[2] <= mask_box[0] or mask_box[2] <= child_box[0] or
+                    child_box[3] <= mask_box[1] or mask_box[3] <= child_box[1]):
+                overlap = 0
+            else:
+                overlap = _intersection_count(child, mask, boxes)
             if overlap != min(area, other['area']):
                 continue
             if area == other['area']:
@@ -127,6 +164,7 @@ def _remove_containers(anns, audit, minimum, budget):
             budget -= len(parts) - 1
             for part in parts:
                 trimmed = {**ann, 'segmentation': part, 'area': int(part.sum())}
+                boxes[id(part)] = _mask_bbox(part)
                 heapq.heappush(queue, (trimmed['area'], index, serial, trimmed,
                                        {**record, 'trimmed': True}))
                 serial += 1
