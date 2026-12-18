@@ -866,7 +866,7 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
         config.setdefault('levels',{'coarse':{'map':primary[map_name]['path'],'ply':primary[cloud_name]['path']}})
         config['levels']['coarse_objects'] = {'map':primary[object_map]['path'],'ply':primary[object_cloud]['path'],
             'excludes_envelope':True,'derived_from':'coarse','same_node_ids':True}
-        instructions += '\nCoarse objects (wall, ceiling, and floor nodes and points excluded; original node IDs retained):\n\n```bash\n' + shlex.join(object_argv) + '\n```\n'
+        instructions += '\nCoarse objects (wall, ceiling, floor and beam nodes and points excluded; original node IDs retained):\n\n```bash\n' + shlex.join(object_argv) + '\n```\n'
         from .product_format import portable_visualization
         config, instructions = portable_visualization(config)
         product.json("visualization_config.json", config, "user_product")

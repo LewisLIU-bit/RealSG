@@ -25,8 +25,8 @@ RELATIONS = {"same_object_fragments", "continuous_wall", "continuous_floor", "co
              "same_opening_door_leaves", "same_door_assembly", "modular_assembly", "piano_contents", "adjacent_plant_group"}
 ATTACHMENT_RULE = """STRUCTURAL SURFACE EXCEPTION (takes precedence over completeness, contact and interleaving):
 Distinguish integral finishes from separate attachments using all views and the marked 3D extent.
-A thick, continuous beam-like projection with clear volume near the ceiling may be an independent
-"beam". A thin lip, seam, shadow or change in ceiling level alone does not establish a beam.
+Avoid naming a region "beam". A beam-like projection running against a wall or ceiling belongs to ONE visibly supported host: name it "wall" or "ceiling", even if very thick or projecting far out. Use "beam" only for a clearly exposed, independent structural span whose body is visibly free of the wall and ceiling between its supports. Thickness alone is never enough.
+Never use such a projection to join a wall to a ceiling.
 Thin crown molding at a wall-ceiling corner belongs to ONE wall or ceiling; a baseboard
 (skirting board) belongs to ONE wall or floor. Other integral finishing strips belong to the
 architectural element they finish. Follow mounting and surface continuity, not the nearest object.
@@ -57,27 +57,28 @@ COARSE RELATION POLICY:
   They need not have similar foliage, touch, or be one physical object. Fine identities
   will distinguish the plants. Name it "potted plants" or "many potted plants".
   Do not gather distant plants across a room or absorb the supporting sill/window/wall.
-Name a wall/floor/ceiling primary subject only as "wall", "floor", or "ceiling", optionally followed
+Name a structural primary subject only as "wall", "floor", "ceiling", or (only as above) "beam", optionally followed
 by " made of <material>". A wall clock, floor lamp, ceiling fan,
 wall-mounted device, door, window or furniture is named as that object.
 For geometry evidence, different views may show complementary portions of one object/group. Do not
 require the entire proposed group to co-occur in two views. Each member must be clearly visible in
 at least one cited view, and the relation can be established by complementary views plus shared-scale
 3D context. A candidate edge schedules review; distance or shared color alone is not proof.
-- continuous_wall: connected COPLANAR pieces of the SAME wall, including pieces around a door/window
-  opening. A corner or change of wall direction means DIFFERENT walls: NEVER merge across it.
-  Nearby parallel walls are also different. A shared corner is not permission to merge walls.
-- continuous_floor: complementary pieces of the SAME continuous floor may merge across furniture
-  occlusion, trim or material changes. Separate levels, steps and disconnected rooms stay separate.
-  A separately segmented rug is an independent object, not permission to absorb it into the floor.
-- continuous_ceiling: complementary pieces of the SAME continuous ceiling in the SAME spatial
-  enclosure belong to one subject, including fragments separated by lights or other occluders.
-  Keep distinct ceiling levels, different planes and separately enclosed rooms separate.
-STRUCTURE COMPLETENESS: explicitly reunite fragments of a continuous floor, the SAME coplanar wall,
-or a continuous ceiling within the SAME spatial enclosure. Extent, old region boundaries, material
-changes and occlusion alone do not create extra subjects. A room's different walls remain separate
-wall planes; do not collect every wall in a room into one object. Shared plane/category alone does
-not prove the same room or continuity across a partition. Raised fixtures remain independent; integral trim is not a fixture.
+- continuous_wall: only one wall face, including pieces around openings. NEVER turn a corner
+  onto a different wall or join parallel walls across a partition.
+- continuous_floor: one perceived floor zone. Separate steps, distinct levels, separately
+  enclosed rooms and rugs. Furniture can hide the continuation of a floor.
+- continuous_ceiling: keep EVERY distinct tier of a stepped, recessed or dropped ceiling
+  separate, including its return face. A projection against the ceiling can be called ceiling
+  without sharing an ID with a different level. Lights or occlusion need not break one tier.
+STRUCTURAL BOUNDARIES: judge the surface as a person walking through the space would.
+Within one wall face or one floor/ceiling level, same-material connected patches MUST be
+one ID, even around a bend in a floor or ceiling. Where materials change, either merge or
+separate as appropriate for regular coherent boundaries; avoid tiny leftover strips.
+Do not split for shadows, glare, white balance, paint shade, grain, grout, ordinary panel
+seams, isolated trim, mask borders, occlusion or a change of camera alone. Review actual RGB
+on both sides. Coplanarity and a shared name do not establish continuity. Keep ambiguous
+cases unresolved rather than merging by default. Never merge across separate enclosures.
 - shelf_contents: the SHELVING STRUCTURE PLUS its stored/placed contents, including independent
   boxes/books/supplies, items projecting beyond the shelf top, temporary cups/phones/backpacks,
   and items on the floor INSIDE its footprint even if the shelf has no bottom board. They do not

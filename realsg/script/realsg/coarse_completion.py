@@ -6,62 +6,82 @@ POLICY={'schema':'coarse_completion_v3_surface_extent','budget_s':600.,'maximum_
         'maximum_members':12,'initial_views':4,'maximum_views':8,'maximum_attempts':2,
         'default_call_s':25.,'default_prepare_s':3.,'supplement_fraction':.45}
 
-SURFACE_POLICY={'schema':'coarse_surface_completion_v2_envelope','budget_s':300.,'maximum_batches':6,
-                'local_gap_m':.20,'structure_gap_m':2.,'plane_rms_m':.08,
-                'plane_angle_degrees':15.,'plane_offset_m':.10,'minimum_plane_points':32}
+SURFACE_POLICY={'schema':'global_structural_review','budget_s':300.,'maximum_batches':6,
+                'maximum_members':18,'local_gap_m':.20,'plane_rms_m':.08,
+                'plane_angle_degrees':15.,'plane_offset_m':.10,'minimum_plane_points':32,
+                'step_floor_m':.025, 'step_noise_factor':3.}
 STRUCTURE_SUBJECTS=frozenset({'floor','wall','ceiling'})
 SURFACE_SUBJECTS=STRUCTURE_SUBJECTS|{'rug'}
 
 
-def surface_completion_edges(points,owner,semantics):
-    """Measured same-subject proposals only; even coplanarity never accepts a union.
+def structural_members(members, semantics):
+    from .coarse_assemblies import category_family
+    return [i for i in members if category_family(semantics[str(i)].get('name')) in STRUCTURE_SUBJECTS]
 
-    Occlusion can leave structure patches farther apart than the generic
-    contact gate. Aligned planes provide an additional review route for walls,
-    floors and ceilings, but never accept a union. Every structural candidate,
-    including near-touching patches, must pass the same-plane gate. This keeps
-    nearby steps, ceiling levels and differently directed wall planes apart.
-    Rugs retain local contact proposals, since different rugs may share a floor plane.
-    """
+
+def surface_completion_edges(points, owner, semantics):
+    """Compare whole scene surfaces by family. Never infer continuity from distance alone."""
     import numpy as np
     from scipy.spatial import cKDTree
     from .coarse_assemblies import category_family
-    ids=[int(i) for i in np.unique(owner) if i>0 and
-         category_family(semantics[str(int(i))].get('name')) in SURFACE_SUBJECTS and
-         ' and ' not in str(semantics[str(int(i))].get('name','')).lower()]
-    sets={i:np.asarray(points[owner==i],dtype=float) for i in ids}
-    bounds={i:(q.min(0),q.max(0)) for i,q in sets.items()}
-    trees={};planes={};edges=[]
-    for i,q in sets.items():
-        if len(q)<SURFACE_POLICY['minimum_plane_points']:continue
-        center=q.mean(0);cov=(q-center).T@(q-center)/len(q)
-        vals,vecs=np.linalg.eigh(cov)
-        if vals[1]<=1e-6:continue  # A line/point cannot establish a surface plane.
-        rms=float(np.sqrt(max(0.,vals[0])))
-        if rms<=SURFACE_POLICY['plane_rms_m']:planes[i]=(center,vecs[:,0],rms)
-    for a,b in itertools.combinations(ids,2):
-        family=category_family(semantics[str(a)].get('name'))
-        if category_family(semantics[str(b)].get('name'))!=family:continue
-        cap=SURFACE_POLICY['structure_gap_m'] if family in STRUCTURE_SUBJECTS else SURFACE_POLICY['local_gap_m']
-        lower=np.maximum(bounds[a][0]-bounds[b][1],bounds[b][0]-bounds[a][1])
-        if np.linalg.norm(np.maximum(lower,0))>cap:continue
-        left,right=(a,b) if len(sets[a])<=len(sets[b]) else (b,a)
-        if right not in trees:trees[right]=cKDTree(sets[right])
-        gap=float(trees[right].query(sets[left],workers=1)[0].min())
-        if gap>cap:continue
-        cue={'surface_gap_m':gap,'candidate_only':True}
-        if family in STRUCTURE_SUBJECTS:
-            if a not in planes or b not in planes:continue
-            ca,na,ra=planes[a];cb,nb,rb=planes[b]
-            # Wall corners are different physical surfaces. Orthogonal wall
-            # planes fail this geometric gate before any visual completion vote.
-            angle=float(np.degrees(np.arccos(np.clip(abs(na@nb),0,1))))
-            offset=float(max(abs((cb-ca)@na),abs((ca-cb)@nb)))
-            if angle>SURFACE_POLICY['plane_angle_degrees'] or offset>SURFACE_POLICY['plane_offset_m']:continue
-            cue.update(plane_angle_degrees=angle,plane_offset_m=offset,plane_rms_m=[ra,rb],
-                       plane_gate='required_for_every_structural_surface_candidate')
-        edges.append({'members':[a,b],'sources':['surface_completeness_candidate'],
-                      'distance_m':gap,'completion_subject_family':family,'surface_evidence':cue})
+    from .review_index import GeometryIndex
+    index = GeometryIndex(points, owner)
+    families = {i: category_family(semantics[str(i)].get('name')) for i in index.rows}
+    samples, trees, planes, edges = {}, {}, {}, []
+    for i, family in families.items():
+        if family not in SURFACE_SUBJECTS or ' and ' in str(semantics[str(i)].get('name')).lower():
+            continue
+        rows = index.rows[i]
+        # The sampled nearest span guides camera choice, not merge acceptance.
+        samples[i] = points[rows[::max(1, math.ceil(len(rows)/2048))]].astype(float)
+        trees[i] = cKDTree(samples[i])
+        if family == 'rug' or len(rows) < SURFACE_POLICY['minimum_plane_points']:
+            continue
+        q = points[rows].astype(float)
+        center = q.mean(0)
+        q -= center
+        vals, vecs = np.linalg.eigh(q.T @ q / len(q))
+        rms = math.sqrt(max(0., float(vals[0])))
+        if vals[1] > max(1e-6, 16*vals[0]) and rms <= SURFACE_POLICY['plane_rms_m']:
+            planes[i] = center, vecs[:, 0], rms
+    for a, b in itertools.combinations(sorted(samples), 2):
+        family = families[a]
+        if family != families[b]:
+            continue
+        if family == 'rug':
+            gap = index.distance([a], [b])
+            if gap > SURFACE_POLICY['local_gap_m']:
+                continue
+            cue = {'surface_gap_m': gap}
+        else:
+            distances, idx = trees[b].query(samples[a], k=1)
+            j = int(distances.argmin())
+            gap = float(distances[j])
+            bridge = (samples[a][j]+samples[b][idx[j]])/2
+            cue = {'sampled_gap_m': round(gap, 3), 'bridge_m': bridge.round(3).tolist(),
+                   'plane_check': 'uncertain'}
+            if a in planes and b in planes:
+                ca, na, ra = planes[a]
+                cb, nb, rb = planes[b]
+                angle = math.degrees(math.acos(float(np.clip(abs(na@nb), 0, 1))))
+                offsets = [abs(float((cb-ca)@na)), abs(float((ca-cb)@nb))]
+                # Require both fitted planes to resolve a height change above
+                # noise. A shallow slope or a poor fit alone is not a step.
+                limit = SURFACE_POLICY['plane_offset_m']
+                if family in {'floor', 'ceiling'}:
+                    limit = min(limit, max(SURFACE_POLICY['step_floor_m'],
+                                           SURFACE_POLICY['step_noise_factor']*(ra+rb)))
+                # Extrapolating small noisy patches across a room exaggerates
+                # offsets. Only block a clearly resolved corner or parallel step.
+                parallel = angle <= 4.
+                reason = ('different_orientation' if angle > SURFACE_POLICY['plane_angle_degrees']
+                          else 'distinct_planes' if parallel and min(offsets) > limit else None)
+                cue.update(plane_angle_degrees=round(angle, 2), offsets_m=[round(x, 4) for x in offsets],
+                           plane_check=reason or 'compatible')
+                if reason:
+                    cue['keep_separate'] = True
+        edges.append({'members':[a,b], 'sources':['surface_completeness_candidate'],
+                      'distance_m':gap, 'completion_subject_family':family, 'surface_evidence':cue})
     return edges
 
 
@@ -107,6 +127,18 @@ def select_connection_views(members,edges,support):
     best={i:max((v.get(i,0) for v in counts.values()),default=0) for i in members}
     visible={f:readable_members(f,members,counts,best) for f in counts}
     want=set(members);missing=set(want);unseen_edges={tuple(e['members']) for e in edges};selected=[];used=set()
+    # Prefer cameras aimed towards a sampled transition, not just close-ups.
+    import numpy as np
+    bridges = {tuple(e['members']):np.asarray(e['surface_evidence']['bridge_m']) for e in edges
+               if 'bridge_m' in e.get('surface_evidence', {})}
+    anchors = {g['group_id']:(np.asarray(g['anchor_center']), np.asarray(g['anchor_optical_axis']))
+               for g in support['view_groups'].get('groups', [])} if bridges else {}
+    def bridge_score(group, pair):
+        origin, axis = anchors[group]
+        delta = bridges[pair]-origin
+        depth = float(delta @ axis)
+        return 0. if depth <= 0 else depth/max(float(np.linalg.norm(delta)), 1e-8)
+    bridge_scores = {g:{pair:bridge_score(g, pair) for pair in bridges} for g in anchors}
     while len(selected)<POLICY['maximum_views']:
         options=[]
         for f,v in visible.items():
@@ -114,7 +146,9 @@ def select_connection_views(members,edges,support):
             member_gain=len(v&missing);edge_gain=sum(set(e)<=v for e in unseen_edges)
             quality=sum(min(counts[f].get(i,0)/max(1,best[i]),1.) for i in members)
             if not member_gain and not edge_gain and len(selected)>=POLICY['initial_views']:continue
-            options.append((member_gain,edge_gain,int(groups[f] not in used),quality,str(f)))
+            scores = bridge_scores.get(groups[f], {})
+            connection = sum(score for pair,score in scores.items() if set(pair)<=v and pair in unseen_edges)
+            options.append((member_gain,edge_gain,int(groups[f] not in used),connection,quality,str(f)))
         if not options:break
         f=max(options)[-1];selected.append(f);used.add(groups[f]);missing-=visible[f]
         unseen_edges={e for e in unseen_edges if not set(e)<=visible[f]}
@@ -134,9 +168,144 @@ def estimate_cost(tasks,timing=None):
             'scope':'additional review only; downstream feature/export time excluded'}
 
 
+def plan_global_surfaces(edges, components, semantics, support, history=(), timing=None):
+    """Disjoint batches by family, with a full-scene reference even when a family overflows."""
+    from .review_images import MEMBER_PALETTE
+    limits = {**POLICY, **SURFACE_POLICY}
+    states = classify_remaining_edges(edges, components, history)
+    deferred, eligible, tasks = [], [], []
+    for edge in states:
+        cue = edge['surface_evidence']
+        if edge['review_state'] == 'explicit_separate' or cue.get('keep_separate'):
+            reason = 'explicit_separate' if edge['review_state'] == 'explicit_separate' else cue['plane_check']
+            deferred.append({**edge, 'defer_reason': reason})
+        else:
+            eligible.append(edge)
+    # Give each family a first turn before scheduling overflow. Rugs retain
+    # local contact candidates, not scene-wide architectural continuity.
+    for family in ('floor', 'ceiling', 'wall'):
+        family_edges = [e for e in eligible if e['completion_subject_family'] == family]
+        remaining = {i for e in family_edges for i in e['members']}
+        ordinal = 0
+        while remaining:
+            options = [e for e in family_edges if set(e['members']) <= remaining]
+            if not options:
+                break
+            options.sort(key=lambda e: (e['surface_evidence'].get('plane_check') == 'uncertain',
+                                        e['distance_m'], e['members']))
+            members = set(options[0]['members'])
+            chosen, audit = select_connection_views(sorted(members), [options[0]], support)
+            if audit['unobservable_members']:
+                remaining -= set(audit['unobservable_members'])
+                continue
+            # Keep compatible neighbours together before combining unrelated
+            # comparisons in one scene-level partition request.
+            rejected = set()
+            while len(members) < min(limits['maximum_members'], len(MEMBER_PALETTE)):
+                candidates = [e for e in options if not set(e['members']) <= members and
+                              not rejected.intersection(e['members'])]
+                candidates.sort(key=lambda e: not bool(members.intersection(e['members'])))
+                if not candidates:
+                    break
+                edge = candidates[0]
+                trial = members.union(edge['members'])
+                if len(trial) > limits['maximum_members']:
+                    break
+                local = [e for e in options if set(e['members']) <= trial]
+                views, evidence = select_connection_views(sorted(trial), local, support)
+                if evidence['unobservable_members']:
+                    rejected.update(trial-members)
+                    continue
+                members, chosen, audit = trial, views, evidence
+            remaining -= members
+            local = [e for e in options if set(e['members']) <= members]
+            blocked = [{'members':e['members'], 'reason':e['defer_reason']} for e in deferred
+                       if set(e['members']) <= members]
+            task = dict(members=sorted(members), edges=local, chosen=chosen, evidence_audit=audit,
+                        surface_subject_review=True, surface_family=family, blocked_pairs=blocked,
+                        full_frame_context=True, global_structure=True,
+                        check_pairs=[e['members'] for e in local])
+            tasks.append((ordinal, task))
+            ordinal += 1
+    selected = []
+    for _, task in sorted(tasks, key=lambda t: t[0]):
+        if (len(selected) >= limits['maximum_batches'] or
+                estimate_cost(selected+[task], timing)['estimated_s'] > limits['budget_s']):
+            deferred.extend({**e, 'defer_reason':'estimated_budget'} for e in task['edges'])
+        else:
+            selected.append(task)
+    # Keep the previous local rug planner. Leave a slot for whole-component
+    # bridge review when an architectural family spans several batches.
+    rugs = [e for e in edges if e['completion_subject_family']=='rug']
+    owners = {i:n for n,t in enumerate(selected) for i in t['members']}
+    overflow = any(e['completion_subject_family'] in STRUCTURE_SUBJECTS and
+                   owners.get(e['members'][0]) != owners.get(e['members'][1]) for e in eligible)
+    if rugs:
+        local = plan_completion_batches(rugs, components, semantics, support, history, timing)
+        for task in local['tasks']:
+            if (len(selected) >= limits['maximum_batches']-int(overflow) or
+                    estimate_cost(selected+[task],timing)['estimated_s'] > limits['budget_s']):
+                deferred.extend({**e,'defer_reason':'estimated_budget'} for e in task['edges'])
+            else:
+                selected.append({**task,'surface_subject_review':True,'surface_family':'rug'})
+    covered = {tuple(e['members']) for task in selected for e in task['edges']}
+    covered.update(tuple(e['members']) for e in deferred)
+    for e in eligible:
+        if tuple(e['members']) not in covered:
+            deferred.append({**e, 'defer_reason':'cross_batch_or_missing_view'})
+    return dict(policy=limits, tasks=selected, edge_states=states, deferred=deferred,
+                estimate=estimate_cost(selected, timing), all_edges_accounted=len(covered | {
+                    tuple(e['members']) for e in deferred}) == len(states),
+                frozen_components={str(i):list(g) for i,g in components.items()})
+
+
+def structural_bridge_tasks(previous, components, semantics, support, history, timing):
+    """One bounded pass across batch seams, on whole post-review components only."""
+    slots = SURFACE_POLICY['maximum_batches']-len(previous['tasks'])
+    if slots <= 0:
+        return []
+    current = {m:i for i,group in components.items() for m in group}
+    frozen = previous['frozen_components']
+    pending, blocked = {}, set()
+    for edge in previous['deferred']:
+        if edge['completion_subject_family'] not in STRUCTURE_SUBJECTS:
+            continue
+        a,b = sorted(current[frozen[str(i)][0]] for i in edge['members'])
+        if a == b:
+            continue
+        if edge['defer_reason'] == 'cross_batch_or_missing_view':
+            if (a,b) not in pending or pending[a,b]['distance_m'] > edge['distance_m']:
+                pending[a,b] = {**edge,'members':[a,b]}
+        else:
+            blocked.add((a,b))
+    # Do not revisit already compared pairs. A representative can participate
+    # only once here, and no old rejection can be bypassed via another patch.
+    tasks, used = [], set()
+    candidates = classify_remaining_edges(list(pending.values()),components,history)
+    for edge in sorted(candidates,key=lambda e:(e['distance_m'],e['members'])):
+        ids = edge['members']
+        if tuple(ids) in blocked or used.intersection(ids) or edge['review_state']=='explicit_separate':
+            continue
+        chosen, audit = select_connection_views(ids,[edge],support)
+        if audit['unobservable_members'] or len({support['view_groups']['frame_to_group'][f] for f in chosen})<2:
+            continue
+        task = dict(members=ids,edges=[edge],chosen=chosen,evidence_audit=audit,
+                    surface_subject_review=True, surface_family=edge['completion_subject_family'],
+                    blocked_pairs=[], check_pairs=[ids], full_frame_context=True, global_structure=True)
+        if estimate_cost(previous['tasks']+tasks+[task],timing)['estimated_s']>SURFACE_POLICY['budget_s']:
+            break
+        tasks.append(task)
+        used.update(ids)
+        if len(tasks) >= slots:
+            break
+    return tasks
+
+
 def plan_completion_batches(edges,components,semantics,support,history=(),timing=None,*,subject_only=False):
     from .coarse_assemblies import forbidden_names,category_family
-    limits={**POLICY,**SURFACE_POLICY} if subject_only else POLICY
+    if subject_only:
+        return plan_global_surfaces(edges, components, semantics, support, history, timing)
+    limits=POLICY
     states=classify_remaining_edges(edges,components,history);eligible=[];deferred=[]
     for edge in states:
         a,b=edge['members']
@@ -153,8 +322,6 @@ def plan_completion_batches(edges,components,semantics,support,history=(),timing
         priority+=2*bool(fa==fb and fa in {'shelf','storage','seating','door','bed'})
         # Reunite surface subjects before unrelated host candidates consume their slots.
         subject=fa if fa==fb and fa in SURFACE_SUBJECTS else None
-        if subject_only and subject is None:
-            deferred.append({**edge,'defer_reason':'outside_surface_subject'});continue
         priority+=8*bool(subject)
         priority+=int(edge['review_state']=='never_compared_complete')
         edge['completion_subject_family']=subject
@@ -233,6 +400,7 @@ def plan_strong_closure(previous,components,semantics,node_counts,support,histor
             a,b=sorted(mapping[m] for m in pair)
             if a==b:continue
             if any(str(i) not in semantics or node_counts.get(i,0)<=0 for i in [a,b]):continue
+            if len(structural_members([a,b],semantics)) == 2:continue
             host,fragment=sorted([a,b],key=lambda i:(-node_counts[i],i))
             ratio=node_counts[fragment]/node_counts[host]
             if ratio>limits['maximum_fragment_ratio']:continue
@@ -331,7 +499,7 @@ def interleaved_edges(points, owner):
     return sorted(edges, key=lambda e: (-e['shared_cells'], -e['fraction_of_smaller'], e['members']))
 
 
-def plan_interleaved_pairs(points, owner, components, support, history):
+def plan_interleaved_pairs(points, owner, components, support, history, semantics=None):
     """Two disjoint sets of camera groups, each showing both components."""
     import numpy as np
     counts = support['review_counts']
@@ -343,7 +511,9 @@ def plan_interleaved_pairs(points, owner, components, support, history):
     for edge in classify_remaining_edges(edges, components, history):
         a, b = edge['members']
         reason = None
-        if edge['review_state'] == 'explicit_separate':
+        if semantics and len(structural_members((a,b), semantics)) == 2:
+            reason = 'reserved_for_global_structure'
+        elif edge['review_state'] == 'explicit_separate':
             reason = 'prior_visual_separation'
         elif used.intersection((a, b)):
             reason = 'overlapping_pair'

@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from .frontend_contract import json_sha
+from .object_domain import structure_parent
 from .stage_evidence import asset, complete, save, json_transport_text
 
 SCHEMA = 'coarse_names_v2'
@@ -134,7 +135,7 @@ def parse(raw,req):
             if not isinstance(name,str) or not name.strip() or len(name)>96:raise ValueError('Expected a short name or null')
             name=' '.join(name.lower().split())
             if name in {'unknown','unresolved','thing','object','null','none'}:name=None
-        names[rid]={'name':name,'scope':'surface' if name in {'wall','floor','ceiling'} else 'object' if name else 'uncertain',
+        names[rid]={'name':name,'scope':'surface' if structure_parent({'name': name}) else 'object' if name else 'uncertain',
                     'description':name or 'Unidentified region','reason':'Shared keyframe category' if name else 'Insufficient visual evidence'}
     return {'coarse':names},[]
 

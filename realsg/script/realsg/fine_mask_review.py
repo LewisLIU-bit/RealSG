@@ -46,8 +46,8 @@ Use stable neighbors, hinges, and visible seams, not image-side or category alon
 Multiple fragments of one item are not separate instances. A broad mask spanning
 several items is not evidence that their individually visible parts are one item.
 ARCHITECTURAL FINISHES: a separate mask does not mean a separate identity.
-A thick, continuous beam with clear projecting 3D volume near the ceiling may be
-independent. A thin edge or shadow alone is not a beam. Thin crown molding at a
+Avoid naming a region "beam". A beam-like projection running against a wall or ceiling belongs to ONE visibly supported host: name it "wall" or "ceiling", even if very thick or projecting far out. Use "beam" only for a clearly exposed, independent structural span whose body is visibly free of the wall and ceiling between its supports. Thickness alone is never enough.
+Thin crown molding at a
 wall-ceiling corner shares ONE wall or ceiling ID. A baseboard (skirting board)
 shares ONE wall or floor ID. Other integral finishing strips share the ID of the
 architectural element they finish. Check mounting and continuity across views.

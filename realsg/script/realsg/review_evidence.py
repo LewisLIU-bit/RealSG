@@ -10,8 +10,10 @@ def render_component_context(points,owner,proposal,out,key):
     points=np.asarray(points);owner=np.asarray(owner);members=proposal['members']
     groups=proposal.get('component_members') or {str(m):[m] for m in members}
     target=np.isin(owner,[i for g in groups.values() for i in g])
-    xyz=points[target]
+    xyz=points if proposal.get('global_structure') else points[target]
     if not len(xyz):raise ValueError('Empty 3D review component')
+    # For structure, use one shared scene frame across all batches, not an
+    # independently zoomed box around each pair of fragments.
     lo,hi=xyz.min(0),xyz.max(0);center=(lo+hi)/2;span=max(float((hi-lo).max())*1.15,.1)
     image=Image.new('RGB',(1800,650),'white');draw=ImageDraw.Draw(image)
     from .review_images import MEMBER_PALETTE
