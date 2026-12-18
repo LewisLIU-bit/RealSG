@@ -210,82 +210,7 @@ def refine_tasks(tasks,support):
     return result,deferred
 
 
-def structural_prompt(task, semantics, chosen, active, errors, needs):
-    """A surface-only contract avoids furniture rules and quadratic edge metadata."""
-    family = task['surface_family']
-    rows = [{'id':i, 'color_rgb':MEMBER_PALETTE[n], 'prior_name':semantics[str(i)].get('name'),
-             'center_m':task['centers_m'][str(i)], 'size_m':np.round(task['member_extents_m'][str(i)],3).tolist(),
-             'readable_frames':task['member_readable_frames'][str(i)]} for n,i in enumerate(task['members'])]
-    return f'''GLOBAL STRUCTURAL REVIEW: partition the active {family} patches into natural, regular surfaces.
-Each view is FULL natural RGB followed by its colored measured crop. The last sheet shows the
-whole scene in XY/XZ/YZ at one scale. Gray is context, not another camera vote. Judge the full
-colored extent, use real RGB for material, not overlay colors. Prior labels are fallible.
-ORDER OF DECISIONS:
-1. Keep different structural levels, EVERY tier and return face of stepped ceilings, different
-wall directions at a corner, parallel but distinct walls, and separated rooms independent.
-Never combine a blocked pair even through other members. A tight projection against a wall or
-ceiling belongs to ONE host even if thick; only a clearly exposed independent span is a beam.
-2. Within the same surface and level, SAME MATERIAL + CONTINUITY MUST MERGE. A continuous floor
-or ceiling turning around a corner still belongs together. Reunite fragments around openings,
-furniture or other occluders when continuation is supported. Neither a large gap nor lack of a
-single joint view alone proves separation. Never merge on name, proximity or coplanarity alone.
-3. For different materials or a change in layout, either join or separate: prefer coherent
-extents and simple natural boundaries, without slivers. Shadows, reflection, paint variation,
-ordinary tile joints, grain, camera changes and mask seams do not establish different material.
-Never absorb rugs, furniture or separate fixtures. Uncertain continuity stays unresolved.
-Return JSON only. Partition every active ID exactly once into groups, unchanged or unresolved.
-Only merge whole active members. Cite readable RGB evidence for every member, from two or more
-camera groups overall per union. Give a short reason about continuity, material and levels.
-For each required pair of active IDs below, report [id1,id2,status] in surface_checks. Use
-"same_connected" for same material and continuity on the same surface (MUST share one group;
-continuity can be supported through other patches, not just direct edge contact),
-"different_material" for a real change within one continuous surface (either decision),
-"separate" for a physical boundary
-(must stay apart), or "uncertain" for insufficient continuity evidence (do not join).
-Use integer IDs. For unresolved IDs request missing views in needs_evidence as objects with
-members and reason. For explicit physical boundaries, separations entries have members (two IDs),
-reason and support_views. No singleton groups. Other displayed IDs are context.
-''' + json.dumps({'response_format':{'groups':[{'members':['IDs'], 'relation':'continuous_'+family,
-        'name':family, 'description':'brief', 'support_views':['frame ID'], 'conflict_views':[],
-        'reason':'visual evidence'}], 'unchanged':[], 'unresolved':[], 'needs_evidence':[],
-        'separations':[], 'surface_checks':[['ID','ID','status']]},
-        'members':rows, 'frame_order':chosen, 'camera_groups':task['camera_groups'],
-        'blocked_pairs':[p['members'] for p in task['blocked_pairs']],
-        'required_pairs':[pair for pair in task['check_pairs'] if set(pair)<=set(active)],
-        'validation_errors':list(errors), 'missing_evidence':list(needs)},separators=(',',':')) + '\nACTIVE IDs: '+json.dumps(active)
-
-
-def parse_structural_partition(raw, task, active, views):
-    """Validate the entire answer before locking any subset of a mandatory union."""
-    data = json.loads(json_transport_text(raw))
-    if not isinstance(data, dict) or not isinstance(data.get('surface_checks'), list):
-        raise ValueError('Missing structural continuity checks')
-    checks = data.pop('surface_checks')
-    result = parse_partition(json.dumps(data), active, views)
-    required = {tuple(pair) for pair in task['check_pairs'] if set(pair)<=set(active)}
-    groups = [set(g['members']) for g in result['groups']]
-    for check in checks:
-        if (not isinstance(check,list) or len(check)!=3 or not all(type(i) is int for i in check[:2])
-                or check[2] not in ('same_connected','different_material','separate','uncertain')):
-            raise ValueError('Invalid surface check')
-        pair = tuple(sorted(check[:2]))
-        if pair not in required:
-            raise ValueError('Duplicate or unexpected structural pair')
-        required.remove(pair)
-        together = any(set(pair)<=group for group in groups)
-        if check[2]=='same_connected' and not together:
-            raise ValueError(f'Same-material connected pair {pair} must merge')
-        if check[2] in ('separate','uncertain') and together:
-            raise ValueError(f'Unsupported structural bridge {pair}')
-    if required:
-        raise ValueError('Missing structural pair checks: '+str(sorted(required)))
-    result['surface_checks'] = checks
-    return result
-
-
 def prompt_for(task,semantics,components,chosen,active,errors=(),needs=()):
-    if task.get('global_structure'):
-        return structural_prompt(task, semantics, chosen, active, errors, needs)
     from .coarse_assemblies import coarse_partition_rules,RELATIONS
     rules=coarse_partition_rules()
     rules += '\nCOARSE GROUPING: Prefer one coarse node for visibly related nearby similar small items (for example several balloons), and complementary upper/lower portions of one appliance. Keep unrelated furniture and distinct openings separate. Appearance and proximity propose a group; inspect the complete marked support before accepting.\n'
@@ -303,16 +228,13 @@ def prompt_for(task,semantics,components,chosen,active,errors=(),needs=()):
     rules += '\nVIEW EVIDENCE: use at least two independent camera groups overall. Each member needs one clear supporting view; different members and relation cues may be supported by complementary views. Do not require every edge or member combination to co-occur in two views.\n'
     rules += '\nBOUNDARY OWNERSHIP: for relation boundary_assignment, add integer recipient to that group; it must be one of its members. Absorb only incidental boundary fragments into this existing recipient. Do not combine both full independent sides. Name the recipient subject alone. Integral trim is NOT incidental spill: use the supported architectural host as instructed above, never nearby furniture, a radiator or a rug. For other incidental fragments between a wall, ceiling or floor and an object, FIRST prefer the visibly supported NON-wall/NON-ceiling/NON-floor object as recipient. For those other fragments, choose a structural recipient only when no object recipient is supported by the marked RGB and 3D surface continuation. Between supported object recipients, choose the better-supported side. This priority applies only to incidental boundary fragments; it does not merge two substantial independent subjects, absorb a complete raised attachment into structure, or permit a context-only recipient. Do not create a mixed boundary identity.\n'
     if task.get('surface_subject_review'):
-        rules += '\nRUG REVIEW: reunite only visibly continuous pieces of the same rug, never floor or distinct rugs.\n'
-    else:
-        rules += '\nReserve unions of two or more wall/floor/ceiling IDs for the global structure pass. Keep them unchanged here. A clearly supported trim or incidental fragment can still join ONE host.\n'
+        rules += '\nSURFACE COMPLETENESS REVIEW: the active IDs are whole floor, wall, ceiling patches or rug fragments that survived separate local batches. Explicitly reunite a continuous floor, the SAME coplanar wall or continuous ceiling within the SAME spatial enclosure when supported by the supplied views and metric context. Large extent, furniture occlusion, different patch names and absence from one frame do not establish separate identity. Use continuous_floor, continuous_wall, continuous_ceiling or same_object_fragments when supported. One room has multiple wall planes: NEVER merge walls around a corner. Coplanarity, proximity and identical names alone are not proof: preserve different rugs, wall planes, structural levels and separately enclosed rooms when the visible scene establishes separation. Do not merge floor with rug or different structure categories. If leaving candidate pairs separate, give a concise explicit separation or specific missing evidence; unchanged alone is not an explanation.\n'
     if task.get('strong_closure_review'):
         rules += '\nBOUNDED CROSS-BATCH COMPLETENESS: inspect the full RGB image followed by the colored MEMBER crop for each frame. The full image supplies scene context; only colored IDs are active. Strong similarity, contact and small size are scheduling cues, not proof. Judge the complete host and every fragment together; correct old names only with visible support. Preserve independent small objects unless an allowed coarse assembly is visibly established.\n'
     rows=[{'id':i,'name':semantics[str(i)].get('name'),'description':semantics[str(i)].get('description'),
         'original_members':components[i],'color_rgb':MEMBER_PALETTE[n],'point_count':task['node_counts'][str(i)]} for n,i in enumerate(task['members'])]
     rules += '\nCOMPLETE COLORED EXTENT: an ID denotes ALL its colored points, including any broad background surface. You cannot declare the wall context when it has the MEMBER color of the proposed group. If an indivisible member spans a wall and its decoration or a floor and its covering, leave it unresolved; do not rename only the salient foreground. Uncolored wall may be context. Broad mixed components require mixed_nodes (unresolved IDs only). Incidental boundary fragments instead use boundary_assignment into one supported recipient; never create an and identity for that boundary. Check natural RGB AND metric context, including distant colored support.\nPer-member readable supplied frame IDs: '+json.dumps(task.get('member_readable_frames',{}))+'\nWhole-member axis-aligned extents in metres (fallible geometry cue): '+json.dumps(task.get('member_extents_m',{}))+'\nCite enough provided support_views to represent EVERY member, not just the clearest foreground close-up.\n'
-    allowed = sorted(RELATIONS|{'boundary_assignment'})
-    return rules+'\nFINAL PARTITION, NOT RECURSIVE GROWTH:\nEvery active ID appears exactly once in groups/unchanged/unresolved. Several independent accepted groups are allowed.\nDo not require all members in one frame, 80% point coverage, historical reference frames, or two views for every candidate edge.\nUse the supplied complementary images to judge whole objects and visible relationships. A candidate edge is a fallible scheduling cue, never acceptance evidence.\nUse RELATION-BASED completeness for all point counts; large fragments may still belong to one furniture subject.\nDo not merge unrelated furniture merely through proximity. Never merge door with wall, sofa with rug/coffee table, or contents outside a shelf footprint.\nEarlier names may be mistaken, but explicitly explain an identity correction in the group reason. Keep every complete component indivisible.\nIf a member/relationship is unclear, keep it unresolved and request specific missing evidence; do not guess and do not request more images for already clear groups.\nUnseen, occluded and missed detections are not contradictions. Use honest and/many names for permitted composite groups.\nOnce accepted, a group is locked. Only ACTIVE IDs may occur in this response. Other displayed IDs are context, never absorb them.\nReturn exactly {"groups":[{"members":[IDs],"relation":"allowed relation","name":"English whole-group name","description":"brief",\n"support_views":[provided frame IDs],"conflict_views":[],"reason":"whole-group evidence"}],"unchanged":[IDs],"unresolved":[IDs],\n"needs_evidence":[{"members":[unresolved IDs],"reason":"specific unseen member or relationship"}],"separations":[{"members":[two active IDs],"reason":"explicit visual evidence of different subjects or forbidden combination","support_views":[provided frame IDs]}]}.\nUse separations only for explicit decisions on supplied candidate pairs, not all possible pairs; unchanged alone does not reject every other member. Keep reasons concise. No overlaps, unknown IDs, omitted active IDs or automatic transitive union. No singleton merge groups; use unchanged instead.\n'+ '\nMembers: '+json.dumps(rows)+'\nACTIVE IDs: '+json.dumps(active)+'\nAllowed relations: '+json.dumps(allowed)+ \
+    return rules+'\nFINAL LOCAL PARTITION, NOT RECURSIVE GROWTH:\nEvery active ID appears exactly once in groups/unchanged/unresolved. Several independent accepted groups are allowed.\nDo not require all members in one frame, 80% point coverage, historical reference frames, or two views for every candidate edge.\nUse the supplied complementary images to judge whole objects and visible relationships. A candidate edge is a fallible scheduling cue, never acceptance evidence.\nUse RELATION-BASED completeness for all point counts; large fragments may still belong to one furniture subject.\nDo not merge unrelated furniture merely through proximity. Never merge door with wall, sofa with rug/coffee table, or contents outside a shelf footprint.\nEarlier names may be mistaken, but explicitly explain an identity correction in the group reason. Keep every complete component indivisible.\nIf a member/relationship is unclear, keep it unresolved and request specific missing evidence; do not guess and do not request more images for already clear groups.\nUnseen, occluded and missed detections are not contradictions. Use honest and/many names for permitted composite groups.\nOnce accepted, a group is locked. Only ACTIVE IDs may occur in this response. Other displayed IDs are context, never absorb them.\nReturn exactly {"groups":[{"members":[IDs],"relation":"allowed relation","name":"English whole-group name","description":"brief",\n"support_views":[provided frame IDs],"conflict_views":[],"reason":"whole-group evidence"}],"unchanged":[IDs],"unresolved":[IDs],\n"needs_evidence":[{"members":[unresolved IDs],"reason":"specific unseen member or relationship"}],"separations":[{"members":[two active IDs],"reason":"explicit visual evidence of different subjects or forbidden combination","support_views":[provided frame IDs]}]}.\nUse separations only for explicit decisions on supplied candidate pairs, not all possible pairs; unchanged alone does not reject every other member. Keep reasons concise. No overlaps, unknown IDs, omitted active IDs or automatic transitive union. No singleton merge groups; use unchanged instead.\n'+ '\nMembers: '+json.dumps(rows)+'\nACTIVE IDs: '+json.dumps(active)+'\nAllowed relations: '+json.dumps(sorted(RELATIONS|{'boundary_assignment'}))+ \
         '\nCandidate relationships (not required to form a complete graph): '+json.dumps(task['edges'])+ \
         '\nCONTEXT ONLY: '+json.dumps([{'id':i,'name':semantics[str(i)].get('name'),'color_rgb':[[255,64,64],[64,255,64],[255,200,0]][j]} for j,i in enumerate(task.get('context_ids',[]))])+'\nFrame order: '+json.dumps(chosen)+'\nValidation errors: '+json.dumps(list(errors))+'\nMissing evidence requests: '+json.dumps(list(needs))
 
@@ -380,25 +302,6 @@ def validate_group(group,task,chosen,support,semantics,components,node_counts,*,
     if group['name'].strip().lower() in {'unknown','unresolved','room','object'}:raise ValueError('Accepted group needs actual name')
     if not isinstance(group['support_views'],list) or not group['support_views'] or any(v not in chosen for v in group['support_views']):raise ValueError('Unprovided or absent support view')
     if not isinstance(group['conflict_views'],list) or group['conflict_views']:raise ValueError('Explicit visual conflict prevents merge')
-    if not identity_only:
-        from .coarse_completion import structural_members
-        from .coarse_assemblies import category_family
-        structural = structural_members(members, semantics)
-        if task.get('global_structure'):
-            family = task['surface_family']
-            from .object_domain import structure_parent
-            if (not structure_parent(group) or group['relation'] != 'continuous_'+family or category_family(group['name']) != family
-                    or any(category_family(semantics[str(i)].get('name')) != family for i in members)):
-                raise ValueError('Incompatible structural subjects or name')
-            if any(set(pair['members']) <= set(members) for pair in task['blocked_pairs']):
-                raise ValueError('Cannot bridge a structural level, wall corner or prior separation')
-            groups = support['view_groups']['frame_to_group']
-            visible_groups = {groups[f] for f in group['support_views']
-                              if readable_members(f, members, support['review_counts'])}
-            if len(visible_groups) < 2:
-                raise ValueError('Structural continuity requires two independent camera groups')
-        elif len(structural) >= 2:
-            raise ValueError('Multiple architectural surfaces require global structure review')
     represented=set().union(*(readable_members(fid,members,support['review_counts']) for fid in group['support_views']))
     if not set(members)<=represented:raise ValueError('Included complete member not visibly represented in cited evidence')
     if group['relation']=='tabletop_clutter':
@@ -437,8 +340,7 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
     from .stages.target_recognition import call,extract
     frames={str(f['frame_id']):f for f in source['frames']};rgb=RGBPool();pending=deque();done={};events=[]
     build_prompt=prompt_builder or prompt_for;validate=group_validator or validate_group;gate=RateLimitGate()
-    budget_phase = 'surface_completion' if phase == 'surface_bridge' else phase
-    budget_path=Path(out)/(budget_phase+'_dispatch_budget.json')
+    budget_path=Path(out)/(phase+'_dispatch_budget.json')
     budget=None
     if dispatch_budget_s is not None:
         budget=json.loads(budget_path.read_text()) if budget_path.exists() else {'spent_s':0.}
@@ -471,15 +373,8 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
                     key=lambda f:(support['view_groups']['frame_to_group'][f] not in oldgroups,sum(counts[f].get(i,0) for i in target),f),reverse=True)
                 chosen=chosen+extra[:POLICY['supplement_views']]
             state['chosen']=chosen[:POLICY['maximum_region_views']];chosen=state['chosen']
-        if task.get('global_structure'):
-            task = dict(task)
-            task['camera_groups'] = {f:support['view_groups']['frame_to_group'][f] for f in chosen}
-            task['member_readable_frames'] = {str(i):[f for f in chosen if i in readable_members(
-                f, task['members'], support['review_counts'])] for i in task['members']}
         prompt=build_prompt(task,semantics,components,chosen,state['active'],state['errors'],state['needs'])
         proposal={'members':task['members'],'component_members':task['components'],'context_ids':task['context_ids'],'sources':['frozen_local_region'],'shared_batch':True}
-        if task.get('global_structure'):
-            proposal['global_structure'] = True
         fs={**support,'coverage_geometry':{'points':points,'owner':original}}
         pixel_key=key+'_pixels_'+json_sha(chosen)[:12]
         crop_for_task=crop_observation
@@ -586,11 +481,7 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
         try:
             raw=record['response']
             if isinstance(raw,dict) and raw.get('status') in {'failed','incomplete','cancelled'}:raise ValueError('Incomplete API response')
-            text = extract(raw,settings.protocol)
-            if state['task'].get('global_structure'):
-                value = parse_structural_partition(text, state['task'], state['active'], state['chosen'])
-            else:
-                value = parse_partition(text,state['active'],state['chosen'])
+            value=parse_partition(extract(raw,settings.protocol),state['active'],state['chosen'])
             for group in value['groups']:
                 try:
                     accepted=validate(group,state['task'],state['chosen'],support,semantics,components,node_counts)
@@ -606,13 +497,12 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
         locked={m for g in state['locked'] for m in g['component_members']}
         locked=set(map(int,locked));state['active']=[i for i in state['active'] if i not in locked and i not in state['settled_unchanged']]
         retry=bool(state['active']) and bool(invalid or state['needs']) and state['attempt']+1<attempts
-        if phase in {'completion','surface_completion','surface_bridge'} and retry and state['needs'] and not invalid:
+        if phase in {'completion','surface_completion'} and retry and state['needs'] and not invalid:
             targets={i for need in state['needs'] for i in need['members']}
             if len(state['chosen'])>=POLICY['maximum_region_views'] or not any(
                     fid not in state['chosen'] and any(support['review_counts'][fid].get(i,0)>0 for i in targets)
                     for fid in support['review_counts']):retry=False
         events.append({'task':state['key'],'phase':phase,'attempt':state['attempt'],'views':len(state['chosen']),
-            **({'surface_checks':value['surface_checks']} if value and 'surface_checks' in value else {}),
             'image_count':len(state['images']),'frame_ids':list(state['chosen']),'status':'supplement' if retry else 'frozen','errors':invalid,'needs_evidence':state['needs']})
         if retry:
             state['attempt']+=1;return False
@@ -734,7 +624,7 @@ def validate_interleaved(group, task, chosen, support, semantics, components, no
 def review_interleaved(source, support, semantics, components, counts, points, original,
                        out, settings, binding, history, results, audits, mapping):
     from .coarse_completion import plan_interleaved_pairs
-    plan = plan_interleaved_pairs(points, mapping[original], components, support, history, semantics)
+    plan = plan_interleaved_pairs(points, mapping[original], components, support, history)
     frozen = {**plan, 'binding': binding, 'components': {str(i): g for i, g in components.items()}}
     path = out / 'interleaved_plan.json'
     if path.exists():
@@ -792,13 +682,9 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
     source_dependency_assets(source)
     visibility=VisibilityIndex(support);results=[];reviewed=set();unresolved=set();all_audits=[];review_history=[]
     original_counts={int(i):int(n) for i,n in zip(*np.unique(original,return_counts=True)) if i>0}
-    from .coarse_completion import structural_members, SURFACE_POLICY
-    def ordinary(edges, sem):
-        # Local furniture reviews must not irreversibly join structural patches.
-        return [e for e in edges if len(structural_members(e['members'], sem)) < 2]
-    pairs=ordinary([e for e in plan if len(e['members'])==2], semantics)
+    pairs=[e for e in plan if len(e['members'])==2]
     binding_inputs={'source':source,'owner':support['owner_partition_sha256'],'semantics':semantics,'features':features,'settings':settings.public(),
-        'policy':POLICY,'structural_policy':SURFACE_POLICY,'implementation':[asset(Path(__file__).parent/n) for n in ['local_partition_review.py','coarse_completion.py','coarse_batch.py','coarse_assemblies.py','review_images.py','review_evidence.py','review_index.py','stages/target_recognition.py','stages/final_object_refinement.py']]}
+        'policy':POLICY,'implementation':[asset(Path(__file__).parent/n) for n in ['local_partition_review.py','coarse_completion.py','coarse_batch.py','coarse_assemblies.py','review_images.py','review_evidence.py','review_index.py','stages/target_recognition.py','stages/final_object_refinement.py']]}
     binding=retain_transport_binding(out,'local_partition',binding_inputs)
     for phase_index in range(1+POLICY['maximum_boundary_passes']):
         components,remap,sem,feat=_current_components(original,semantics,features,results)
@@ -807,7 +693,7 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
         current_centers={i:points[np.isin(original,group)].mean(0) for i,group in components.items()}
         candidate=pairs if phase_index==0 else boundary_edges(pairs,components,reviewed,unresolved)
         if not candidate:break
-        tasks,cross=plan_regions(ordinary(candidate,sem),current_centers,counts,sem);tasks,deferred=refine_tasks(tasks,fs)
+        tasks,cross=plan_regions(candidate,current_centers,counts,sem);tasks,deferred=refine_tasks(tasks,fs)
         phase='local_partition' if phase_index==0 else 'boundary_'+str(phase_index)
         # Frozen plan persisted before launching any request; task inputs/regions are immutable.
         phase_path=out/(phase+'_plan.json');frozen={'phase':phase,'tasks':tasks,'cross_edges':cross+deferred,'components':{str(i):g for i,g in components.items()},'binding':binding}
@@ -858,7 +744,7 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
         'owner_partition_sha256':json_sha(mapping[original].tolist()),
         'component_centers':{i:points[np.isin(original,g)].mean(0).tolist() for i,g in components.items()}}
     timing=completion_timing(out,all_audits)
-    closure=plan_completion_batches(ordinary(edges,current_sem),components,current_sem,fs,review_history,timing)
+    closure=plan_completion_batches(edges,components,_current_components(original,semantics,features,results)[2],fs,review_history,timing)
     phase_path=out/'completion_plan.json'
     frozen={**closure,'binding':binding}
     if phase_path.exists():
@@ -885,8 +771,10 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
         for result in outputs:record_review(review_history,components,result,after)
         all_audits.append({'phase':'completion','regions':len(outputs),'selected_views':sum(len(t['chosen']) for t in closure['tasks']),
                           'results':[{'members':r['task_members'],'unresolved':r['unresolved'],'events':r['events']} for r in outputs]})
-    # Compare all surviving architectural components in one scene frame.
-    from .coarse_completion import surface_completion_edges
+    # Ordinary host batches consume components once, so subject edges may still
+    # straddle their frozen boundaries. Recompute complete subjects ONCE after
+    # those commits; never union overlapping independently reviewed subsets.
+    from .coarse_completion import surface_completion_edges,SURFACE_POLICY
     components,mapping,current_sem,_=_current_components(original,semantics,features,results)
     subject_edges=surface_completion_edges(points,mapping[original],current_sem)
     fs={**support,'frames':RemappedFrames(support['frames'],mapping),
@@ -894,9 +782,7 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
         'owner_partition_sha256':json_sha(mapping[original].tolist()),
         'component_centers':{i:points[np.isin(original,g)].mean(0).tolist() for i,g in components.items()}}
     subject=plan_completion_batches(subject_edges,components,current_sem,fs,review_history,timing,subject_only=True)
-    for task in subject['tasks']:
-        if task.get('global_structure'):
-            task['centers_m'] = {str(i):np.round(fs['component_centers'][i],3).tolist() for i in task['members']}
+    for task in subject['tasks']:task['surface_subject_review']=True
     print(json.dumps({'stage_detail':'coarse_surface_completion_plan',**subject['estimate'],
                       'deferred_edges':len(subject['deferred'])}),flush=True)
     subject_path=out/'surface_completion_plan.json';subject_frozen={**subject,'binding':binding}
@@ -923,31 +809,6 @@ def review_regions(plan,source,support,semantics,settings,out,geometry):
         all_audits.append({'phase':'surface_completion','regions':len(outputs),
             'selected_views':sum(len(t['chosen']) for t in subject['tasks']),
             'results':[{'members':r['task_members'],'unresolved':r['unresolved'],'events':r['events']} for r in outputs]})
-    from .coarse_completion import structural_bridge_tasks
-    if any(e['defer_reason']=='cross_batch_or_missing_view' and e['completion_subject_family']!='rug'
-           for e in subject['deferred']) and len(subject['tasks']) < SURFACE_POLICY['maximum_batches']:
-        components,mapping,current_sem,_=_current_components(original,semantics,features,results)
-        fs={**support,'frames':RemappedFrames(support['frames'],mapping),
-            'review_counts':visibility.remapped(components),
-            'owner_partition_sha256':json_sha(mapping[original].tolist())}
-        bridges=structural_bridge_tasks(subject,components,current_sem,fs,review_history,timing)
-        for task in bridges:
-            task['centers_m']={str(i):np.round(points[np.isin(original,components[i])].mean(0),3).tolist()
-                               for i in task['members']}
-        node_counts={i:sum(original_counts[m] for m in group) for i,group in components.items()}
-        if bridges:
-            outputs=review_fixed_tasks(bridges,source,fs,current_sem,components,node_counts,points,original,out,
-                settings,'surface_bridge',binding,group_validator=completion_validator,
-                dispatch_budget_s=SURFACE_POLICY['budget_s'])
-            for result in outputs:
-                evidence_members=sorted(m for i in result['task_members'] for m in components[i])
-                results.append({'members':evidence_members,'decision':{'decision':'reject','reason':'frozen surface bridge evidence'},
-                                'observations':result['observations'],'active_for_partition':False})
-                commit(results,result['groups'])
-            after,_,_,_=_current_components(original,semantics,features,results)
-            for result in outputs:record_review(review_history,components,result,after)
-            all_audits.append({'phase':'surface_bridge','regions':len(outputs),'tasks':bridges,
-                'results':[{'members':r['task_members'],'unresolved':r['unresolved'],'events':r['events']} for r in outputs]})
     # A single bounded closure after all ordinary/surface commits. Current whole
     # components form disjoint tasks, so accepted groups cannot overlap or split.
     from .coarse_completion import plan_strong_closure,STRONG_CLOSURE_POLICY
