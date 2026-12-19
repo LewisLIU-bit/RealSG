@@ -86,6 +86,7 @@ class QueueOrderTests(unittest.TestCase):
         broker.lock = threading.Lock()
         broker.active_scenes = {0, 1}
         broker.allow_heavy_overlap = False
+        broker.preempted_scene_orders = set()
         younger = object()
         broker.clients = {younger: {'scene_order': 1}}
         broker.budget = SimpleNamespace(leases={younger: {'stage': 'amg', 'pid': 999, 'preempted': False}})
