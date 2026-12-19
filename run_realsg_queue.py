@@ -244,7 +244,7 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                     try:
                         event=json.loads(line)
                         stage=str(event.get('stage','')).split('/')[-1]
-                        if event.get('status')=='complete' and stage in {'targets','fine_seeds'}:
+                        if event.get('status') in {'complete','reused_verified'} and stage in {'targets','fine_seeds'}:
                             broker.mark_stage_complete(index,stage)
                     except (TypeError,ValueError,json.JSONDecodeError):
                         pass
