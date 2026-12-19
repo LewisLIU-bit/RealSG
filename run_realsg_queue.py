@@ -218,6 +218,13 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                     else:
                         ready[index] = (0, {'status': 'complete'})
                 else:
+                    try:
+                        event=json.loads(line)
+                        stage=str(event.get('stage','')).split('/')[-1]
+                        if event.get('status')=='complete' and stage in {'targets','fine_seeds'}:
+                            broker.mark_stage_complete(index,stage)
+                    except (TypeError,ValueError,json.JSONDecodeError):
+                        pass
                     display.consume(labels[index], line)
             next_publish = publish_ordered_completions(ready, completed, next_publish, publish)
             if stopping['deadline'] is not None:
@@ -326,8 +333,8 @@ def main(argv=None):
     parser.add_argument('--min-free-memory-gb', type=float, default=2.0)
     parser.add_argument('--min-free-gpu-gb', type=float, default=1.0)
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
-    parser.add_argument('--queue-mode',choices=['serial','overlap','throughput'],default='serial',
-                        help='serial keeps one heavy scene, overlap overlaps a successor during fine_seeds, throughput admits up to two resource-safe heavy scenes')
+    parser.add_argument('--queue-mode',choices=['serial','overlap'],default='serial',
+                        help='serial keeps one scene active; overlap prestarts the successor after targets and fine_seeds checkpoints are committed')
     parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.seed_max_mib < 1:
@@ -361,7 +368,7 @@ def main(argv=None):
 def dispatch_queue(args, scenes):
     """Run either queue mode inside the same temporary credential scope."""
     limit=1 if args.queue_mode=='serial' else 2
-    allow_heavy_overlap=args.queue_mode=='throughput'
+    allow_heavy_overlap=False
     print(f'queue: {len(scenes)} scene(s); mode={args.queue_mode}; max active={limit}',flush=True)
     options=dict(force_resume=args.resume,max_frames=args.max_frames,seed_max_mib=args.seed_max_mib,min_memory_gb=args.min_free_memory_gb,
                  min_gpu_gb=args.min_free_gpu_gb,poll_seconds=args.resource_poll_seconds,max_active=limit,

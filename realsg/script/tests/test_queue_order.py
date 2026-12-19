@@ -35,6 +35,18 @@ class QueueOrderTests(unittest.TestCase):
         broker.budget.leases['lease']['stage'] = 'segmentation'
         self.assertFalse(broker.can_overlap(0))
 
+    def test_overlap_handoff_requires_targets_and_fine_seeds(self):
+        broker = object.__new__(ResourceBroker)
+        broker.lock = threading.Lock()
+        broker.active_scenes = {0}
+        broker.allow_heavy_overlap = False
+        broker.handoff_consumed = set()
+        broker.completed_stage_history = {0: {'targets'}}
+        self.assertFalse(broker.can_overlap(0))
+        broker.mark_stage_complete(0, 'fine_seeds')
+        self.assertTrue(broker.can_overlap(0))
+        self.assertFalse(broker.can_overlap(0))
+
 
 if __name__ == '__main__':
     unittest.main()

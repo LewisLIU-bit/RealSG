@@ -190,7 +190,8 @@ class ResourceBroker:
         self.server.settimeout(.2);self.clients={};self.pending=[];self.stop=threading.Event()
         self.capacity=None;self.capacity_sampler=capacity_sampler;self.idle_timeout_s=idle_timeout_s
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
-        self.active_scenes=set();self.seed_window=None
+        self.active_scenes=set()
+        self.completed_stage_history={};self.handoff_consumed=set()
         self.allow_heavy_overlap=bool(allow_heavy_overlap)
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
@@ -212,10 +213,21 @@ class ResourceBroker:
             raise RuntimeError('Resource coordinator failed: '+str(self.error))
 
     def register_scene(self,index):
-        with self.lock:self.active_scenes.add(index)
+        with self.lock:
+            self.active_scenes.add(index)
+            self.completed_stage_history.setdefault(index,set())
 
     def finish_scene(self,index):
-        with self.lock:self.active_scenes.discard(index)
+        with self.lock:
+            self.active_scenes.discard(index)
+            self.completed_stage_history.pop(index,None)
+            self.handoff_consumed.discard(index)
+
+    def mark_stage_complete(self,index,stage):
+        if stage not in {'targets','fine_seeds'}:
+            return
+        with self.lock:
+            self.completed_stage_history.setdefault(index,set()).add(stage)
 
     def can_overlap(self,index):
         with self.lock:
@@ -226,7 +238,13 @@ class ResourceBroker:
                 stages = [lease['stage'] for lease in self.budget.leases.values()]
                 return (self.active_scenes == {index} and bool(stages) and
                         all(stage == 'amg' for stage in stages))
-            return self.active_scenes=={index} and self.seed_window==index
+            history=self.completed_stage_history.get(index,set())
+            ready=(self.active_scenes=={index}
+                   and {'targets','fine_seeds'} <= history
+                   and index not in self.handoff_consumed)
+            if ready:
+                self.handoff_consumed.add(index)
+            return ready
 
     def _priority_wait(self,req):
         if self.allow_heavy_overlap:
@@ -236,8 +254,7 @@ class ResourceBroker:
         order=req.get('scene_order',0)
         with self.lock:
             oldest=min(self.active_scenes,default=order)
-            window=self.seed_window
-        if order>oldest and (window!=oldest or req['stage']=='fine_seeds'):
+        if order>oldest:
             return 'earlier_scene_priority'
         if order==oldest and any(self.clients[c].get('scene_order',0)>order and
                 lease['stage'] not in API_STAGES for c,lease in self.budget.leases.items()):
@@ -245,8 +262,6 @@ class ResourceBroker:
         return None
 
     def _drop(self,conn):
-        if conn in self.budget.leases and self.clients[conn]['stage']=='fine_seeds':
-            with self.lock:self.seed_window=None
         self.budget.release(conn);self.clients.pop(conn,None)
         if conn in self.pending:self.pending.remove(conn)
         self.last_messages.pop(conn,None);self.idle_since.pop(conn,None)
@@ -345,8 +360,6 @@ class ResourceBroker:
                         conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],
                             'mode':'exclusive',**decision})+chr(10)).encode())
                     conn.sendall(b'go'+bytes([10]));self.pending.remove(conn)
-                    if req['stage']=='fine_seeds':
-                        with self.lock:self.seed_window=req.get('scene_order',0)
                     if hasattr(self,'idle_since'):self.idle_since.pop(conn,None)
                 except OSError:
                     if hasattr(self,'last_messages'):self._drop(conn)
