@@ -55,7 +55,19 @@ def split_unresolved_owner(owner,metadata):
 def export_fine_level(source_path,source,owner,metadata,reviews,support_path,out,coarse_observations):
     from realsg.frontend_export import _fit_node_geometry,_write_ply
     from realsg.text_features import TEXT_DIR,_text_manifest
-    out=Path(out);ids=sorted(metadata,key=int)
+    out=Path(out);support_path=Path(support_path);ids=sorted(metadata,key=int)
+    # Final guard at the DINO boundary. Earlier outdoor/reconciliation stages
+    # may replace the compact source domain or owner partition during a resume.
+    # Rebuild only the deterministic projected support if its frozen owner hash
+    # differs from the exact owner array about to be exported.
+    from realsg.frontend_contract import json_sha
+    support=json.loads(support_path.read_text()) if support_path.is_file() else None
+    expected_support_hash=json_sha(np.asarray(owner,dtype=np.int64).tolist())
+    if support is None or support.get('owner_partition_sha256') != expected_support_hash:
+        import shutil
+        if support_path.parent.exists():shutil.rmtree(support_path.parent)
+        from realsg.entity_incidence import build_measurement_support
+        build_measurement_support(source_path,owner,output_dir=support_path.parent)
     points=None
     features={};semantics={};observations={};spaces={};transport_cache={}
     if ids:
