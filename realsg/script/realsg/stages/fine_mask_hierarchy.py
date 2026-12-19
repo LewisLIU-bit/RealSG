@@ -237,6 +237,15 @@ def export_partition(out,coarse,inventory,tables,drafts):
         import shutil
         shutil.rmtree(support)
         build_measurement_support(source_path,fine,output_dir=support)
+    else:
+        # Structural reconciliation can change fine ownership even when no
+        # node is removed in this replay. Never send a projected-mask support
+        # manifest belonging to the previous owner partition to DINO.
+        support_manifest=read(support/'support_manifest.json')
+        if support_manifest.get('owner_partition_sha256') != json_sha(fine.astype(np.int64).tolist()):
+            import shutil
+            shutil.rmtree(support)
+            build_measurement_support(source_path,fine,output_dir=support)
     rows=export_fine_level(source_path,source,fine,metadata,{},support/'support_manifest.json',out,{})
     structure=(owner>0)&~np.isin(owner,inventory['parent_ids'])
     write_npz(out/'hierarchy.npz',fine_owner=fine,coarse_owner=owner,structure=structure,
