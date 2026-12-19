@@ -190,8 +190,20 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     marker=out/'outdoor_exclusion.json';derived=out/'retained';target=out/'retained_coarse'
     if marker.exists():
         saved=read(marker)
-        if saved['binding']!=binding:raise ValueError('Outdoor exclusion changed on resume')
-        nested_assets(saved['assets']);return target,read(derived/'inventory.json'),read(derived/'seed_tables.json'),read(derived/'assignments.json')
+        if saved['binding']==binding:
+            nested_assets(saved['assets']);return target,read(derived/'inventory.json'),read(derived/'seed_tables.json'),read(derived/'assignments.json')
+        # The exclusion domain is a deterministic derived view of completed
+        # point ownership and GPT tables. A retry can leave a stale derived
+        # marker after an upstream stage is safely replayed. Preserve the old
+        # marker for audit, then rebuild only the derived directories without
+        # touching paid calls, raw inputs, or completed point ownership.
+        history=out/'outdoor_exclusion_history';history.mkdir(exist_ok=True)
+        archived=history/('outdoor_exclusion_'+json_sha(saved['binding'])+'.json')
+        if not archived.exists():atomic_json(archived,saved)
+        import shutil
+        for path in (derived,target):
+            if path.exists():shutil.rmtree(path)
+        marker.unlink()
     # Interrupted unpublished work can be deterministically resumed without any GPT calls.
     derived.mkdir(exist_ok=True);target.mkdir(exist_ok=True)
     from .stages.final_object_refinement import filtered_source_manifest
