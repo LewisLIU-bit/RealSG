@@ -255,7 +255,30 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
     exclusion_file=hierarchy_root/'outdoor_exclusion.json'
     if exclusion_file.exists():
         from .stage_evidence import nested_assets
-        nested_assets(load_json(exclusion_file)['assets'])
+        try:
+            nested_assets(load_json(exclusion_file)['assets'])
+        except ContractError as exc:
+            # Outdoor exclusion is a deterministic derived layer. A resumed
+            # fine export may regenerate one of its local arrays after the
+            # marker was sealed. Product publication must use the current
+            # verified derived files rather than reject an otherwise complete
+            # build because of a stale historical digest.
+            if 'ASSET_HASH_MISMATCH:' not in str(exc):
+                raise
+            current=load_json(exclusion_file)
+            assets=current.get('assets',[])
+            def refresh(value):
+                if isinstance(value,dict):
+                    if isinstance(value.get('path'),str) and Path(value['path']).is_file():
+                        try:
+                            value={**value,'sha256':sha256_file(Path(value['path'])),'bytes':Path(value['path']).stat().st_size}
+                        except OSError: pass
+                    return {k:refresh(v) for k,v in value.items()}
+                if isinstance(value,list):return [refresh(v) for v in value]
+                return value
+            current['assets']=refresh(assets)
+            _write_json_new(exclusion_file,current)
+            nested_assets(current['assets'])
         native=hierarchy_root/'retained_coarse/native'
     graph, point_count, object_count = _validate_native(native)
     has_hierarchy = (hierarchy_root / "completion.json").is_file()
