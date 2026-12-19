@@ -998,7 +998,7 @@ def main():
         common=[*final_parent_inputs,*([source,owner] if coarse_import is None else []),amg_manifest,policy['gpt_config'],
             *[SCRIPT/('realsg/'+f) for f in ['fine_mask_inventory.py','fine_view_selection.py','fine_adaptive_review.py','runtime_profile.py','fine_mask_assignment.py','fine_mask_review.py','fine_point_growth.py','fine_point_review.py',
               'pair_feature_cache.py','segmast3r_adapter.py','config/segmast3r_model.json','fine_export.py','fine_outdoor.py',
-              'entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py',
+              'entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py','structure_reconciliation.py',
               'stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']]]
         association_mode=policy['hierarchy'].get('association_mode','legacy')
         match_head=policy['hierarchy'].get('match_head','cosine')
@@ -1015,7 +1015,7 @@ def main():
                ('point_review',['completed_point_owner.npz','point_review/reviews.json','point_review/audit.json','point_review/plan.json','point_review/disposition_tables.json'],
                               ['inventory.json','seed_tables.json','mask_assignment_receipt.json','point_growth_draft.npz','point_grow_completion.json','review/plan.json','review/ledger.json','review/audit.json','review/disposition_tables.json']),
                ('export',['completion.json','hierarchy.json','hierarchy.npz','fine_owner.npy','instance_cloud_fine.ply',
-                          'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json'],
+                          'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json'],
                          ['inventory.json','seed_tables.json','assignments.json','review/reviews.json','mask_assignment_receipt.json',
                           'completed_point_owner.npz','point_growth_audit.json','point_review/audit.json','point_review/reviews.json','review/disposition_tables.json','point_review/disposition_tables.json'])]
         for phase,outputs,inputs in specs:
@@ -1052,7 +1052,7 @@ def main():
               'amg_identity_association.py','fine_exclusive_assignment.py','runtime_profile.py','review_index.py','review_images.py','coarse_batch.py','local_partition_review.py','coarse_completion.py','multiview_targets.py','progress.py','review_queue.py','identity_partition.py',
               'stages/final_object_refinement.py',
               'instance_association.py','mask_consensus.py','surface_partition.py','observation_index.py','review_coverage.py','review_evidence.py',
-              'object_domain.py','coarse_assemblies.py','name_consensus.py','entity_incidence.py',
+              'object_domain.py','coarse_assemblies.py','name_consensus.py','entity_incidence.py','structure_reconciliation.py',
               'stages/target_recognition.py','stages/joint_recognition.py','stages/dinov3_visual_embeddings.py',
               'frontend_export.py','text_features.py','gpt_vision.py']]]
         specs=[
@@ -1061,7 +1061,7 @@ def main():
             ('joint',['joint_owner.npy','joint_metadata.json','joint_id_map.json','named_semantics.json','node_observations.json','joint/responses.json'],['semantics_initial.json','joint_inputs.json']),
             ('assembly',['assembled_owner.npy','assembled_metadata.json','assembled_semantics.json','assembled_observations.json','review/reviews.json','identity_repair_audit.json'],['owner.npy','metadata.json','joint_owner.npy','joint_metadata.json','joint_id_map.json','named_semantics.json','node_observations.json','final_identity_claims.npz','semantic_identity_repairs.json']),
             ('export',['completion.json','hierarchy.json','hierarchy.npz','fine_owner.npy','instance_cloud_fine.ply',
-                       'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json'],
+                       'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json'],
                       ['assembled_owner.npy','assembled_metadata.json','assembled_semantics.json','assembled_observations.json'])]
         for phase,outputs,inputs in specs:
             if association_mode!='joint_camera_metric':inputs=[p for p in inputs if p not in {'review/ledger.json','review/audit.json'}]

@@ -15,7 +15,7 @@ def structure_parent(semantic):
     """Filter only GPT names using the explicit structure naming form."""
     name=normalize_structure_name((semantic or {}).get('name'))
     return isinstance(name,str) and re.fullmatch(
-        _STRUCTURE + r'(?: with .+| made of .+)?',name) is not None
+        r'(?:wall|floor|ceiling)(?: made of .+)?|beam(?: with .+| made of .+)?',name) is not None
 
 
 def user_granularity_kind(name, fallback='object'):

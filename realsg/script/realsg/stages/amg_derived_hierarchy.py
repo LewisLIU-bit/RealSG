@@ -287,6 +287,10 @@ def assemble(out,coarse,source,settings,*,first_round=None,amg=None):
 
 def export(out,coarse,source_path,source):
     from realsg.fine_export import export_fine_level
+    from realsg.structure_reconciliation import (
+        reconcile_structure_nodes, reconcile_observations,
+        update_coarse_native, update_structure_audit,
+    )
     owner=np.load(out/'assembled_owner.npy');co=np.load(coarse/'final_owner.npy');
     meta=json.loads((out/'assembled_metadata.json').read_text())
     rowmap=np.load(coarse/'final_to_input_source_rows.npy')
@@ -313,7 +317,26 @@ def export(out,coarse,source_path,source):
             'semantic_provider':s['provider'],'entity_type':'unresolved_region' if m.get('identity_unresolved') else 'unresolved_region' if m['node_role'] in {'unresolved_collection','inherited_remainder'} else 'object_collection' if 'many ' in s['name'] or ' and ' in s['name'] else 'independent_object',
             'observations':nodeobs}
     if not np.array_equal((final>0)|unresolved,keep):raise ValueError('Final fine/coarse object+unresolved domains differ')
+    original_final=final.copy()
+    idmap=json.loads((coarse/'native/id_map.json').read_text())['proposal_to_native_id']
+    coarse_graph=json.loads((coarse/'native/topology_map.json').read_text())
+    with np.load(source['source_geometry']['path'],allow_pickle=False) as geometry:
+        points=geometry['points'].copy()
+    final,co,metadata,sem,removed,audit=reconcile_structure_nodes(
+        final,co,metadata,sem,points,coarse_graph,idmap)
+    obs=reconcile_observations(obs,removed)
+    audit_path=out/'structure_reconciliation.json'
+    update_structure_audit(audit_path,audit=audit,removed=removed,implementation=__file__)
+    if audit:
+        update_coarse_native(coarse,co,points,idmap,audit_path=audit_path)
+        idmap=json.loads((coarse/'native/id_map.json').read_text())['proposal_to_native_id']
+        try:
+            from .coarse_objects import export_objects
+            export_objects(coarse/'native',coarse.parent/'coarse_objects')
+        except Exception as exc:
+            raise RuntimeError('Failed to refresh coarse object subset after structure reconciliation') from exc
     np.save(out/'fine_owner.npy',final);structure=(co>0)&~keep
+    structure |= (original_final>0) & (final==0)
     fs=out/'final_support';build_measurement_support(source_path,final,output_dir=fs)
     rows=export_fine_level(source_path,source,final,metadata,reviews,fs/'support_manifest.json',out,coobs)
     np.savez_compressed(out/'hierarchy.npz',fine_owner=final,coarse_owner=co,structure=structure,unresolved=unresolved,fine_export_to_source_row=rows)
@@ -327,7 +350,7 @@ def export(out,coarse,source_path,source):
         'parent_partition_policy':'coarse_objects_evidence_preserving_partition_v3','coarse_nodes':len(idmap),'fine_nodes':len(metadata),'structure_points':int(structure.sum()),'unresolved_points':int(unresolved.sum()),
         'fine_status':'complete','quality_independently_accepted':False,
         'quality_summary':{'derived_nodes':sum(m['node_role']=='derived_object' for m in metadata.values()),'unsplit_or_unresolved_nodes':sum(m['node_role']!='derived_object' for m in metadata.values())}})
-    write_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'assets':[asset(out/n) for n in ['hierarchy.json','hierarchy.npz','instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json']]})
+    write_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'assets':[asset(out/n) for n in ['hierarchy.json','hierarchy.npz','instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json']]})
 
 
 def main():

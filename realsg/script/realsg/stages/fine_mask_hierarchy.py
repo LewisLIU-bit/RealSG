@@ -209,6 +209,34 @@ def export_partition(out,coarse,inventory,tables,drafts):
         metadata[key].update(node_role='fixed_identity_object',semantic_provider='GPT_complementary_view_fixed_identity',
             parent_point_fraction=len(selected)/int(np.count_nonzero(owner==int(pid))),
             support_groups=sorted({o['group_id'] for o in observations}),observations=observations)
+    # Fine GPT may still identify a continuous architectural surface inside a
+    # misclassified coarse parent. Route those points back to the nearest same-
+    # class coarse surface before writing the fixed-identity hierarchy.
+    from realsg.structure_reconciliation import (
+        reconcile_structure_nodes, reconcile_observations,
+        update_coarse_native, update_structure_audit,
+    )
+    coarse_graph=read(coarse/'native/topology_map.json')
+    with np.load(source['source_geometry']['path'],allow_pickle=False) as geometry:
+        points=geometry['points'].copy()
+    fine_semantics={str(k):{'name':m.get('name','')} for k,m in metadata.items()}
+    fine,owner,metadata,fine_semantics,removed,audit=reconcile_structure_nodes(
+        fine,owner,metadata,fine_semantics,points,coarse_graph,read(coarse/'native/id_map.json')['proposal_to_native_id'])
+    audit_path=out/'structure_reconciliation.json'
+    update_structure_audit(audit_path,audit=audit,removed=removed,implementation=__file__)
+    if audit:
+        idmap=read(coarse/'native/id_map.json')['proposal_to_native_id']
+        update_coarse_native(coarse,owner,points,idmap,audit_path=audit_path)
+        idmap=read(coarse/'native/id_map.json')['proposal_to_native_id']
+        from realsg.stages.coarse_objects import export_objects
+        object_root=coarse.parent/('retained_coarse_objects' if coarse.name=='retained_coarse' else 'coarse_objects')
+        export_objects(coarse/'native',object_root)
+        parent_evidence={k:v for k,v in parent_evidence.items() if k not in {str(x) for x in removed}}
+    metadata={str(k):v for k,v in metadata.items() if str(k) not in {str(x) for x in removed}}
+    if audit:
+        import shutil
+        shutil.rmtree(support)
+        build_measurement_support(source_path,fine,output_dir=support)
     rows=export_fine_level(source_path,source,fine,metadata,{},support/'support_manifest.json',out,{})
     structure=(owner>0)&~np.isin(owner,inventory['parent_ids'])
     write_npz(out/'hierarchy.npz',fine_owner=fine,coarse_owner=owner,structure=structure,
@@ -236,7 +264,7 @@ def export_partition(out,coarse,inventory,tables,drafts):
         atomic_json(out/'hierarchy.json',graph)
     atomic_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'route':ROUTE,
         'assets':[asset(out/n) for n in ('hierarchy.json','hierarchy.npz','fine_owner.npy','instance_cloud_fine.ply',
-             'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','assignments.json',
+             'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json','assignments.json',
              'point_growth_audit.json','point_review/audit.json','completed_point_owner.npz','mask_assignment_receipt.json')]})
 
 

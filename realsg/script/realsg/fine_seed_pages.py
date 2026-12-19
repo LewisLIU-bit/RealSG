@@ -328,6 +328,14 @@ Example structure (replace all values):
 "disposition":"indoor","disposition_reason":"on room floor",
 "masks":[["000001",[1,3]],["000012",[2]]]}],"deferred":[["000001",[2]]]}
 If retrying, correct the validation error and return the entire answer with the current SHA.
+ARCHITECTURAL SURFACE NAMING:
+If a target is a continuous wall, floor, or ceiling surface, name it exactly "wall",
+"floor", or "ceiling", or use that exact word followed by " made of <material>".
+Use names such as "floor made of wood" and "wall made of brick". Do not use
+"wood floor", "paneled wall", "wall with window", "wall and window recess", or a
+"with" form for these surfaces. Describe trim, recesses, and attached details in
+the description. Keep independent objects such as "wall lamp", "floor lamp",
+"ceiling fan", "wall mirror", and "wall clock" as object names.
 """
 
 

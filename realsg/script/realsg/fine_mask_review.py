@@ -185,6 +185,19 @@ Indoor plants, windows, glazing, curtains, frames, sills and real indoor small c
 remain indoor. Do not decide exterior status from a coarse name, smallness, depth
 proximity to the room boundary, or uncertainty alone. If not clearly exterior, retain it.
 '''
+SEED_PROMPT+='''
+ARCHITECTURAL SURFACE NAMING:
+When a fine identity is a continuous wall, floor, or ceiling surface, its name MUST be
+exactly one of "wall", "floor", or "ceiling", or that exact word followed by
+" made of <material>". Examples are "wall", "floor made of wood", and
+"ceiling made of plaster". Do not use "wood floor", "paneled wall", "wall with
+window", "wall and window recess", or any other adjective, attachment, compound,
+or "with" form for these structural surfaces. Put visible material in the
+"made of" phrase and put attached trim or a recess in the description. This rule
+does not apply to independent objects whose names contain these words, such as
+"wall lamp", "floor lamp", "ceiling fan", "wall mirror", or "wall clock". Do not
+rename those objects as architectural surfaces.
+'''
 IDENTITY_MERGE_PROTOCOL='explicit_same_parent_multiview_group'
 IDENTITY_MERGE_PROMPT=INSTANCE_CHECK+'''
 OPTIONAL DUPLICATE-IDENTITY CORRECTION (only when identity_merge_protocol is supplied):
