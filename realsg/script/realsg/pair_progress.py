@@ -29,7 +29,10 @@ class QueueTerminalProgress(TerminalProgress):
         width = max(20, width or shutil.get_terminal_size((120, 20)).columns - 1)
         lines = []
         for scan in self.scans:
-            status = self.scene_rows[scan].get('status', 'queued')
+            # Some stage progress events intentionally omit a scene-level
+            # status. Keep the dashboard renderable while active stages are
+            # tracked separately below.
+            status = self.scene_rows[scan].get('status') or 'queued'
             entries = [(name[len(scan)+1:], row) for name, row in self.active.items()
                        if name.startswith(scan + '/')]
             # The total number of scenes and all active stages stay visible,
