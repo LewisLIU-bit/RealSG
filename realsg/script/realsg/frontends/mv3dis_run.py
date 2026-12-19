@@ -1015,7 +1015,18 @@ def main():
     mm=validate_mask_manifest(a.mask_manifest,a.source_manifest,allow_named=True)
     out=Path(a.output)
     if out.exists():
-        if not out.is_dir() or any(out.iterdir()):raise FileExistsError('Segmentation output exists and is nonempty: '+str(out))
+        if not out.is_dir():raise FileExistsError('Segmentation output exists and is not a directory: '+str(out))
+        if any(out.iterdir()):
+            # MV3DIS is fully recomputable from frozen source/masks/superpoints.
+            # An interrupted run leaves scratch arrays and partial proposals
+            # without run_receipt.json. Clear that derived stage so resume can
+            # restart segmentation instead of failing on stale scratch files.
+            receipt=out/'run_receipt.json'
+            if receipt.is_file():
+                raise FileExistsError('Segmentation output exists and is nonempty: '+str(out))
+            import shutil
+            shutil.rmtree(out)
+            out.mkdir(parents=True)
     else:out.mkdir(parents=True)
     if a.contract_version=='v5' and not a.lineage_output:a.lineage_output=str(out/'trace')
     np.random.seed(0);torch.manual_seed(0)
