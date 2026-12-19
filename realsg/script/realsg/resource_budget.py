@@ -8,6 +8,35 @@ import threading
 import time
 import subprocess
 import math
+import signal
+
+
+def _process_tree(root):
+    """Return a process and its descendants for cooperative stage freezing."""
+    parents={}
+    for entry in Path('/proc').iterdir():
+        if not entry.name.isdigit():continue
+        try:
+            text=(entry/'stat').read_text()
+            parts=text[text.rfind(')')+2:].split()
+            parents[int(entry.name)]=int(parts[1])
+        except (OSError,ValueError,IndexError):
+            continue
+    chosen={int(root)};changed=True
+    while changed:
+        extra={pid for pid,parent in parents.items() if parent in chosen}-chosen
+        chosen|=extra;changed=bool(extra)
+    return chosen
+
+
+def _signal_process_tree(root, sig):
+    """Freeze or resume a pipeline worker and its active stage child."""
+    pids=_process_tree(root)
+    ordered=sorted(pids,reverse=(sig==signal.SIGSTOP))
+    for pid in ordered:
+        try:os.kill(pid,sig)
+        except ProcessLookupError:pass
+        except PermissionError:continue
 
 # Initial estimates, GiB. These are scheduling estimates, not hard memory limits.
 # Exact raw-pixel support is materialized across all frames by plan and coarse
@@ -114,13 +143,14 @@ class Budget:
     def decision(self,stage,frames,free,observed=None,gpus=None):
         observed=observed or {};ram,gpu=self.request(stage,frames)
         owners={};gpu_owners={}
-        for lease in self.leases.values():
+        active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
+        for lease in active_leases:
             owners[lease['pid']]=owners.get(lease['pid'],0)+lease['ram']
             gpu_owners[lease['pid']]=gpu_owners.get(lease['pid'],0)+lease['gpu']
         pending_ram=sum(max(0,v-observed.get(p,0)) for p,v in owners.items())
         pending_gpu=sum(max(0,v-(gpus or {}).get(p,0)) for p,v in gpu_owners.items())
         reason=None
-        if any(lease.get('exclusive') for lease in self.leases.values()):reason='exclusive_worker_running'
+        if any(lease.get('exclusive') for lease in active_leases):reason='exclusive_worker_running'
         elif free is None or not math.isfinite(free[0]):reason='memory_telemetry_unavailable'
         elif free[0]-pending_ram-ram<self.reserve_ram:reason='insufficient_ram'
         elif gpu and (free[1] is None or not math.isfinite(free[1])):reason='gpu_telemetry_unavailable'
@@ -137,7 +167,8 @@ class Budget:
         # their unconsumed reservation but do not make the compute slot busy.
         # Runtime allocation remains authoritative for the first heavy worker.
         decision=self.decision(stage,frames,free,observed,gpus)
-        heavy_active=any(x['stage'] not in API_STAGES for x in self.leases.values())
+        active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
+        heavy_active=any(x['stage'] not in API_STAGES for x in active_leases)
         if (heavy_active or (stage in API_STAGES and self.leases)
                 or decision['reason'] not in {'insufficient_ram','insufficient_vram'}):
             return decision
@@ -145,7 +176,7 @@ class Budget:
             return {**decision,'reason':'memory_telemetry_unavailable'}
         # Existing API tasks must retain room to finish; their observed memory
         # is already excluded from MemAvailable, so reserve only the remainder.
-        if self.leases and free[0]<=decision['reserved_ram_gb']+self.reserve_ram:
+        if active_leases and free[0]<=decision['reserved_ram_gb']+self.reserve_ram:
             return decision
         gpu=decision['required_gpu_gb']
         if gpu and (free[1] is None or not math.isfinite(free[1])):
@@ -170,6 +201,8 @@ class Budget:
         # Multiple concurrent stages of one scan cannot be attributed separately;
         # only a sole stage yields an attributable, conservative process-tree peak.
         for key,lease in self.leases.items():
+            if lease.get('preempted'):
+                continue
             if sum(x['pid']==lease['pid'] for x in self.leases.values())==1:
                 lease['peak_ram']=max(lease['peak_ram'],observed.get(lease['pid'],0))
                 lease['peak_gpu']=max(lease['peak_gpu'],(gpus or {}).get(lease['pid'],0))
@@ -219,6 +252,7 @@ class ResourceBroker:
 
     def finish_scene(self,index):
         with self.lock:
+            self._resume_preempted()
             self.active_scenes.discard(index)
             self.completed_stage_history.pop(index,None)
             self.handoff_consumed.discard(index)
@@ -228,6 +262,27 @@ class ResourceBroker:
             return
         with self.lock:
             self.completed_stage_history.setdefault(index,set()).add(stage)
+
+    def _younger_compute_leases(self,order):
+        return [(conn,lease) for conn,lease in self.budget.leases.items()
+                if self.clients.get(conn,{}).get('scene_order',0)>order
+                and lease['stage'] not in API_STAGES]
+
+    def _preempt_younger(self,order):
+        changed=False
+        for conn,lease in self._younger_compute_leases(order):
+            if lease.get('preempted'):
+                continue
+            _signal_process_tree(lease['pid'],signal.SIGSTOP)
+            lease['preempted']=True
+            changed=True
+        return changed
+
+    def _resume_preempted(self):
+        for lease in self.budget.leases.values():
+            if lease.get('preempted'):
+                _signal_process_tree(lease['pid'],signal.SIGCONT)
+                lease['preempted']=False
 
     def can_overlap(self,index):
         with self.lock:
@@ -255,9 +310,21 @@ class ResourceBroker:
         with self.lock:
             oldest=min(self.active_scenes,default=order)
         if order>oldest:
+            older_leases=[lease for conn,lease in self.budget.leases.items()
+                          if self.clients.get(conn,{}).get('scene_order',0)==oldest
+                          and not lease.get('preempted')]
+            if not older_leases or all(lease['stage'] in API_STAGES for lease in older_leases):
+                self._resume_preempted()
+                return None
             return 'earlier_scene_priority'
+        if order==oldest and self.completed_stage_history.get(order,set()) >= {'targets','fine_seeds'} and any(
+                self.clients[c].get('scene_order',0)>order and lease['stage'] not in API_STAGES
+                for c,lease in self.budget.leases.items() if not lease.get('preempted')):
+            self._preempt_younger(order)
+            return None
         if order==oldest and any(self.clients[c].get('scene_order',0)>order and
-                lease['stage'] not in API_STAGES for c,lease in self.budget.leases.items()):
+                lease['stage'] not in API_STAGES and not lease.get('preempted')
+                for c,lease in self.budget.leases.items()):
             return 'finishing_younger_stage'
         return None
 
@@ -343,6 +410,9 @@ class ResourceBroker:
             if priority:
                 self._waiting(conn,{**decision,'reason':priority},now)
                 continue
+            # Priority handling may have frozen a younger heavy worker. Re-read
+            # the admission budget after that handoff before granting the elder.
+            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
             if blocker is not None:
                 decision['blocked_reason']=decision['reason']
                 decision['reason']='earlier_scene_priority'
