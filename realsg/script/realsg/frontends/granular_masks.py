@@ -44,6 +44,12 @@ def parallel_worker_plan(*, automatic_mode, free_vram_bytes, model_allocated_byt
     if min(free_vram_bytes, free_ram_bytes) <= 0:
         return {'workers': 1, 'reason': 'invalid_headroom'}
     h, w = map(int, frame_shape[:2])
+    # Small ARKit frames expose a mutable predictor/model race under two
+    # streams even when the GPU has ample headroom. Keep them on the verified
+    # single-worker path. High-resolution MultiScan frames retain dual-worker
+    # admission and its measured throughput benefit.
+    if h * w <= 512 * 512:
+        return {'workers': 1, 'reason': 'small_frame_predictor_guard'}
     decoder_extra = max(512 * 1024**2,
                         int(measured_peak_bytes) - int(model_allocated_bytes))
     gpu_need = int(decoder_extra * 1.35)

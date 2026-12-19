@@ -71,6 +71,14 @@ class GeneratorTests(unittest.TestCase):
             frame_shape=(1440, 1920, 3), max_masks=255)
         self.assertEqual(plan['workers'], 1)
         self.assertEqual(plan['reason'], 'insufficient_vram')
+        plan = worker.parallel_worker_plan(
+            automatic_mode=True, free_vram_bytes=12 * 1024**3,
+            model_allocated_bytes=3 * 1024**3,
+            measured_peak_bytes=7 * 1024**3,
+            free_ram_bytes=64 * 1024**3,
+            frame_shape=(192, 256, 3), max_masks=255)
+        self.assertEqual(plan['workers'], 1)
+        self.assertEqual(plan['reason'], 'small_frame_predictor_guard')
 
     def test_oom_reuses_embedding_and_records_retry(self):
         gen, record = Mock(), Mock()
