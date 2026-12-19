@@ -12,5 +12,6 @@
 	path = realsg/script/thirdparty/aq3d_segmentator
 	url = https://github.com/kenomo/segmentator.git
 [submodule "realsg/script/thirdparty/segmast3r"]
-    path = realsg/script/thirdparty/segmast3r
-    url = https://github.com/SegMASt3R/segmast3r.git
+	path = realsg/script/thirdparty/segmast3r
+	url = https://github.com/SegMASt3R/segmast3r.git
+	ignore = untracked
