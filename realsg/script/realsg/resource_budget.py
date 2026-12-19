@@ -58,6 +58,9 @@ BASE = {'source':(4,2),'normals':(2,0),'superpoints':(3,0),
 # Only targets is a verified API/image-transport worker. Mixed local/model
 # phases (including semantic_growth, consensus and fine assembly) stay heavy.
 API_STAGES = frozenset({'targets'})
+# fine_seeds is a handoff point. Once the elder scene reaches it, a younger
+# scene may start its next stage while the elder waits for the seed response.
+YIELD_STAGES = API_STAGES | frozenset({'fine_seeds'})
 
 def estimate(stage, frames=300):
     ram,gpu=BASE.get(stage,(3,1))
@@ -315,7 +318,7 @@ class ResourceBroker:
             older_leases=[lease for conn,lease in self.budget.leases.items()
                           if self.clients.get(conn,{}).get('scene_order',0)==oldest
                           and not lease.get('preempted')]
-            if not older_leases or all(lease['stage'] in API_STAGES for lease in older_leases):
+            if not older_leases or all(lease['stage'] in YIELD_STAGES for lease in older_leases):
                 self._resume_preempted()
                 return None
             return 'earlier_scene_priority'

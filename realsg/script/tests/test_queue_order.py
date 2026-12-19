@@ -123,6 +123,16 @@ class QueueOrderTests(unittest.TestCase):
             self.assertFalse(broker.budget.leases[younger]['preempted'])
             signal_tree.assert_called_once()
 
+    def test_younger_scene_can_start_while_elder_fine_seeds_yields(self):
+        broker = object.__new__(ResourceBroker)
+        broker.lock = threading.Lock()
+        broker.active_scenes = {0, 1}
+        broker.allow_heavy_overlap = False
+        elder = object()
+        broker.clients = {elder: {'scene_order': 0}}
+        broker.budget = SimpleNamespace(leases={elder: {'stage': 'fine_seeds', 'preempted': False}})
+        self.assertIsNone(broker._priority_wait({'scene_order': 1, 'stage': 'amg'}))
+
 
 if __name__ == '__main__':
     unittest.main()
