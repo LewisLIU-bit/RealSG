@@ -349,16 +349,18 @@ def generate_base(frames, out, policy, streams, calibrate=False):
                 # resource calibration from underestimating dual-worker use.
                 result['peak'] = pair_peak
             return results
-        except (torch.cuda.OutOfMemoryError, MemoryError):
+        except (torch.cuda.OutOfMemoryError, MemoryError, RuntimeError) as error:
             # Re-run both frames through the known-good single worker. This
-            # makes a transient device-pressure failure lossless and disables
-            # further dual admission for the rest of this build.
+            # makes device pressure and predictor/model concurrency failures
+            # lossless, then disables further dual admission for this build.
             dual_disabled = True
             for local_generator in dual_generators:
                 local_generator.predictor.reset_predictor()
             gc.collect()
             torch.cuda.empty_cache()
-            print(json.dumps(dict(event='amg_parallel_fallback', reason='out_of_memory')), flush=True)
+            reason = 'out_of_memory' if isinstance(error, (torch.cuda.OutOfMemoryError, MemoryError)) else 'runtime_error'
+            print(json.dumps(dict(event='amg_parallel_fallback', reason=reason,
+                                  error=str(error)[:240])), flush=True)
             return [run_frame(generator, index, image, read_time)
                     for index, image, read_time in specs]
 
