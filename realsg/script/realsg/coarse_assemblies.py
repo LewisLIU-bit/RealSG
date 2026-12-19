@@ -709,7 +709,7 @@ def validate_relation_support(decision,proposal,chosen,support):
     return decision
 
 
-TRANSPORT_POLICY={'version':'bounded_png_review_v1','maximum_body_bytes':8*1024**2,
+TRANSPORT_POLICY={'version':'bounded_png_review_v2_scaled_fallback','maximum_body_bytes':8*1024**2,
                   'minimum_side':512,'minimum_palette_colors':64}
 
 def prepare_review_transport(images,prompt,out,key):
@@ -725,7 +725,7 @@ def prepare_review_transport(images,prompt,out,key):
         if ref['sha256']!=sha:raise ValueError('Review transport input changed')
         lengths[sha]=ref['bytes']
     before=len(prompt.encode('utf-8'))+16384+sum(4*((lengths[a['sha256']]+2)//3)+256 for a in original)
-    signature=json_sha({'images':original,'prompt':prompt,'policy':TRANSPORT_POLICY,'encoder':'minimum_and_predicted_v5'})
+    signature=json_sha({'images':original,'prompt':prompt,'policy':TRANSPORT_POLICY,'encoder':'minimum_and_predicted_v6'})
     folder=Path(out)/'request_transport'/signature[:24];receipt=folder/'receipt.json'
     if receipt.exists():
         saved=json.loads(receipt.read_text())
@@ -774,10 +774,18 @@ def prepare_review_transport(images,prompt,out,key):
         impossible=minimum_size>budget
     audit={'policy':TRANSPORT_POLICY,'before_body_bytes':before,'image_count':len(images),
         'changed':False,'sufficient':False,'body_bytes_upper_bound':minimum_size,
-        'encoder':'minimum_and_predicted_v5','processed_unique_images':len(encoded)}
+        'encoder':'minimum_and_predicted_v6','processed_unique_images':len(encoded)}
     if impossible:
-        audit.update(reason='minimum transport tier already exceeds request budget; no request sent',
-            size_is_lower_bound=len(encoded)<len(unique))
+        # Preserve every selected view, falling back to compact full-color JPEG
+        # only after the preferred palette-preserving tier exceeds the cap.
+        from .multiview_targets import prepare_transport
+        result,fallback=prepare_transport(original,prompt,out,maximum=TRANSPORT_POLICY['maximum_body_bytes'])
+        if fallback.get('body_bytes_upper_bound',budget+1)<=budget:
+            audit.update(fallback,policy=TRANSPORT_POLICY,changed=True,
+                         fallback='all_views_full_color_scaled_jpeg')
+            atomic_json(receipt,{'binding':signature,'images':result,'audit':audit});return result,audit
+        audit.update(reason='all preserved-view encodings exceed request budget; no request sent',
+            size_is_lower_bound=len(encoded)<len(unique),fallback=fallback)
         atomic_json(receipt,{'binding':signature,'images':[],'audit':audit});return [],audit
     selected=(512,64,encoded,minimum_size)
     for side,colors,store in levels[1:]:

@@ -607,6 +607,11 @@ def least_useful(frames, supports, quality):
 
 def plan(inventory, parent_id, selection, context, out, maximum):
     from .fine_mask_review import OUTDOOR_DISPOSITION_PROTOCOL, seed_raw_overlap
+    configured_maximum=int(maximum)
+    # The relay rejects request bodies above 8 MiB regardless of the larger
+    # optional CLI seed budget. Enforce the transport ceiling before rendering
+    # or dispatch so every seed request is guaranteed to stay within it.
+    maximum=min(configured_maximum,8*1024**2)
     images_dir = out/'images'
     images_dir.mkdir(parents=True,exist_ok=True)
     frames = list(selection['frames'])
@@ -662,7 +667,8 @@ def plan(inventory, parent_id, selection, context, out, maximum):
                             bound += delta
                 if 'seed_cloud' in payload:
                     selected[-1] = {**selected[-1], 'images':selected[-1]['images']+[sheet]}
-                receipt = dict(maximum_body_bytes=maximum,jpeg_quality=q,dimensions_preserved=True,
+                receipt = dict(maximum_body_bytes=maximum,configured_maximum_body_bytes=configured_maximum,
+                               jpeg_quality=q,dimensions_preserved=True,
                                image_count=len(images),lossy_transport=images!=refs,
                                original_sha256=[r['sha256'] for r in refs],
                                all_views_preserved=not dropped, dropped_frames=dropped,

@@ -1,9 +1,16 @@
 """Offline coverage for bounded fine point-review transport splitting."""
 import unittest
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
 
 from realsg.fine_mask_review import SEED_PROMPT, REVIEW_PROMPT
 from realsg.fine_point_review import split_point_batch_for_transport
 from realsg.fine_seed_pages import PROMPT
+from realsg.multiview_targets import prepare_transport
+from realsg.stage_evidence import asset
 
 
 class FinePromptTests(unittest.TestCase):
@@ -54,6 +61,21 @@ class PointTransportSplitTests(unittest.TestCase):
         self.assertEqual(second['reference_frames'], [])
         self.assertEqual(second['points'], batch['points'])
         self.assertEqual(second['review_frames'], batch['review_frames'])
+
+
+class CommonTransportTests(unittest.TestCase):
+    def test_large_image_collection_uses_all_view_scaled_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            rng=np.random.default_rng(42)
+            source=root/'marked.png'
+            Image.fromarray(rng.integers(0,256,(192,256,3),dtype=np.uint8)).save(source)
+            ref=asset(source)
+            transport_root=root/'transport';transport_root.mkdir()
+            images,receipt=prepare_transport([ref]*662,'review all visible points',transport_root)
+            self.assertEqual(len(images),662)
+            self.assertLessEqual(receipt['body_bytes_upper_bound'],8*1024**2)
+            self.assertTrue(receipt.get('all_views_preserved',True))
 
 
 if __name__ == '__main__':
