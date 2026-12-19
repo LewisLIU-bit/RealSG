@@ -21,6 +21,20 @@ def export_objects(native,out):
     from realsg.progress import report
     report(0,3,'operations','coarse_objects',force=True)
     native=Path(native);out=Path(out);out.mkdir(parents=True,exist_ok=True)
+    # Export can be retried after a worker interruption or a later-stage
+    # failure. Reuse a complete verified subset, and remove only this stage's
+    # known partial outputs before rebuilding an incomplete one.
+    completion=out/'completion.json'
+    if all((out/name).is_file() for name in (CLOUD,MAP,ROWS,'domain.json')):
+        try:
+            validate_objects(native,out)
+        except (OSError,ValueError,ContractError,KeyError,IndexError):
+            for name in (CLOUD,MAP,ROWS,'domain.json','completion.json'):
+                (out/name).unlink(missing_ok=True)
+        else:
+            if completion.is_file():
+                report(3,3,'operations','coarse_objects',force=True)
+                return
     graph=json.loads((native/'topology_map.json').read_text())
     semantics=json.loads((native/'semantics.json').read_text())
     semantics={str(int(k)):v for k,v in semantics.items()}
@@ -45,6 +59,11 @@ def export_objects(native,out):
         'unknown_and_mixed_preserved':True,'unassigned_rows_retained':False,
         'coordinate_and_node_ids_unchanged':True}
     report(1,3,'operations','coarse_objects')
+    # The writer intentionally uses exclusive creation. Once an incomplete
+    # export has been rejected above, clear only this stage's known outputs
+    # before retrying so a resume cannot fail on stale files.
+    for name in (CLOUD,MAP,ROWS,'domain.json','completion.json'):
+        (out/name).unlink(missing_ok=True)
     _write_rgb(out/CLOUD,xyz[rows],np.column_stack((labels%255,labels//255%255,labels//255**2%255)).astype(np.uint8))
     np.savez_compressed(out/ROWS,export_to_source_row=rows)
     write_json(out/MAP,subset)
