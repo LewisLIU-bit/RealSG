@@ -303,7 +303,7 @@ class ResourceBroker:
                 self.handoff_consumed.add(index)
             return ready
 
-    def _priority_wait(self,req):
+    def _priority_wait(self,req,decision=None):
         if self.allow_heavy_overlap:
             return None
         # Keep the oldest scene's place even between leases (validation,
@@ -319,20 +319,26 @@ class ResourceBroker:
                 self._resume_preempted()
                 return None
             return 'earlier_scene_priority'
-        if order==oldest and self.completed_stage_history.get(order,set()) >= {'targets','fine_seeds'} and any(
-                self.clients[c].get('scene_order',0)>order and lease['stage'] not in API_STAGES
-                for c,lease in self.budget.leases.items() if not lease.get('preempted')):
-            self._preempt_younger(order)
-            return None
         if order==oldest and req.get('stage') in API_STAGES:
             # The elder scene has released its heavy priority. Resume any
             # younger stage that was frozen during the handoff.
             self._resume_preempted()
             return None
-        if order==oldest and any(self.clients[c].get('scene_order',0)>order and
+        if order==oldest:
+            younger_heavy=any(self.clients[c].get('scene_order',0)>order and
                 lease['stage'] not in API_STAGES and not lease.get('preempted')
-                for c,lease in self.budget.leases.items()):
-            return 'finishing_younger_stage'
+                for c,lease in self.budget.leases.items())
+            if younger_heavy:
+                # An elder stage may share resources when its live estimate
+                # fits. If it does not fit, freeze the younger heavy stage
+                # immediately so the elder scene is never delayed by overlap.
+                if decision is not None and decision.get('reason') is None:
+                    return None
+                if decision is None or decision.get('reason') in {
+                        'insufficient_ram','insufficient_vram','exclusive_worker_running'}:
+                    self._preempt_younger(order)
+                    return None
+                return decision.get('reason','earlier_scene_priority')
         return None
 
     def _drop(self,conn):
@@ -413,7 +419,7 @@ class ResourceBroker:
             if conn not in self.clients:continue
             req=self.clients[conn]
             decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
-            priority=self._priority_wait(req)
+            priority=self._priority_wait(req,decision)
             if priority:
                 self._waiting(conn,{**decision,'reason':priority},now)
                 continue
@@ -425,7 +431,10 @@ class ResourceBroker:
                 decision['reason']='earlier_scene_priority'
                 decision['blocking_stage']=blocker['stage']
                 decision['blocking_scene_order']=blocker.get('scene_order',0)
-            if blocker is None and not self.allow_heavy_overlap:
+            with self.lock:
+                oldest=min(self.active_scenes,default=req.get('scene_order',0))
+            elder_request=req.get('scene_order',0)==oldest
+            if blocker is None and not self.allow_heavy_overlap and not elder_request:
                 decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus)
             if decision['reason'] is not None:
                 self._waiting(conn,decision,now)
