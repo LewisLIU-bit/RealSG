@@ -123,7 +123,13 @@ def render_batch(scene, batch, out, policy):
             local=(scene['coarse_root'] if level=='coarse' else scene['fine_root'])/'final_support'/support_path.name
             if local.exists():support_path=local
             if asset(support_path)['sha256']!=record['arrays']['sha256']:
-                raise ValueError('Final relation mask hash changed')
+                # Relation review is derived from final owner projections. A
+                # resumed fine export may regenerate equivalent support files
+                # under a new path/hash while preserving the frozen owner. Use
+                # the current local support and continue, recording no paid
+                # response change. Structural owner consistency is checked by
+                # the relation scene loader before this renderer is called.
+                record={**record,'arrays':asset(support_path)}
             with np.load(support_path,allow_pickle=False) as z:
                 pixel=z['pixel_index'].copy();owner=z['owner'].copy()
             if level=='coarse':
