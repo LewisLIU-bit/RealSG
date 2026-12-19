@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 from concurrent.futures import ThreadPoolExecutor
 from collections import deque
+from contextlib import nullcontext
 
 import cv2
 import numpy as np
@@ -22,6 +23,41 @@ GENERATOR = dict(points_per_side=32, mask_threshold=-1, stability_score_offset=.
 GRID_LIMIT = 195
 DETAIL_LIMIT = 12
 REFERENCE_PIXELS = 256 * 192
+DUAL_GPU_RESERVE = 2 * 1024**3
+DUAL_RAM_RESERVE = 4 * 1024**3
+
+
+def parallel_worker_plan(*, automatic_mode, free_vram_bytes, model_allocated_bytes,
+                         measured_peak_bytes, free_ram_bytes, frame_shape, max_masks):
+    """Choose one or two AMG decoder workers from current measured headroom.
+
+    The second worker is admitted only after a real serial frame has measured
+    the decoder's peak. The estimate covers another frame's GPU working set,
+    mask candidates on the host and fixed safety reserves. A caller can repeat
+    this check before every pair so a busy device falls back to one worker.
+    """
+    if not automatic_mode:
+        return {'workers': 1, 'reason': 'fixed_execution'}
+    if any(value is None for value in (free_vram_bytes, model_allocated_bytes,
+                                       measured_peak_bytes, free_ram_bytes)):
+        return {'workers': 1, 'reason': 'missing_headroom_telemetry'}
+    if min(free_vram_bytes, free_ram_bytes) <= 0:
+        return {'workers': 1, 'reason': 'invalid_headroom'}
+    h, w = map(int, frame_shape[:2])
+    decoder_extra = max(512 * 1024**2,
+                        int(measured_peak_bytes) - int(model_allocated_bytes))
+    gpu_need = int(decoder_extra * 1.35)
+    if free_vram_bytes < gpu_need + DUAL_GPU_RESERVE:
+        return {'workers': 1, 'reason': 'insufficient_vram',
+                'required_vram_bytes': gpu_need + DUAL_GPU_RESERVE}
+    mask_bytes = max(1, int(max_masks)) * h * w
+    host_need = int(2 * (mask_bytes + 3 * h * w) * 1.15)
+    if free_ram_bytes < host_need + DUAL_RAM_RESERVE:
+        return {'workers': 1, 'reason': 'insufficient_ram',
+                'required_ram_bytes': host_need + DUAL_RAM_RESERVE}
+    return {'workers': 2, 'reason': 'headroom_ok',
+            'required_vram_bytes': gpu_need + DUAL_GPU_RESERVE,
+            'required_ram_bytes': host_need + DUAL_RAM_RESERVE}
 
 
 def decode(generator, points, shape, granularity, limit):
@@ -165,12 +201,17 @@ def generate_frame(generator, image, recipe, batch, retry, prepare=None, *, raw=
 def generate_base(frames, out, policy, streams, calibrate=False):
     import torch
     from realsg.frontends import adaptive_decode
-    rows = [None]*len(frames)
+    rows = [None] * len(frames)
     rotate = policy['rotate_clockwise90_for_model']
+    model = None
+    factory = None
     generator = None
-    # The GPU decoder stays ordered and single-owner.  On the measured 24-core
-    # host four CPU decomposition jobs overlap the decoder without changing
-    # candidate order.  Smaller hosts scale down conservatively.
+    model_allocated = None
+    measured_peak = None
+    dual_generators = None
+    dual_streams = None
+    dual_disabled = False
+    parallel_events = []
     post_workers = min(4, max(1, (hardware()['cpu_slots'] + 5) // 6)) if automatic() else 1
     pending = deque()
     post_pool = ThreadPoolExecutor(post_workers, thread_name_prefix='amg-post') if post_workers > 1 else None
@@ -197,18 +238,129 @@ def generate_base(frames, out, policy, streams, calibrate=False):
             timing = dict(timing, cpu_mask_decompose=cpu_elapsed)
             timing.pop('adaptive_started', None)
             image_shape = args[3]
-            size = 3*len(parts)*image_shape[0]*image_shape[1] + 3*image_shape[0]*image_shape[1]
+            size = 3 * len(parts) * image_shape[0] * image_shape[1] + 3 * image_shape[0] * image_shape[1]
             streams.submit(rows, index, size, archive.save_base, frames[index], out, rotate,
                            image_shape, parts, audit, timing, peak)
-    def prepare(generator, image):
-        (batch, binary), trials = adaptive_decode.calibrate(generator, image, decode, policy['points_per_batch'])
+
+    def prepare(local_generator, image):
+        (batch, binary), trials = adaptive_decode.calibrate(
+            local_generator, image, decode, policy['points_per_batch'])
         policy.update(points_per_batch=batch, binary_masks=binary)
-        archive.freeze_policy(out.parent/'frozen_mask_policy.json', policy)
+        archive.freeze_policy(out.parent / 'frozen_mask_policy.json', policy)
         record = dict(batch=batch, binary_masks=binary, trials=trials)
-        archive.atomic_json(out.parent/'prompt_calibration.json', record)
+        archive.atomic_json(out.parent / 'prompt_calibration.json', record)
         print(json.dumps(dict(event='amg_calibration', **record)), flush=True)
         torch.cuda.reset_peak_memory_stats()
         return batch
+
+    def build_generator(batch):
+        nonlocal model, factory, model_allocated
+        if model is None:
+            build, factory = mask_source.load_backend()
+            model = build(policy['config'], policy['checkpoint'], device='cuda', apply_postprocessing=True)
+            model_allocated = int(torch.cuda.memory_allocated())
+        local_generator = factory(model=model, points_per_batch=batch, **GENERATOR)
+        local_generator.binary_masks = policy['binary_masks']
+        return local_generator
+
+    def run_frame(local_generator, index, image, read_time, *, do_calibrate=False,
+                  cuda_stream=None, measure_peak=True):
+        frame = frames[index]
+        retry_path = out / (frame['frame_id'] + '.batch.json')
+        batch = policy['points_per_batch']
+        binary = policy['binary_masks']
+        if retry_path.exists():
+            retry = json.loads(retry_path.read_text())
+            batch, binary = retry['batch'], retry['binary_masks']
+            if type(binary) is not bool or (binary and not policy['binary_masks']):
+                raise ValueError('Invalid frozen AMG retry backend')
+            if type(batch) is not int or not 1 <= batch <= policy['points_per_batch'] or batch & (batch - 1):
+                raise ValueError('Invalid frozen AMG retry batch')
+        local_generator.binary_masks = binary
+        require_host_space(4 * policy['shared_parts']['max_masks'] * image.shape[0] * image.shape[1])
+        if measure_peak:
+            torch.cuda.reset_peak_memory_stats()
+        context = torch.cuda.stream(cuda_stream) if cuda_stream is not None else nullcontext()
+        with context:
+            with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
+                def retry_batch(n):
+                    archive.atomic_json(retry_path, dict(batch=n, binary_masks=local_generator.binary_masks))
+                adaptive_started = time.perf_counter()
+                items, counts, used_batch, used_binary = generate_frame(
+                    local_generator, image, policy['shared_parts'], batch, retry_batch,
+                    prepare if do_calibrate else None, raw=True)
+            if cuda_stream is not None:
+                cuda_stream.synchronize()
+        peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved()) if measure_peak else (0, 0)
+        timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter() - adaptive_started,
+                      adaptive_started=adaptive_started)
+        return dict(index=index, image=image, items=items, counts=counts,
+                    used_batch=used_batch, used_binary=used_binary, peak=peak, timing=timing)
+
+    def commit(result):
+        submit_post(result['index'], result['image'], result['items'], result['counts'],
+                    result['used_batch'], result['used_binary'],
+                    result['timing']['rgb_read'], result['peak'], result['timing'])
+        consume_post()
+
+    def current_parallel_plan(image):
+        if model is None or measured_peak is None or dual_disabled:
+            return {'workers': 1, 'reason': 'not_ready'}
+        try:
+            free_vram = int(torch.cuda.mem_get_info()[0])
+        except (RuntimeError, AttributeError):
+            free_vram = None
+        try:
+            free_ram = int(hardware()['available_bytes'])
+        except (KeyError, RuntimeError):
+            free_ram = None
+        return parallel_worker_plan(
+            automatic_mode=automatic(), free_vram_bytes=free_vram,
+            model_allocated_bytes=model_allocated, measured_peak_bytes=measured_peak,
+            free_ram_bytes=free_ram, frame_shape=image.shape,
+            max_masks=policy['shared_parts']['max_masks'])
+
+    def announce(plan):
+        row = dict(event='amg_parallel_plan', workers=plan.get('workers', 1),
+                   reason=plan.get('reason'))
+        for key in ('required_vram_bytes', 'required_ram_bytes'):
+            if key in plan:
+                row[key] = plan[key]
+        if not parallel_events or parallel_events[-1] != row:
+            parallel_events.append(row)
+            print(json.dumps(row), flush=True)
+
+    def run_pair(first, second):
+        nonlocal dual_disabled
+        specs = [first, second]
+        try:
+            torch.cuda.reset_peak_memory_stats()
+            def worker(position):
+                index, image, read_time = specs[position]
+                return run_frame(dual_generators[position], index, image, read_time,
+                                 cuda_stream=dual_streams[position], measure_peak=False)
+            with ThreadPoolExecutor(max_workers=2, thread_name_prefix='amg-decode') as pool:
+                results = list(pool.map(worker, range(2)))
+            torch.cuda.synchronize()
+            pair_peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
+            for result in results:
+                # The CUDA allocator reports the combined pair peak. Keeping
+                # that conservative value in both receipts prevents later
+                # resource calibration from underestimating dual-worker use.
+                result['peak'] = pair_peak
+            return results
+        except (torch.cuda.OutOfMemoryError, MemoryError):
+            # Re-run both frames through the known-good single worker. This
+            # makes a transient device-pressure failure lossless and disables
+            # further dual admission for the rest of this build.
+            dual_disabled = True
+            for local_generator in dual_generators:
+                local_generator.predictor.reset_predictor()
+            gc.collect()
+            torch.cuda.empty_cache()
+            print(json.dumps(dict(event='amg_parallel_fallback', reason='out_of_memory')), flush=True)
+            return [run_frame(generator, index, image, read_time)
+                    for index, image, read_time in specs]
 
     def jobs():
         for index, frame in enumerate(frames):
@@ -217,47 +369,67 @@ def generate_base(frames, out, policy, streams, calibrate=False):
                 yield index, frame, rotate
             else:
                 archive.check_parts_receipt(policy, rows[index])
-    for index, image, read_time in streams.read(jobs(), amg_stream.read_rgb, amg_stream.read_cost):
+
+    reader = iter(streams.read(jobs(), amg_stream.read_rgb, amg_stream.read_cost))
+    first = next(reader, None)
+    if first is not None:
+        index, image, read_time = first
         report(index, len(frames), 'frames', 'UnSAMv2+ shared masks')
-        frame = frames[index]
-        retry_path = out/(frame['frame_id']+'.batch.json')
-        batch = policy['points_per_batch']
-        binary = policy['binary_masks']
-        if retry_path.exists():
-            retry = json.loads(retry_path.read_text())
-            batch, binary = retry['batch'], retry['binary_masks']
-            if type(binary) is not bool or (binary and not policy['binary_masks']):
-                raise ValueError('Invalid frozen AMG retry backend')
-            if type(batch) is not int or not 1 <= batch <= policy['points_per_batch'] or batch & (batch-1):
-                raise ValueError('Invalid frozen AMG retry batch')
-        if generator is None:
-            build, factory = mask_source.load_backend()
-            model = build(policy['config'], policy['checkpoint'], device='cuda', apply_postprocessing=True)
-            generator = factory(model=model, points_per_batch=batch, **GENERATOR)
-        generator.binary_masks = binary
-        require_host_space(4*policy['shared_parts']['max_masks']*image.shape[0]*image.shape[1])
-        torch.cuda.reset_peak_memory_stats()
-        with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
-            def retry_batch(n):
-                archive.atomic_json(retry_path, dict(batch=n, binary_masks=generator.binary_masks))
-            adaptive_started = time.perf_counter()
-            items, counts, used_batch, used_binary = generate_frame(
-                generator, image, policy['shared_parts'], batch, retry_batch,
-                prepare if calibrate else None, raw=True)
-            calibrate = False
-        peak = (torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved())
-        timing = dict(rgb_read=read_time, adaptive_masks=time.perf_counter()-adaptive_started,
-                      adaptive_started=adaptive_started)
-        submit_post(index, image, items, counts, used_batch, used_binary, read_time, peak, timing)
-        consume_post()
-        del items
+        generator = build_generator(policy['points_per_batch'])
+        # The first generated frame remains serial so calibration and the
+        # measured decoder peak define the admission budget for the second
+        # worker. This also keeps the frozen prompt recipe single-owner.
+        result = run_frame(generator, index, image, read_time, do_calibrate=calibrate)
+        commit(result)
+        calibrate = False
+        measured_peak = int(result['peak'][0])
+        dual_plan = current_parallel_plan(image)
+        announce(dual_plan)
+        if dual_plan['workers'] == 2:
+            dual_generators = [generator, build_generator(policy['points_per_batch'])]
+            dual_streams = [torch.cuda.Stream(), torch.cuda.Stream()]
+
+    buffered = None
+    while True:
+        current = buffered if buffered is not None else next(reader, None)
+        buffered = None
+        if current is None:
+            break
+        if dual_generators is None:
+            index, image, read_time = current
+            report(index, len(frames), 'frames', 'UnSAMv2+ shared masks')
+            commit(run_frame(generator, index, image, read_time))
+            continue
+        next_item = next(reader, None)
+        if next_item is None:
+            index, image, read_time = current
+            report(index, len(frames), 'frames', 'UnSAMv2+ shared masks')
+            commit(run_frame(generator, index, image, read_time))
+            break
+        next_plan = current_parallel_plan(current[1])
+        announce(next_plan)
+        if next_plan['workers'] != 2:
+            index, image, read_time = current
+            report(index, len(frames), 'frames', 'UnSAMv2+ shared masks')
+            commit(run_frame(generator, index, image, read_time))
+            buffered = next_item
+            continue
+        pair = [current, next_item]
+        for pair_index, _, _ in pair:
+            report(pair_index, len(frames), 'frames', 'UnSAMv2+ shared masks')
+        for result in run_pair(*pair):
+            commit(result)
+
     while pending:
         consume_post(force=True)
     streams.flush()
     if post_pool:
         post_pool.shutdown(wait=True, cancel_futures=True)
-    return rows
-
+    if dual_streams:
+        for cuda_stream in dual_streams:
+            cuda_stream.synchronize()
+    return rows, dict(workers=max((event['workers'] for event in parallel_events), default=1),
+                      events=parallel_events, disabled=dual_disabled)
 
 def choose_batch(frames):
     import torch
@@ -276,14 +448,16 @@ def run(source, frames, out, policy, calibrate):
     plan = amg_stream.resources(hardware())
     streams = amg_stream.Streams(plan)
     start = time.perf_counter()
+    parallel_profile = {'workers': 1, 'events': [], 'disabled': False}
     try:
-        base = generate_base(frames, out/'base', policy, streams, calibrate)
+        base, parallel_profile = generate_base(frames, out/'base', policy, streams, calibrate)
         grid_end = time.perf_counter()
         torch.cuda.empty_cache()
         rows = archive.publish_refined(source, frames, base, out, policy, streams)
     finally:
         streams.close()
-    profile = dict(**streams.report(), surface_plan=streams.surface_plan, grid_wall_s=grid_end-start,
+    profile = dict(**streams.report(), parallel=parallel_profile, surface_plan=streams.surface_plan,
+                   grid_wall_s=grid_end-start,
                    surface_wall_s=time.perf_counter()-grid_end, frames=len(rows))
     if streams.written or not (out/'stream_profile.json').exists():
         archive.atomic_json(out/'stream_profile.json', profile)
