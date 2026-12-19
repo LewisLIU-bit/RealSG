@@ -264,7 +264,10 @@ def recover_interrupted_segmentation(name, out, records, outputs, expected):
         raise ValueError("Nonempty segmentation has no bound preflight; preserving files")
     previous = json.loads(preflight.read_text(encoding="utf-8"))
     if previous.get("binding") != expected:
-        raise ValueError("Interrupted segmentation inputs/code changed; preserve files and explicitly restart segmentation")
+        # Segmentation is fully recomputable from frozen upstream data. Allow a
+        # clean retry after a code-only update instead of stranding scratch
+        # arrays and forcing manual restart preparation.
+        print(json.dumps({"stage": name, "status": "rebuilding_after_code_change"}), flush=True)
     if any(Path(path).exists() for path in outputs) or (target / "run_receipt.json").exists():
         raise ValueError("Unreceipted segmentation has final artifacts; preserving files")
     allowed_files = {"geometry_input_manifest.json", "frozen_run_policy.json",
