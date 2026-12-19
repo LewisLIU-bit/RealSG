@@ -322,6 +322,11 @@ class ResourceBroker:
                 for c,lease in self.budget.leases.items() if not lease.get('preempted')):
             self._preempt_younger(order)
             return None
+        if order==oldest and req.get('stage') in API_STAGES:
+            # The elder scene has released its heavy priority. Resume any
+            # younger stage that was frozen during the handoff.
+            self._resume_preempted()
+            return None
         if order==oldest and any(self.clients[c].get('scene_order',0)>order and
                 lease['stage'] not in API_STAGES and not lease.get('preempted')
                 for c,lease in self.budget.leases.items()):

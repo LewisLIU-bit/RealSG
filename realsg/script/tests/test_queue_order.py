@@ -63,6 +63,21 @@ class QueueOrderTests(unittest.TestCase):
             self.assertTrue(broker.budget.leases[younger]['preempted'])
             signal_tree.assert_called_once()
 
+    def test_api_stage_resumes_preempted_younger_stage(self):
+        broker = object.__new__(ResourceBroker)
+        broker.lock = threading.Lock()
+        broker.active_scenes = {0, 1}
+        broker.allow_heavy_overlap = False
+        broker.completed_stage_history = {0: {'targets', 'fine_seeds'}, 1: set()}
+        broker.handoff_consumed = set()
+        younger = object()
+        broker.clients = {younger: {'scene_order': 1}}
+        broker.budget = SimpleNamespace(leases={younger: {'stage': 'segmentation', 'pid': 999, 'preempted': True}})
+        with patch('realsg.resource_budget._signal_process_tree') as signal_tree:
+            self.assertIsNone(broker._priority_wait({'scene_order': 0, 'stage': 'targets'}))
+            self.assertFalse(broker.budget.leases[younger]['preempted'])
+            signal_tree.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()
