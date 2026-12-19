@@ -191,7 +191,21 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     if marker.exists():
         saved=read(marker)
         if saved['binding']==binding:
-            nested_assets(saved['assets']);return target,read(derived/'inventory.json'),read(derived/'seed_tables.json'),read(derived/'assignments.json')
+            try:
+                nested_assets(saved['assets'])
+            except (OSError,ValueError,KeyError):
+                # A previous interrupted replay may have rewritten a derived
+                # asset after the marker was sealed. Treat this as stale
+                # derived state and rebuild from immutable point ownership.
+                history=out/'outdoor_exclusion_history';history.mkdir(exist_ok=True)
+                archived=history/('outdoor_exclusion_'+json_sha(saved['binding'])+'_stale.json')
+                if not archived.exists():atomic_json(archived,saved)
+                import shutil
+                for path in (derived,target):
+                    if path.exists():shutil.rmtree(path)
+                marker.unlink()
+            else:
+                return target,read(derived/'inventory.json'),read(derived/'seed_tables.json'),read(derived/'assignments.json')
         # The exclusion domain is a deterministic derived view of completed
         # point ownership and GPT tables. A retry can leave a stale derived
         # marker after an upstream stage is safely replayed. Preserve the old
