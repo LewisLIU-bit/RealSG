@@ -212,6 +212,29 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                     if index in ready or index in completed:
                         continue
                     code = jobs[index].wait()
+                    if code and broker.was_preempted(index) and stopping['deadline'] is None:
+                        # The elder scene terminated this worker's current
+                        # heavy stage to reclaim real GPU memory. Relaunch the
+                        # same scene from its durable stage/frame checkpoint.
+                        broker.finish_scene(index)
+                        broker.clear_preempted(index)
+                        display.consume(labels[index], json.dumps({
+                            'status':'resuming', 'reason':'checkpoint_handoff'}))
+                        try:
+                            broker.register_scene(index)
+                            process = subprocess.Popen(commands[index], cwd=str(REPO),
+                                pass_fds=(workspace[2],) if workspace else (),
+                                env={**os.environ, 'REALSG_RESOURCE_BROKER': broker.env_address,
+                                     'REALSG_SCENE_ORDER': str(index), 'PYTHONUNBUFFERED': '1'},
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                bufsize=1, start_new_session=True)
+                        except (OSError, subprocess.SubprocessError) as error:
+                            scene_failed(index, 1, 'restart', error)
+                        else:
+                            jobs[index] = process
+                            thread = threading.Thread(target=reader, args=(index, process), daemon=True)
+                            thread.start(); threads.append(thread)
+                        continue
                     broker.finish_scene(index)
                     if code:
                         scene_failed(index, code, 'run')

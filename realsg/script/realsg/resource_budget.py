@@ -228,6 +228,7 @@ class ResourceBroker:
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
         self.active_scenes=set()
         self.started_stage_history={};self.completed_stage_history={};self.handoff_consumed=set()
+        self.preempted_scene_orders=set()
         self.allow_heavy_overlap=bool(allow_heavy_overlap)
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
@@ -278,10 +279,24 @@ class ResourceBroker:
         for conn,lease in self._younger_compute_leases(order):
             if lease.get('preempted'):
                 continue
-            _signal_process_tree(lease['pid'],signal.SIGSTOP)
+            scene_order=self.clients.get(conn,{}).get('scene_order',0)
+            # SIGSTOP leaves a CUDA context and its VRAM allocated. Terminate
+            # the current stage instead. The queue relaunches this scene from
+            # its durable stage/frame checkpoint after the elder is admitted.
+            _signal_process_tree(lease['pid'],signal.SIGTERM)
             lease['preempted']=True
+            lease['preempt_requested']=True
+            self.preempted_scene_orders.add(scene_order)
             changed=True
         return changed
+
+    def was_preempted(self,index):
+        with self.lock:
+            return index in self.preempted_scene_orders
+
+    def clear_preempted(self,index):
+        with self.lock:
+            self.preempted_scene_orders.discard(index)
 
     def _resume_preempted(self):
         for lease in self.budget.leases.values():
