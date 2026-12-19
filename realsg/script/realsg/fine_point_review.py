@@ -261,7 +261,13 @@ def render_point_batch(inventory,request,out):
                 'standalone_images':standalone,
                 'depth_display':{'kind':'original_depth_linear_grayscale_with_requested_raw_pixel_marks',
                     'source':inventory['frames'][fid].get('depth'),'RGB_occlusion_is_not_visible_object_evidence':True} if standalone else None})
-    refs,refviews=render_frames(inventory,request['reference_frames'],[request['parent_id']],out/'references')
+    # Point review only needs the seed frames as identity/context references.
+    # One lossless per-mask sheet per frame made large parents produce hundreds
+    # of redundant images. Contact sheets preserve every frame and mask label,
+    # paging masks eight at a time.
+    from .fine_mask_review import _render_frames_legacy
+    refs,refviews=_render_frames_legacy(inventory,request['reference_frames'],
+                                        [request['parent_id']],out/'references')
     images+=refs;views+=refviews
     return list({a['sha256']:a for a in images}.values()),views
 
@@ -284,6 +290,34 @@ def build_point_batches(inventory,plan,maximum_points=24):
         if plan.get('separate_pairs'):request['separate_pairs']=plan['separate_pairs']
         request['batch_sha']=json_sha(request);batches.append(request)
     return batches
+
+
+def split_point_batch_for_transport(batch):
+    """Split an unpaid point task when its evidence set exceeds the relay cap.
+
+    Point review is exact-once by point ID, so splitting is safe. First split the
+    requested points, then reduce redundant seed references if a single point
+    still carries too much evidence. Its own observed RGB-D views remain attached.
+    """
+    import copy
+    points=list(batch.get('points',[])); refs=list(batch.get('reference_frames',[]))
+    children=[]
+    if len(points)>1:
+        mid=max(1,len(points)//2)
+        chunks=(points[:mid],points[mid:])
+        for chunk in chunks:
+            child=copy.deepcopy(batch);child['points']=chunk
+            child['review_frames']=sorted({o['frame_id'] for p in chunk for o in p['observations']})
+            child['batch_sha']=json_sha({k:v for k,v in child.items() if k!='batch_sha'})
+            children.append(child)
+        return children
+    if refs:
+        child=copy.deepcopy(batch)
+        child['reference_frames']=refs[:1] if len(refs)>1 else []
+        child['transport_reduced_reference_context']=len(refs)-len(child['reference_frames'])
+        child['batch_sha']=json_sha({k:v for k,v in child.items() if k!='batch_sha'})
+        return [child]
+    raise ValueError('A single-point, single-reference task still exceeds the transport limit')
 
 
 def validate_point_review(request,response):

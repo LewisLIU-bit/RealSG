@@ -101,6 +101,12 @@ A table and a freely placed bottle keep separate fine IDs even if one coarse par
 a chair seat, back, arms and fixed legs share ONE fine ID across every view and mask.
 Independent shelf/table contents, loose pillows and accessories keep their own fine IDs.
 Fitted sofa seat/back cushions stay with the sofa; one laptop includes screen and base.
+BED AND PILLOW RULE: a bed may be one coarse parent while its loose pillows remain
+separate fine objects. If two or more pillows are visibly distinct by seams, gaps,
+different contours, separate supports or stable positions, assign each pillow its own
+entity_id even when they have the same color, fabric, size or name. Do not collapse
+multiple visible pillows into "pillows" or into the bed merely because they touch or
+overlap in one view. Use complementary views to keep each pillow's identity stable.
 Maintain the existing explicit fine exceptions: cabinet doors/drawers and each closet/door
 leaf remain independent even when closed; door frames/handles/inset glazing are fixed parts.
 Never turn a viewpoint, surface patch, minor boundary spill or former geometry fragment
@@ -132,6 +138,13 @@ A substantial second object in an intentional coarse collection must also remain
 Do not decide by a fixed pixel/point cutoff, one partial view, or the coarse name alone.
 Assign EVERY supplied mask exactly once; retain its points, stay within this parent,
 and establish K only from meaningful bodies/contents after applying this convention.
+
+PURE ARCHITECTURAL TARGETS: if a target mask is essentially only a continuous floor,
+wall or ceiling surface and contains no meaningful movable object, identify it directly
+as "floor", "wall" or "ceiling" under the architectural naming rule. Do not defer it,
+call it unknown, or treat it as background merely because it has no object on it.
+Small incidental object or boundary pixels do not prevent the dominant pure surface
+identity when the supplied views show the surface clearly.
 '''
 
 SEED_PARENT_CONTEXT_PROMPT='''
@@ -239,6 +252,14 @@ include all same-parent identities when geometry cannot exclude them. Return ONL
 {"request_sha":"...","assignments":[{"parent_id":17,"frame_id":"...","mask_uid":"...",
  "entity_id":"p17:e01","evidence_frame_ids":["..."]}]}.
 Do not output assignments for unrequested context/reference masks.
+BED PILLOWS: when the parent contains a bed, separately visible loose pillows remain
+separate fine identities. Distinct pillow contours, seams, gaps, supports or stable
+positions are evidence for separate IDs even when pillows match in fabric or color.
+Do not collapse several visible pillows into the bed or a single plural identity.
+PURE STRUCTURE: a requested mask whose actual target is essentially only floor, wall
+or ceiling should be assigned to the corresponding existing structural identity, or
+named as that structure when the identity table is being established. Do not turn a
+clear pure architectural surface into unknown/background just because it has no object.
 If these views newly prove that an EXISTING same-parent identity is clearly outdoor,
 you may add an optional outdoor_entities array, with rows {parent_id,entity_id,
 disposition_reason,evidence_frame_ids}. This changes disposition, not identity count.

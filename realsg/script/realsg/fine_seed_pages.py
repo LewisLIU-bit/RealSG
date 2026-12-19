@@ -314,6 +314,11 @@ even across frames or disconnected regions. A chair includes its legs, back and 
 a laptop includes screen and base. Separate movable contents, individual cabinet doors,
 drawers and door leaves. Keep fitted cushions with their sofa. Absorb negligible
 neighboring edge spill into the dominant parent body, not real small objects.
+BED AND PILLOW RULE: a bed can be one coarse parent while each loose pillow remains a
+separate fine object. When seams, gaps, contours, separate support, or stable positions
+show multiple pillows, give every pillow its own entity_id. Do not merge distinct
+visible pillows into one "pillows" identity or into the bed just because they match in
+fabric, color, size, or touch. Compare all views to keep each pillow identity stable.
 Do not invent identities for context, patches or hidden objects.
 Track clearly exterior surfaces seen through openings separately as exclude_outdoor even
 for tiny fragments. Windows, glazing, indoor plants and curtains themselves stay indoor.
@@ -336,6 +341,9 @@ Use names such as "floor made of wood" and "wall made of brick". Do not use
 "with" form for these surfaces. Describe trim, recesses, and attached details in
 the description. Keep independent objects such as "wall lamp", "floor lamp",
 "ceiling fan", "wall mirror", and "wall clock" as object names.
+If a target is essentially only a continuous floor, wall, or ceiling with no meaningful
+movable object on it, identify that target directly as "floor", "wall", or "ceiling".
+Do not defer a clear pure architectural surface as unknown or background.
 """
 
 

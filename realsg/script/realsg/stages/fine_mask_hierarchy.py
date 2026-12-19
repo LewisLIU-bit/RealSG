@@ -383,19 +383,35 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
                     'paid_responses_preserved':True,'quality_target_met':False})
                 raise ValueError('JOINT_REVIEW_BUDGET_FAILED parent '+pid+': cumulative mask/point frames need >=1/5; pending points preserved')
             used_frames.update(plan['frames']);reviewed_rows=[]
-            for batch in build_point_batches(inventory,plan):
-                batch['point_review_round']=round_index
-                batch['batch_sha']=json_sha({k:v for k,v in batch.items() if k!='batch_sha'})
-                target=folder/pid/batch['batch_sha'];images,views=render_point_batch(inventory,batch,target/'images')
-                req,res,obs=request_json(settings,batch,POINT_PROMPT,images,views,target,validate_point_review)
-                reviewed=apply_point_review(owner,reviewed_lock,origin,req,res,metadata)
-                all_reviewed_rows.update(reviewed)
-                from realsg.fine_point_review import apply_point_outdoor_review
-                from realsg.fine_mask_review import validate_identity_merges
-                apply_point_outdoor_review(tables,req,res)
-                parent_merges+=validate_identity_merges(req,res)
-                reviewed_rows+=reviewed;reviewed_lock[reviewed]=owner[reviewed]
-                parent_reviews[batch['batch_sha']]={'parent_ids':[int(pid)],'observations':obs,'reviewed_points':len(reviewed),'round':round_index}
+            for original_batch in build_point_batches(inventory,plan):
+                original_batch['point_review_round']=round_index
+                original_batch['batch_sha']=json_sha({k:v for k,v in original_batch.items() if k!='batch_sha'})
+                transport_queue=[original_batch]
+                while transport_queue:
+                    batch=transport_queue.pop(0)
+                    target=folder/pid/batch['batch_sha']
+                    images,views=render_point_batch(inventory,batch,target/'images')
+                    try:
+                        req,res,obs=request_json(settings,batch,POINT_PROMPT,images,views,target,validate_point_review)
+                    except Exception as exc:
+                        from realsg.multiview_targets import TransportTooLarge
+                        if not isinstance(exc,TransportTooLarge):raise
+                        from realsg.fine_point_review import split_point_batch_for_transport
+                        if ((target/'request.json').exists()
+                                or any((target/'calls').glob('*.json'))):
+                            raise RuntimeError('Oversized point task has a frozen request or call receipt. '
+                                'Preserving its address and paid-dispatch state. '+str(target)) from exc
+                        children=split_point_batch_for_transport(batch)
+                        transport_queue=children+transport_queue
+                        continue
+                    reviewed=apply_point_review(owner,reviewed_lock,origin,req,res,metadata)
+                    all_reviewed_rows.update(reviewed)
+                    from realsg.fine_point_review import apply_point_outdoor_review
+                    from realsg.fine_mask_review import validate_identity_merges
+                    apply_point_outdoor_review(tables,req,res)
+                    parent_merges+=validate_identity_merges(req,res)
+                    reviewed_rows+=reviewed;reviewed_lock[reviewed]=owner[reviewed]
+                    parent_reviews[batch['batch_sha']]={'parent_ids':[int(pid)],'observations':obs,'reviewed_points':len(reviewed),'round':round_index}
             if round_index==0 and reviewed_rows:
                 graph=build_parent_point_graph(points,normals,colors,rows)
                 draft=grow_points_fixed_ids(graph,reviewed_lock[rows],fixed)
