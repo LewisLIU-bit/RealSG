@@ -220,7 +220,12 @@ class ResourceBroker:
     def can_overlap(self,index):
         with self.lock:
             if self.allow_heavy_overlap:
-                return index in self.active_scenes
+                # Throughput mode overlaps only while an existing scene is in
+                # AMG. Source, segmentation and fine stages keep one heavy
+                # scene because blind duplication mainly adds contention.
+                stages = [lease['stage'] for lease in self.budget.leases.values()]
+                return (self.active_scenes == {index} and bool(stages) and
+                        all(stage == 'amg' for stage in stages))
             return self.active_scenes=={index} and self.seed_window==index
 
     def _priority_wait(self,req):

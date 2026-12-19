@@ -121,6 +121,20 @@ def packaged_scene(output_path):
     return True
 
 
+def publish_ordered_completions(ready, completed, next_index, publish):
+    """Publish only the contiguous prefix of finished scenes.
+
+    Workers may finish out of order under throughput mode. Their externally
+    visible completion and failure events remain FIFO by scene start order.
+    """
+    while next_index in ready:
+        code, payload = ready.pop(next_index)
+        completed.add(next_index)
+        publish(next_index, code, payload)
+        next_index += 1
+    return next_index
+
+
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                   min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=24,
@@ -132,12 +146,12 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         outputs={key:native_scene_paths(workspace[0],out)[1] for key,out in outputs.items()}
     display = PairProgress(REPO, labels, outputs=outputs)
     events = queue.Queue()
-    jobs = {}; completed = set(); threads = []; failed = {}
+    jobs = {}; completed = set(); threads = []; failed = {}; ready = {}
     # Abstract local socket: no queue log, PID file or temporary pathname.
     broker = ResourceBroker(reserve_ram=min_memory_gb, reserve_gpu=min_gpu_gb,
                             allow_heavy_overlap=allow_heavy_overlap)
     stopping = {'signal': None, 'deadline': None}
-    failure = 0; next_index = 0; next_resource_check = 0.0; waiting_announced = False
+    failure = 0; next_index = 0; next_publish = 0; next_resource_check = 0.0; waiting_announced = False
 
     def stop_all(signum=None):
         if stopping['deadline'] is not None:
@@ -153,13 +167,15 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         # A failed scene is terminal for this invocation, not for the queue.
         code = 128 - code if code < 0 else code
         failure = failure or code
-        completed.add(index)
         broker.finish_scene(index)
         row = {'status': 'failed', 'exit_code': code, 'failure_phase': phase}
         if error is not None:
             row.update(error_type=type(error).__name__, error=str(error))
         failed[index] = row
-        display.consume(labels[index], json.dumps(row))
+        ready[index] = (code, row)
+
+    def publish(index, code, payload):
+        display.consume(labels[index], json.dumps(payload))
 
     def reader(index, process):
         try:
@@ -179,28 +195,31 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                         '--workspace-worker', str(index),str(workspace[2]),str(workspace[0]),str(workspace[1]),
                         str(max_frames or 0),str(seed_max_mib),str(inp),str(out),*[str(dest) for _,dest in scenes]]
                 elif packaged_scene(out):
-                    completed.add(index)
-                    display.consume(labels[index], json.dumps({'status': 'packaged_verified'}))
+                    ready[index] = (0, {'status': 'packaged_verified'})
                 else:
                     commands[index] = scene_command(inp, out, force_resume, max_frames=max_frames, seed_max_mib=seed_max_mib)
             except Exception as error:
                 scene_failed(index, 1, 'preflight', error)
+        next_publish = publish_ordered_completions(ready, completed, next_publish, publish)
         for sig in previous:
             signal.signal(sig, lambda signum, _frame: stop_all(signum))
-        while len(completed) < len(scenes) or any(p.poll() is None for p in jobs.values()):
+        while len(completed) < len(scenes) or any(p.poll() is None for p in jobs.values()) or ready:
             broker.check_health()
             while True:
                 try: index, line = events.get_nowait()
                 except queue.Empty: break
                 if line is None:
-                    code = jobs[index].wait(); completed.add(index)
+                    if index in ready or index in completed:
+                        continue
+                    code = jobs[index].wait()
                     broker.finish_scene(index)
                     if code:
                         scene_failed(index, code, 'run')
                     else:
-                        display.consume(labels[index], json.dumps({'status': 'complete'}))
+                        ready[index] = (0, {'status': 'complete'})
                 else:
                     display.consume(labels[index], line)
+            next_publish = publish_ordered_completions(ready, completed, next_publish, publish)
             if stopping['deadline'] is not None:
                 active = [p for p in jobs.values() if p.poll() is None]
                 if not active:
