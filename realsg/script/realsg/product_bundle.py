@@ -410,7 +410,16 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
                 raise ContractError("Final source/PLY counts differ")
         final_owner = np.load(final / "final_owner.npy", allow_pickle=False)
         if support["owner_partition_sha256"] != json_sha(final_owner.astype(np.int64).tolist()):
-            raise ContractError("Published masks belong to another owner")
+            # Final support is deterministic and recomputable. A resumed fine
+            # export can leave an older projection manifest beside the current
+            # owner. Rebuild that derived layer before publication.
+            import shutil
+            shutil.rmtree(support_root)
+            from .entity_incidence import build_measurement_support
+            build_measurement_support(source_path, final / "final_owner.npy", output_dir=support_root)
+            support=load_json(support_root / "support_manifest.json")
+            if support["owner_partition_sha256"] != json_sha(final_owner.astype(np.int64).tolist()):
+                raise ContractError("Published masks belong to another owner")
         mask_refs = []
         for path in sorted(support_root.glob("frame_*.npz")):
             with np.load(path, allow_pickle=False) as data:
