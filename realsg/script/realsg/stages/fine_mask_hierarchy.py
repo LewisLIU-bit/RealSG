@@ -233,6 +233,9 @@ def export_partition(out,coarse,inventory,tables,drafts):
         export_objects(coarse/'native',object_root)
         parent_evidence={k:v for k,v in parent_evidence.items() if k not in {str(x) for x in removed}}
     metadata={str(k):v for k,v in metadata.items() if str(k) not in {str(x) for x in removed}}
+    # Reconciliation changed the fine partition. Persist the reconciled owner
+    # before support/DINO export so both inputs refer to the same owner hash.
+    np.save(out/'fine_owner.npy',fine)
     if audit:
         import shutil
         shutil.rmtree(support)
