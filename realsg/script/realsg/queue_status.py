@@ -403,7 +403,9 @@ def render_dashboard(scenes, data, processes, queue_pid, free=None, now=None, wi
                     ram, gpu = estimate(stage['name'], row['frames'])
                     lines[-1] += f' | Budget RAM {ram:.1f} / VRAM {gpu:.1f}GiB'
             else:
-                state = 'failed' if stage.get('failure') else 'Incomplete / no active process'
+                failure = stage.get('failure') or {}
+                state = ('checkpoint_handoff' if failure.get('exit_code') in {-15, 143}
+                         else 'failed' if failure else 'Incomplete / no active process')
                 lines.append(f"  {stage['name']} | {state}")
             if elapsed is not None:
                 lines.append('  Stage elapsed: ' + duration(elapsed))

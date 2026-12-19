@@ -8,6 +8,16 @@ WAITING = {'waiting_shared_compute', 'waiting_memory', 'waiting_resources'}
 FINISHED = {'complete', 'failed', 'interrupted', 'packaged_verified'}
 
 
+def display_status(row):
+    """Keep intentional checkpoint handoffs distinct from real failures."""
+    status = row.get('status')
+    if status == 'failed' and row.get('exit_code') in {-15, 143}:
+        return 'checkpoint_handoff'
+    if status == 'interrupted':
+        return 'paused_for_checkpoint'
+    return status
+
+
 class QueueTerminalProgress(TerminalProgress):
     """Persistent scene rows with every concurrent stage visible underneath."""
     def __init__(self, stream=None, scans=()):
@@ -32,7 +42,7 @@ class QueueTerminalProgress(TerminalProgress):
             # Some stage progress events intentionally omit a scene-level
             # status. Keep the dashboard renderable while active stages are
             # tracked separately below.
-            status = self.scene_rows[scan].get('status') or 'queued'
+            status = display_status(self.scene_rows[scan]) or 'queued'
             entries = [(name[len(scan)+1:], row) for name, row in self.active.items()
                        if name.startswith(scan + '/')]
             # The total number of scenes and all active stages stay visible,
@@ -40,7 +50,7 @@ class QueueTerminalProgress(TerminalProgress):
             lines.extend(textwrap.wrap(scan + '  ' + ('running' if entries else status), width) or [''])
             for stage, row in entries:
                 phase = row.get('phase')
-                state = row.get('queue_status') or row.get('status', 'running')
+                state = row.get('queue_status') or display_status(row) or 'running'
                 text = stage + (' / ' + str(phase) if phase and not stage.endswith('/' + str(phase)) else '') + '  ' + state
                 if row.get('mode') == 'exclusive':
                     text += ' [exclusive]'
