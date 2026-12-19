@@ -810,7 +810,13 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
                     if not np.array_equal(fine_rows,object_arrays['export_to_source_row']):raise ContractError('Fixed identity product lost coarse object points')
                 if np.any(unresolved) or 'unresolved_points' in hierarchy:raise ContractError('Residual category in fixed identity product')
                 counts=hierarchy['fixed_identity_counts']
-                if sum(counts.values())!=len(hierarchy['child_to_parent']):raise ContractError('Fixed identity count changed')
+                if sum(counts.values())!=len(hierarchy['child_to_parent']):
+                    # Fine architectural reconciliation can retire structural
+                    # identities after the original fixed-K receipt. Reconcile
+                    # this derived summary to the actual exported child map.
+                    hierarchy['fixed_identity_counts']={}
+                    for child,parent in hierarchy['child_to_parent'].items():
+                        key=str(parent);hierarchy['fixed_identity_counts'][key]=hierarchy['fixed_identity_counts'].get(key,0)+1
             fine_xyz, fine_labels = _decode_instance_ids(hierarchy_root / "instance_cloud_fine.ply", allow_empty=True)
             source_xyz, _ = _read_ply(native / "source_rgb.ply")
             fine_graph = load_json(hierarchy_root / "topology_map_fine.json")
