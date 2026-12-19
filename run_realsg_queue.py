@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run RealSG scenes in order, optionally overlapping the next scene during fine_seeds."""
+"""Run RealSG scenes in order, optionally prestarting the next scene at targets or fine_seeds."""
 from __future__ import annotations
 import argparse
 from contextlib import contextmanager
@@ -334,7 +334,7 @@ def main(argv=None):
     parser.add_argument('--min-free-gpu-gb', type=float, default=1.0)
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
     parser.add_argument('--queue-mode',choices=['serial','overlap'],default='serial',
-                        help='serial keeps one scene active; overlap prestarts the successor after targets and fine_seeds checkpoints are committed')
+                        help='serial keeps one scene active; overlap prestarts the successor when targets or fine_seeds starts')
     parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.seed_max_mib < 1:

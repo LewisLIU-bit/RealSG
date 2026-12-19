@@ -36,17 +36,36 @@ class QueueOrderTests(unittest.TestCase):
         broker.budget.leases['lease']['stage'] = 'segmentation'
         self.assertFalse(broker.can_overlap(0))
 
-    def test_overlap_handoff_requires_targets_and_fine_seeds(self):
+    def test_overlap_handoff_opens_when_targets_or_fine_seeds_starts(self):
         broker = object.__new__(ResourceBroker)
         broker.lock = threading.Lock()
         broker.active_scenes = {0}
         broker.allow_heavy_overlap = False
         broker.handoff_consumed = set()
-        broker.completed_stage_history = {0: {'targets'}}
-        self.assertFalse(broker.can_overlap(0))
-        broker.mark_stage_complete(0, 'fine_seeds')
+        broker.started_stage_history = {0: {'targets'}}
         self.assertTrue(broker.can_overlap(0))
         self.assertFalse(broker.can_overlap(0))
+
+        broker.handoff_consumed = set()
+        broker.started_stage_history = {0: {'fine_seeds'}}
+        self.assertTrue(broker.can_overlap(0))
+
+    def test_younger_preemption_still_requires_both_stage_completions(self):
+        broker = object.__new__(ResourceBroker)
+        broker.lock = threading.Lock()
+        broker.active_scenes = {0, 1}
+        broker.allow_heavy_overlap = False
+        broker.completed_stage_history = {0: {'targets'}}
+        broker.handoff_consumed = set()
+        younger = object()
+        broker.clients = {younger: {'scene_order': 1}}
+        broker.budget = SimpleNamespace(leases={younger: {'stage': 'segmentation', 'pid': 999, 'preempted': False}})
+        with patch('realsg.resource_budget._signal_process_tree') as signal_tree:
+            self.assertEqual(
+                broker._priority_wait({'scene_order': 0, 'stage': 'fine_match'}),
+                'finishing_younger_stage')
+            self.assertFalse(broker.budget.leases[younger]['preempted'])
+            signal_tree.assert_not_called()
 
     def test_older_scene_preempts_younger_heavy_stage(self):
         broker = object.__new__(ResourceBroker)

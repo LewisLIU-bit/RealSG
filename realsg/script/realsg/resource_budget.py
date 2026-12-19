@@ -224,7 +224,7 @@ class ResourceBroker:
         self.capacity=None;self.capacity_sampler=capacity_sampler;self.idle_timeout_s=idle_timeout_s
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
         self.active_scenes=set()
-        self.completed_stage_history={};self.handoff_consumed=set()
+        self.started_stage_history={};self.completed_stage_history={};self.handoff_consumed=set()
         self.allow_heavy_overlap=bool(allow_heavy_overlap)
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
@@ -248,12 +248,14 @@ class ResourceBroker:
     def register_scene(self,index):
         with self.lock:
             self.active_scenes.add(index)
+            self.started_stage_history.setdefault(index,set())
             self.completed_stage_history.setdefault(index,set())
 
     def finish_scene(self,index):
         with self.lock:
             self._resume_preempted()
             self.active_scenes.discard(index)
+            self.started_stage_history.pop(index,None)
             self.completed_stage_history.pop(index,None)
             self.handoff_consumed.discard(index)
 
@@ -293,9 +295,9 @@ class ResourceBroker:
                 stages = [lease['stage'] for lease in self.budget.leases.values()]
                 return (self.active_scenes == {index} and bool(stages) and
                         all(stage == 'amg' for stage in stages))
-            history=self.completed_stage_history.get(index,set())
+            history=self.started_stage_history.get(index,set())
             ready=(self.active_scenes=={index}
-                   and {'targets','fine_seeds'} <= history
+                   and bool({'targets','fine_seeds'} & history)
                    and index not in self.handoff_consumed)
             if ready:
                 self.handoff_consumed.add(index)
@@ -434,7 +436,17 @@ class ResourceBroker:
                     if decision.get('exclusive'):
                         conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],
                             'mode':'exclusive',**decision})+chr(10)).encode())
-                    conn.sendall(b'go'+bytes([10]));self.pending.remove(conn)
+                    conn.sendall(b'go'+bytes([10]))
+                    # A stage is considered started when the broker has
+                    # admitted it and released the worker. This lets the
+                    # queue open the next scene as soon as targets or
+                    # fine_seeds begins, without waiting for its completion
+                    # event to travel back through stdout.
+                    if req['stage'] in {'targets','fine_seeds'}:
+                        with self.lock:
+                            self.started_stage_history.setdefault(
+                                req.get('scene_order',0), set()).add(req['stage'])
+                    self.pending.remove(conn)
                     if hasattr(self,'idle_since'):self.idle_since.pop(conn,None)
                 except OSError:
                     if hasattr(self,'last_messages'):self._drop(conn)
