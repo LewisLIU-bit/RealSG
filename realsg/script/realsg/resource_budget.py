@@ -305,6 +305,7 @@ class ResourceBroker:
                 lease['preempted']=False
 
     def can_overlap(self,index):
+        """Report successor eligibility without consuming the handoff."""
         with self.lock:
             if self.allow_heavy_overlap:
                 # Throughput mode overlaps only while an existing scene is in
@@ -313,12 +314,26 @@ class ResourceBroker:
                 stages = [lease['stage'] for lease in self.budget.leases.values()]
                 return (self.active_scenes == {index} and bool(stages) and
                         all(stage == 'amg' for stage in stages))
-            history=self.started_stage_history.get(index,set())
+            handoff={'targets','fine_seeds'}
+            started=self.started_stage_history.get(index,set())
+            completed=self.completed_stage_history.get(index,set())
+            return (self.active_scenes=={index}
+                    and bool(handoff & (started | completed))
+                    and index not in self.handoff_consumed)
+
+    def consume_overlap(self,index):
+        """Claim a ready handoff only after resource admission succeeds."""
+        with self.lock:
+            if self.allow_heavy_overlap:
+                stages=[lease['stage'] for lease in self.budget.leases.values()]
+                return (self.active_scenes=={index} and bool(stages)
+                        and all(stage=='amg' for stage in stages))
+            handoff={'targets','fine_seeds'}
             ready=(self.active_scenes=={index}
-                   and bool({'targets','fine_seeds'} & history)
+                   and bool(handoff & (self.started_stage_history.get(index,set())
+                                       | self.completed_stage_history.get(index,set())))
                    and index not in self.handoff_consumed)
-            if ready:
-                self.handoff_consumed.add(index)
+            if ready:self.handoff_consumed.add(index)
             return ready
 
     def _priority_wait(self,req,decision=None):

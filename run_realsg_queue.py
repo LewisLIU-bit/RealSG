@@ -269,6 +269,9 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                 now = time.monotonic()
                 if can_start and now >= next_resource_check:
                     if active_count == 0 or resources_ready(min_memory_gb, min_gpu_gb):
+                        if active_count and not broker.consume_overlap(active[0]):
+                            time.sleep(poll_seconds)
+                            continue
                         index = next_index
                         display.consume(labels[index], json.dumps({'status': 'starting', 'resource_admission': 'dynamic'}))
                         try:

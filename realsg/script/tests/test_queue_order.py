@@ -41,14 +41,24 @@ class QueueOrderTests(unittest.TestCase):
         broker.lock = threading.Lock()
         broker.active_scenes = {0}
         broker.allow_heavy_overlap = False
+        broker.completed_stage_history = {}
         broker.handoff_consumed = set()
         broker.started_stage_history = {0: {'targets'}}
         self.assertTrue(broker.can_overlap(0))
+        self.assertTrue(broker.can_overlap(0))
+        self.assertTrue(broker.consume_overlap(0))
         self.assertFalse(broker.can_overlap(0))
 
         broker.handoff_consumed = set()
         broker.started_stage_history = {0: {'fine_seeds'}}
         self.assertTrue(broker.can_overlap(0))
+        self.assertTrue(broker.consume_overlap(0))
+
+        broker.handoff_consumed = set()
+        broker.started_stage_history = {0: set()}
+        broker.completed_stage_history = {0: {'fine_seeds'}}
+        self.assertTrue(broker.can_overlap(0))
+        self.assertTrue(broker.consume_overlap(0))
 
     def test_elder_stage_preempts_when_no_budget_decision_is_available(self):
         broker = object.__new__(ResourceBroker)
