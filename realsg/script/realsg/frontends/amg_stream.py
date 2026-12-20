@@ -7,18 +7,48 @@ import numpy as np
 from ..execution_tuning import GIB, hardware, require_host_space
 
 
-def resources(info):
-    spare = max(0, info['available_bytes'] - 4*GIB)
+def frame_costs(pixels, max_masks):
+    # Four dense stacks for decode, two plus connected-component scratch
+    # for CPU post, and three including stacking/rotation for archive writes.
+    masks = pixels*max_masks
+    return 4*masks, 2*masks + 16*pixels, 3*(masks + pixels), 9*pixels
+
+
+def pair_bytes(pixels, max_masks):
+    decode, post, write, read = frame_costs(pixels, max_masks)
+    return 2*decode + post + write + 2*read
+
+
+def resources(info, pixels=1920*1440, max_masks=255):
+    """Budget decoder, post, writer and reader queues from a single pool."""
+    room = max(0, info['available_bytes'] - 4*GIB)
     slots = info['cpu_slots']
-    # Queues grow only for actual pending reads/writes. Keep small hosts bounded.
-    lanes = max(1, min(slots//3, 4 + spare//(16*GIB)))
-    if info['available_bytes'] < 16*GIB:
-        # Overlap at most one bounded write. Very small hosts write inline.
-        limit = min(spare//4, 1536*1024**2) if info['available_bytes'] >= 10*GIB else 0
-        return dict(read_bytes=min(spare//20, 128*1024**2), write_bytes=limit,
-                    readers=1, writers=1, max_pending=1)
-    return dict(read_bytes=spare//20, write_bytes=spare//12,
-                readers=max(1, min(lanes, slots//5)), writers=max(1, min(lanes, slots//4)))
+    decode, post, write, read = frame_costs(pixels, max_masks)
+    lanes = 2 if slots >= 4 and room >= pair_bytes(pixels, max_masks) else 1
+    left = max(0, room - lanes*decode)
+    # Reserve one CPU post and a write first. The writer accepts partial
+    # budgets because submit knows the exact number of surviving masks.
+    read_bytes = min(2*read, left)
+    left -= read_bytes
+    post_jobs = int(slots > 1 and left >= post)
+    left -= post_jobs*post
+    write_bytes = min(write, left) if slots > 1 + post_jobs and post_jobs else 0
+    left -= write_bytes
+    writers = int(bool(write_bytes))
+    spare = max(0, slots - lanes - post_jobs - writers)
+    extra = min(4-post_jobs, spare, left//post)
+    post_jobs += extra
+    left -= extra*post
+    spare -= extra
+    extra = min(4-writers, spare, left//write)
+    writers += extra
+    write_bytes += extra*write
+    left -= extra*write
+    readers = max(1, min(4, spare-extra, 1 + left//(4*read))) if post_jobs else 1
+    read_bytes += min(left, 4*readers*read-read_bytes)
+    return dict(read_bytes=read_bytes, write_bytes=write_bytes, readers=readers,
+                writers=max(1, writers), max_pending=max(1, writers),
+                post_jobs=post_jobs, decoder_slots=lanes)
 
 
 class Streams:

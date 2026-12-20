@@ -57,22 +57,25 @@ class ConsensusTests(unittest.TestCase):
 class GeneratorTests(unittest.TestCase):
     def test_parallel_worker_plan_requires_gpu_and_host_headroom(self):
         plan = worker.parallel_worker_plan(
-            automatic_mode=True, free_vram_bytes=12 * 1024**3,
+            automatic_mode=True, free_vram_bytes=16 * 1024**3,
             model_allocated_bytes=3 * 1024**3,
             measured_peak_bytes=7 * 1024**3,
             free_ram_bytes=64 * 1024**3,
             frame_shape=(1440, 1920, 3), max_masks=255)
         self.assertEqual(plan['workers'], 2)
+        # Two independent 7 GiB working sets, less 3 GiB already
+        # resident, plus 2 GiB reserve need 13 GiB of additional room.
+        for free in (5, 12):
+            plan = worker.parallel_worker_plan(
+                automatic_mode=True, free_vram_bytes=free * 1024**3,
+                model_allocated_bytes=3 * 1024**3,
+                measured_peak_bytes=7 * 1024**3,
+                free_ram_bytes=64 * 1024**3,
+                frame_shape=(1440, 1920, 3), max_masks=255)
+            self.assertEqual(plan['workers'], 1)
+            self.assertEqual(plan['reason'], 'insufficient_vram')
         plan = worker.parallel_worker_plan(
-            automatic_mode=True, free_vram_bytes=5 * 1024**3,
-            model_allocated_bytes=3 * 1024**3,
-            measured_peak_bytes=7 * 1024**3,
-            free_ram_bytes=64 * 1024**3,
-            frame_shape=(1440, 1920, 3), max_masks=255)
-        self.assertEqual(plan['workers'], 1)
-        self.assertEqual(plan['reason'], 'insufficient_vram')
-        plan = worker.parallel_worker_plan(
-            automatic_mode=True, free_vram_bytes=12 * 1024**3,
+            automatic_mode=True, free_vram_bytes=16 * 1024**3,
             model_allocated_bytes=3 * 1024**3,
             measured_peak_bytes=7 * 1024**3,
             free_ram_bytes=64 * 1024**3,

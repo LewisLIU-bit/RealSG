@@ -345,14 +345,13 @@ def surface_plan(info, frames, base, grid_side=512):
     frame_bytes = max(1, masks//len(frames))
     workers = max(1, min(info['cpu_slots']//3, len(frames)//8,
                          mask_cache//(32*frame_bytes), (room-budget)//task))
-    # Full-size reference masks dominate high-resolution scenes. Pack only
-    # downsampled grids: small native grids are faster to reuse directly.
+    # One camera window per worker is the useful minimum. Store actual
+    # packed grid bytes, leaving room for the in-flight targets and depth.
     packed = any(max(f['rgb_shape'][:2]) > grid_side for f in frames)
-    if info['available_bytes'] < 16*GIB:
-        workers = 1
     if packed:
-        per_worker = 384*1024**2 if info['available_bytes'] < 16*GIB else 1536*1024**2
-        mask_cache = min(mask_cache, workers*per_worker, (masks+7)//8 + 255*len(frames))
+        packed_bytes = sum(((min(prod(f['rgb_shape'][:2]), grid_side**2)+7)//8)
+                           *r.get('mask_count', 255) for f, r in zip(frames, base))
+        mask_cache = min(mask_cache, packed_bytes*workers, max(0, room-workers*task-depth_cache))
     return dict(workers=workers, depth_bytes=depth_cache, mask_bytes=mask_cache,
                 task_bytes=task, packed_refs=packed)
 

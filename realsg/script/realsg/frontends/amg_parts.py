@@ -36,17 +36,30 @@ def _intersection_count(first, second, boxes):
 
 def _parts(mask, minimum, limit):
     """Split substantial islands; leave sub-threshold specks with the body."""
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
+    x, y, right, bottom = _mask_bbox(mask)
+    if x == right or y == bottom:
+        return [mask]
+    # Leave the 2x2 scan grid aligned. In a tie the component label is
+    # observable, so use the original full-frame labeling below.
+    roi = np.s_[y-y%2:bottom, x-x%2:right]
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask[roi].view(np.uint8), connectivity=8)
     large = np.flatnonzero(stats[1:, cv2.CC_STAT_AREA] >= minimum) + 1
     if n <= 2 or len(large) < 2:
         return [mask]
     if len(large) > limit:
         return []
+    if len(set(stats[large, cv2.CC_STAT_AREA])) != len(large) and labels.shape != mask.shape:
+        roi = np.s_[:, :]
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(mask.view(np.uint8), connectivity=8)
+        large = np.flatnonzero(stats[1:, cv2.CC_STAT_AREA] >= minimum) + 1
     large = sorted(large, key=lambda i: (-int(stats[i, cv2.CC_STAT_AREA]), i))
-    rest = [labels == i for i in large[1:]]
+    rest = []
     body = mask.copy()
-    for part in rest:
-        body[part] = False
+    for i in large[1:]:
+        part = np.zeros_like(mask)
+        part[roi] = labels == i
+        body[roi][part[roi]] = False
+        rest.append(part)
     return [body, *rest]
 
 
@@ -61,7 +74,7 @@ def decompose(anns, cfg=POLICY):
     audit = {'version': cfg['version'], 'input_count': len(anns),
              'splits': [], 'budget_skips': [], 'outputs': []}
     masks = [np.asarray(a['segmentation'], dtype=bool) for a in anns]
-    areas = [int(m.sum()) for m in masks]
+    areas = [int(np.count_nonzero(m)) for m in masks]
     boxes = {id(mask): _mask_bbox(mask) for mask in masks}
     jobs = []
     # Work largest first. If a parent is fully covered by smaller candidates,
@@ -76,7 +89,7 @@ def decompose(anns, cfg=POLICY):
         components_split = len(components) > 1
         for component in components:
             remaining = component
-            area = int(component.sum())
+            area = int(np.count_nonzero(component))
             children = []
             component_box = _mask_bbox(component)
             boxes[id(component)] = component_box
@@ -99,7 +112,7 @@ def decompose(anns, cfg=POLICY):
                         children.append(j)
             if children or components_split:
                 audit['splits'].append(dict(original_index=i, component_px=area,
-                                            nested=children, remaining_px=int(remaining.sum())))
+                                            nested=children, remaining_px=int(np.count_nonzero(remaining))))
             if not remaining.any():
                 continue
             pieces = _parts(remaining, minimum, budget+1) if children else [remaining]
@@ -113,7 +126,7 @@ def decompose(anns, cfg=POLICY):
     refined = []
     for i, mask, split, residual in sorted(jobs, key=lambda job: job[0]):
         kind = 'residual' if residual else 'component' if split else 'original'
-        refined.append(dict(segmentation=mask, area=int(mask.sum()),
+        refined.append(dict(segmentation=mask, area=int(np.count_nonzero(mask)),
                             predicted_iou=anns[i]['predicted_iou'], stability_score=anns[i]['stability_score']))
         audit['outputs'].append(dict(original_index=i, kind=kind))
     # A split may expose new strict nesting not present in the input (e.g.
@@ -161,7 +174,7 @@ def _remove_containers(anns, audit, minimum, budget):
                 parts = [mask ^ child]
             budget -= len(parts) - 1
             for part in parts:
-                trimmed = {**ann, 'segmentation': part, 'area': int(part.sum())}
+                trimmed = {**ann, 'segmentation': part, 'area': int(np.count_nonzero(part))}
                 boxes[id(part)] = _mask_bbox(part)
                 heapq.heappush(queue, (trimmed['area'], index, serial, trimmed,
                                        {**record, 'trimmed': True}))
