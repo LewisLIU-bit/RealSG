@@ -394,6 +394,191 @@ def verify_appearance(folder, inventory, table, pair_cache):
     return path
 
 
+def _prefetch_width(info, free_vram, frame_bytes, decode_s, pair_s):
+    """CPU producers needed to feed one measured GPU consumer."""
+    from math import ceil
+    from .execution_tuning import GIB
+    # Workers own a decompressed frame, sampling scratch and one packed result.
+    # Only the calling thread uses CUDA, so VRAM is a gate, not a per-thread cost.
+    if free_vram < 2*GIB or frame_bytes <= 0 or pair_s <= 0 or decode_s <= 0:
+        return 0
+    room = max(0, info['available_bytes'] - 4*GIB)
+    limit = min(8, max(0, info['cpu_slots']-1), room//(2*frame_bytes+64*1024**2))
+    return min(limit, ceil(decode_s/pair_s))
+
+
+def _read_mask_planes(path, shape, indices):
+    """Pure CPU preparation. No model, LRU, SQLite or CUDA access on worker threads."""
+    from time import perf_counter
+    start = perf_counter()
+    with np.load(path, allow_pickle=False) as data:
+        masks = data['masks']
+    if masks.shape[1:] != shape:
+        raise ValueError('Frame mask shape changed')
+    if masks.dtype != np.bool_ or not len(masks):
+        return None
+    h, w = indices.shape
+    packed = np.empty((len(masks), h, (w+7)//8), dtype=np.uint8)
+    plane = np.empty((h, w), dtype=np.uint8)
+    for i in range(len(masks)):
+        np.take(masks[i].view(np.uint8), indices, out=plane, mode='clip')
+        packed[i] = np.packbits(plane, axis=1)
+    return packed, perf_counter()-start
+
+
+class _MaskPrefetch:
+    """Bounded lookahead with ordered consumption and an unchanged pair batch."""
+    def __init__(self, cache):
+        self.cache = cache
+        self.backend = cache.backend
+        self.pending = {}
+        self.pool = None
+        self.width = self.peak = self.loaded = self.fallbacks = 0
+        self.decode_times = []
+        self.candidates = iter(())
+        self.disabled = not getattr(self.backend, 'cache_masks', False)
+        if not self.disabled:
+            size = self.backend.binding['preprocess']['resolution']
+            self.disabled = not any(h*w > size*size for h,w in self.backend.frame_shapes.values())
+        self.limit = max(getattr(self.backend, 'frame_costs', {}).values(), default=0)
+
+    def close(self):
+        if self.pool is not None:
+            self.pool.shutdown(wait=True, cancel_futures=True)
+            self.pool = None
+        self.pending.clear()
+
+    def _resize(self):
+        import torch
+        from statistics import median
+        from .execution_tuning import hardware
+        if not torch.cuda.is_available() or not self.limit:
+            self.width = 0
+            self.disabled = True
+            return
+        free, total = torch.cuda.mem_get_info()
+        info = hardware()
+        timings = self.backend.timings
+        # Bootstrap with one decoder. GPU timing starts after prepared masks
+        # are handed off. Median smooths occasional frame and encoder misses.
+        decode = median(self.decode_times) if self.decode_times else 1.
+        calibrated = bool(timings) and len(self.decode_times) >= 3
+        pair = median(t['seconds']/t['pairs'] for t in timings[-32:]) if calibrated else decode
+        selected = _prefetch_width(info, free, self.limit, decode, pair)
+        if selected != self.width:
+            # Resize only the in-flight window. Running jobs finish in order.
+            self.width = selected
+            self.peak = max(self.peak, selected)
+            print(json.dumps(dict(event='fine_match_prefetch', gpu=torch.cuda.get_device_name(),
+                workers=selected, free_vram_bytes=free, total_vram_bytes=total,
+                cpu_slots=info['cpu_slots'], frame_bytes=self.limit,
+                decode_s=decode if self.decode_times else None,
+                pair_s=pair if calibrated else None)), flush=True)
+
+    def _source(self, fid):
+        records = self.cache.byframe[fid]
+        if not records:
+            return None
+        source = records[0]['mask_source']
+        path = source['path']
+        size = self.backend.binding['preprocess']['resolution']
+        shape = self.backend.frame_shapes.get(path)
+        if shape and shape[0]*shape[1] > size*size:
+            return (path, source['sha256'], size, 'nearest'), shape
+        return None
+
+    def _candidates(self, page):
+        for index, pair in enumerate(page):
+            if pair in self.backend.probe_features:
+                continue
+            for fid in pair:
+                item = self._source(fid)
+                if not item:
+                    continue
+                key, shape = item
+                if key in self.pending or key in self.backend.mask_planes:
+                    continue
+                if self.cache.has_receipt(*pair):
+                    break
+                yield index, key, shape
+
+    def _fill(self, offset):
+        from concurrent.futures import ThreadPoolExecutor
+        while not self.disabled and len(self.pending) < self.width:
+            task = next(self.candidates, None)
+            if task is None:
+                break
+            index, key, shape = task
+            if index < offset or key in self.pending or key in self.backend.mask_planes:
+                continue
+            indices = self.backend._nearest_indices(shape, key[2], 'cuda')
+            try:
+                if self.pool is None:
+                    self.pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix='mask-decode')
+                self.pending[key] = self.pool.submit(_read_mask_planes, key[0], shape, indices)
+            except (MemoryError, RuntimeError):
+                self._fallback()
+
+    def _fallback(self):
+        self.fallbacks += 1
+        self.disabled = True
+        self.close()
+
+    def prepare(self, keys, page, offset):
+        if self.disabled:
+            return
+        if offset == 0:
+            self.candidates = self._candidates(page)
+        if offset % 32 == 0 or (self.width == 1 and len(self.decode_times) == 3):
+            self._resize()
+        if not self.width:
+            self.close()
+            return
+        self._fill(offset)
+        for fid in dict.fromkeys(fid for pair in keys for fid in pair):
+            item = self._source(fid)
+            if not item:
+                continue
+            key, _ = item
+            future = self.pending.pop(key, None)
+            if future is None:
+                continue
+            try:
+                result = future.result()
+            except MemoryError:
+                result = None
+            if result is None:
+                self._fallback()
+                return
+            planes, elapsed = result
+            self.decode_times.append(elapsed)
+            del self.decode_times[:-16]
+            if key not in self.backend.mask_planes and self.backend._admit(planes.nbytes):
+                self.backend._store_planes(key, planes, key[2])
+                self.loaded += 1
+        self._fill(offset+len(keys))
+
+
+def _match_batches(db, select, cache, prefetch):
+    """Page read-only keys; only the original consumer scores and commits them."""
+    from .execution_tuning import require_host_space
+    after = ('', '')
+    while True:
+        page = db.execute('SELECT a,b'+select+'AND (a,b)>(?,?) GROUP BY a,b ORDER BY a,b LIMIT ?',
+                          (*after, 128)).fetchall()
+        if not page:
+            return
+        offset = 0
+        while offset < len(page):
+            keys = page[offset:offset+cache.backend.pair_batch]
+            require_host_space(64*1024**2)
+            if not prefetch.disabled:
+                prefetch.prepare(keys, page, offset)
+            yield keys, cache.get_many(keys)
+            offset += len(keys)
+        after = page[-1]
+
+
 def prepare_appearances(out, inventory, tables, cache, phase_key):
     """One disk-backed work list per scene. Only the active batch and frame are dense."""
     import sqlite3, tempfile
@@ -417,7 +602,7 @@ def prepare_appearances(out, inventory, tables, cache, phase_key):
     journal = Path(out)/'runtime_match'/('scores_'+phase_key+'.sqlite')
     journal.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=journal.parent, prefix='frame_tokens_') as token_dir, \
-            closing(sqlite3.connect(journal)) as db:
+            closing(sqlite3.connect(journal)) as db, closing(_MaskPrefetch(cache)) as prefetch:
         cache.backend.token_dir = Path(token_dir)
         db.executescript("""
             PRAGMA cache_size=-8192;
@@ -440,15 +625,7 @@ def prepare_appearances(out, inventory, tables, cache, phase_key):
         resumed = db.execute('SELECT count(*) FROM scores JOIN active USING(parent) WHERE payload IS NOT NULL').fetchone()[0]
         done = scored = 0
         report(0, total, 'pairs', 'unique_frame_pairs')
-        # Keyset pagination avoids holding a cursor over records changed by this batch.
-        after = ('', '')
-        while True:
-            keys = db.execute('SELECT a,b'+select+'AND (a,b)>(?,?) GROUP BY a,b ORDER BY a,b LIMIT ?',
-                              (*after, cache.backend.pair_batch)).fetchall()
-            if not keys:
-                break
-            require_host_space(64*1024**2)
-            pairs = cache.get_many(keys)
+        for keys, pairs in _match_batches(db, select, cache, prefetch):
             with db:
                 for (a, b), pair in zip(keys, pairs, strict=True):
                     tasks = db.execute('SELECT parent,target,seed'+select+'AND a=? AND b=?', (a, b)).fetchall()
@@ -470,10 +647,10 @@ def prepare_appearances(out, inventory, tables, cache, phase_key):
                         db.execute('UPDATE scores SET payload=?,digest=? WHERE a=? AND b=? AND parent=? AND target=? AND seed=?',
                                    (payload, digest, a, b, p, fid, j))
                         scored += 1
-            after = keys[-1]
             done += len(keys)
             report(done, total, 'pairs', 'unique_frame_pairs')
             del pairs
+        prefetch.close()
         if done != total:
             raise ValueError('Incomplete frame-pair scoring')
         # Release token memory before geometry, support arrays or camera pooling.
@@ -506,7 +683,9 @@ def prepare_appearances(out, inventory, tables, cache, phase_key):
             path = root/p/'appearance.npz'
             write_npz(path, keys=np.array(keys), appearance=appearance)
             atomic_json(path.with_suffix('.json'), dict(binding=appearance_binding(inventory, table, cache), arrays=asset(path)))
-        return dict(unique_pairs=done, scored_views=scored, reused_views=resumed)
+        return dict(unique_pairs=done, scored_views=scored, reused_views=resumed,
+                    prefetch_workers_peak=prefetch.peak, prefetched_frames=prefetch.loaded,
+                    prefetch_fallbacks=prefetch.fallbacks)
 
 
 class ParentEvidence:
