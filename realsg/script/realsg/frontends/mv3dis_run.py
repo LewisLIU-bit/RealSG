@@ -133,7 +133,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self._map_counter+=1
         order='F' if name in {'camera_points','color_pixels','depth_pixels','points_seen','point_masks','point_weights','updated_point_masks','visible_with_mask','weighted_visibility'} else 'C'
         if name in {'points_seen', 'point_weights', 'point_masks', 'updated_point_masks',
-                    'visible_with_mask', 'depth_images', 'color_pixels', 'masks_2d',
+                    'packed_visibility', 'depth_images', 'color_pixels', 'masks_2d',
                     'mask_consistency_unit_vectors', 'mask_consistency_vectors',
                     'selected_visible_coords', 'selected_visible_weights'}:
             value = self.scratch.allocate(name, dtype, shape, order)
@@ -608,12 +608,12 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             if not len(indices):continue
             order=np.lexsort((indices,-np.asarray(weights)[indices]))
             ordered=indices[order]
-            maximum=np.zeros((height,width),dtype=np.int64)
-            candidate=np.empty((height,width),dtype=np.int64)
-            for mask_index,class_id in zip(ordered,range(len(indices),0,-1)):
-                np.multiply(masks[mask_index],class_id,out=candidate,casting='unsafe')
-                np.maximum(maximum,candidate,out=maximum)
-            labels[frame]=maximum.astype(np.uint8)
+            if len(ordered)>255:
+                raise ValueError('Too many selected masks for uint8 labels')
+            # The highest priority mask has the largest label. Write it last
+            # to preserve both the max reduction and the original tie break.
+            for label,index in enumerate(ordered[::-1],1):
+                np.copyto(labels[frame],label,where=np.asarray(masks[index],dtype=bool))
             self._evict_maps(masks)
             if (frame+1)%16==0 or frame+1==len(mask_list):self._evict_maps(labels)
         return labels
@@ -838,18 +838,24 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         neighbors=self.seg_indirect_neighbors[self.max_neighbor_distance-1]
         cache_key=(id(color_y),id(color_x),id(self._current_points_seen),id(keep_indices),id(point_weights),id(self.mask_list))
         cache=self._point_visibility_cache
-        if cache is None or cache[0]!=cache_key:
+        # The final growth pass rebuilds seg_ids while reusing exactly the
+        # same point projections and mask selection. Only point support is
+        # invariant. Re-aggregate it with the current partition on every call.
+        from realsg.progress import report
+        reuse=cache is not None and cache[0]==cache_key
+        if reuse:
+            packed,=cache[1]
+        else:
             if cache is not None:
+                self._point_visibility_cache=None
                 for value in cache[1]:self._discard_map(value)
-            # Accumulate superpoint visibility while scanning each frame. The
-            # previous implementation materialized a dense N-by-M boolean map,
-            # wrote it to the scratch drive, then scanned it again. Keeping the
-            # frame result as a small seg_num-by-M matrix preserves the exact
-            # float32 arithmetic and removes that duplicate I/O pass.
-            segment_visibility=np.zeros((self.seg_num,self.M),dtype=np.float32)
-            from realsg.progress import report
-            for frame_id,masks in enumerate(self.mask_list):
-                report(frame_id,self.M,'frames','visible_mask_support')
+            packed=self._new_map('packed_visibility',np.uint8,(self.M,(self.N+7)//8))
+        segment_visibility=np.empty((self.seg_num,self.M),dtype=np.float32)
+        for frame_id,masks in enumerate(self.mask_list):
+            report(frame_id,self.M,'frames','superpoint_visibility' if reuse else 'visible_mask_support')
+            if reuse:
+                visible=np.unpackbits(packed[frame_id],count=self.N).view(bool)
+            else:
                 keep=np.asarray(keep_indices[frame_id],dtype=bool)
                 if keep.shape!=(len(masks),):raise ValueError('NMS keep vector does not match frame mask count')
                 kept=np.flatnonzero(keep);frame_union=np.zeros((self.CH,self.CW),dtype=bool)
@@ -859,18 +865,18 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                     hi=min(lo+131072,self.N)
                     hit=frame_union[color_y[lo:hi,frame_id],color_x[lo:hi,frame_id]]
                     visible[lo:hi]=self._current_points_seen[lo:hi,frame_id]&hit
-                weight=visible*np.asarray(point_weights[:,frame_id],dtype=np.float32)
-                visible_total=np.bincount(self.seg_ids[visible],minlength=self.seg_num)
-                weight_total=np.bincount(self.seg_ids,weights=weight,minlength=self.seg_num)
-                nonzero_total=np.bincount(self.seg_ids[weight!=0],minlength=self.seg_num)
-                mean_weight=np.divide(weight_total,nonzero_total,out=np.zeros_like(weight_total),where=nonzero_total>0)
-                segment_visibility[:,frame_id]=mean_weight*(visible_total/self.seg_member_count)
+                packed[frame_id]=np.packbits(visible)
                 self._evict_maps(masks)
-                if (frame_id+1)%16==0 or frame_id+1==self.M:self._evict_maps(color_y,color_x,self._current_points_seen)
-                if (frame_id+1)%50==0:print(json.dumps({'mv3dis_step':'visible_mask_support','frames_done':frame_id+1,'frames':self.M}),flush=True)
-            self._point_visibility_cache=(cache_key,(segment_visibility,))
-        else:segment_visibility,=cache[1]
-        from realsg.progress import report
+            weight=visible*np.asarray(point_weights[:,frame_id],dtype=np.float32)
+            visible_total=np.bincount(self.seg_ids[visible],minlength=self.seg_num)
+            weight_total=np.bincount(self.seg_ids,weights=weight,minlength=self.seg_num)
+            nonzero_total=np.bincount(self.seg_ids[weight!=0],minlength=self.seg_num)
+            mean_weight=np.divide(weight_total,nonzero_total,out=np.zeros_like(weight_total),where=nonzero_total>0)
+            segment_visibility[:,frame_id]=mean_weight*(visible_total/self.seg_member_count)
+            if (frame_id+1)%16==0 or frame_id+1==self.M:
+                self._evict_maps(packed,point_weights)
+                if not reuse:self._evict_maps(color_y,color_x,self._current_points_seen)
+        self._point_visibility_cache=(cache_key,(packed,))
         edges=neighbors.tocoo()
         edge_rows=edges.row.astype(np.int64,copy=False)
         edge_cols=edges.col.astype(np.int64,copy=False)
