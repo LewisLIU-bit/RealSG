@@ -841,7 +841,12 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         if cache is None or cache[0]!=cache_key:
             if cache is not None:
                 for value in cache[1]:self._discard_map(value)
-            visible_with_mask=self._new_map('visible_with_mask',np.bool_,(self.N,self.M))
+            # Accumulate superpoint visibility while scanning each frame. The
+            # previous implementation materialized a dense N-by-M boolean map,
+            # wrote it to the scratch drive, then scanned it again. Keeping the
+            # frame result as a small seg_num-by-M matrix preserves the exact
+            # float32 arithmetic and removes that duplicate I/O pass.
+            segment_visibility=np.zeros((self.seg_num,self.M),dtype=np.float32)
             from realsg.progress import report
             for frame_id,masks in enumerate(self.mask_list):
                 report(frame_id,self.M,'frames','visible_mask_support')
@@ -849,31 +854,23 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                 if keep.shape!=(len(masks),):raise ValueError('NMS keep vector does not match frame mask count')
                 kept=np.flatnonzero(keep);frame_union=np.zeros((self.CH,self.CW),dtype=bool)
                 for start in range(0,len(kept),8):frame_union|=np.any(masks[kept[start:start+8]],axis=0)
+                visible=np.zeros(self.N,dtype=bool)
                 for lo in range(0,self.N,131072):
                     hi=min(lo+131072,self.N)
                     hit=frame_union[color_y[lo:hi,frame_id],color_x[lo:hi,frame_id]]
-                    visible=self._current_points_seen[lo:hi,frame_id]&hit
-                    visible_with_mask[lo:hi,frame_id]=visible
+                    visible[lo:hi]=self._current_points_seen[lo:hi,frame_id]&hit
+                weight=visible*np.asarray(point_weights[:,frame_id],dtype=np.float32)
+                visible_total=np.bincount(self.seg_ids[visible],minlength=self.seg_num)
+                weight_total=np.bincount(self.seg_ids,weights=weight,minlength=self.seg_num)
+                nonzero_total=np.bincount(self.seg_ids[weight!=0],minlength=self.seg_num)
+                mean_weight=np.divide(weight_total,nonzero_total,out=np.zeros_like(weight_total),where=nonzero_total>0)
+                segment_visibility[:,frame_id]=mean_weight*(visible_total/self.seg_member_count)
                 self._evict_maps(masks)
-                if (frame_id+1)%16==0 or frame_id+1==self.M:self._evict_maps(color_y,color_x,self._current_points_seen,visible_with_mask)
+                if (frame_id+1)%16==0 or frame_id+1==self.M:self._evict_maps(color_y,color_x,self._current_points_seen)
                 if (frame_id+1)%50==0:print(json.dumps({'mv3dis_step':'visible_mask_support','frames_done':frame_id+1,'frames':self.M}),flush=True)
-            self._point_visibility_cache=(cache_key,(visible_with_mask,))
-        else:visible_with_mask,=cache[1]
-        segment_visibility=np.zeros((self.seg_num,self.M),dtype=np.float32)
+            self._point_visibility_cache=(cache_key,(segment_visibility,))
+        else:segment_visibility,=cache[1]
         from realsg.progress import report
-        for view in range(self.M):
-            report(view,self.M,'frames','superpoint_visibility')
-            visible=np.asarray(visible_with_mask[:,view],dtype=bool)
-            # Weighted visibility is consumed one frame at a time. Recompute
-            # the identical float32 multiply in RAM instead of writing and
-            # rereading another full N-by-M map on the external drive.
-            weight=visible*np.asarray(point_weights[:,view],dtype=np.float32)
-            visible_total=np.bincount(self.seg_ids[visible],minlength=self.seg_num)
-            weight_total=np.bincount(self.seg_ids,weights=weight,minlength=self.seg_num)
-            nonzero_total=np.bincount(self.seg_ids[weight!=0],minlength=self.seg_num)
-            mean_weight=np.divide(weight_total,nonzero_total,out=np.zeros_like(weight_total),where=nonzero_total>0)
-            segment_visibility[:,view]=mean_weight*(visible_total/self.seg_member_count)
-            if (view+1)%16==0 or view+1==self.M:self._evict_maps(visible_with_mask,point_weights)
         edges=neighbors.tocoo()
         edge_rows=edges.row.astype(np.int64,copy=False)
         edge_cols=edges.col.astype(np.int64,copy=False)
