@@ -11,6 +11,8 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -139,7 +141,7 @@ def update_structure_audit(path, *, audit, removed, implementation):
     return value
 
 
-def update_coarse_native(coarse_root, coarse_owner, points, proposal_to_native, *, audit_path=None):
+def _update_coarse_native(coarse_root, coarse_owner, points, proposal_to_native, *, audit_path=None):
     """Materialize the reassigned coarse ownership in the final coarse export."""
     from .frontend_export import _fit_node_geometry, _write_ply
     from .gpt_vision import atomic_json
@@ -199,23 +201,102 @@ def update_coarse_native(coarse_root, coarse_owner, points, proposal_to_native, 
                 for key in empty_native:
                     value.pop(key, None)
                 atomic_json(path, value)
-    # Fine export consumes the proposal-ID owner partition. Keep it synchronized
-    # with the native point cloud and update projected coarse masks in place.
-    np.save(root / "final_owner.npy", proposal_owner.astype(np.int32))
-    support = root / "final_support"
-    if support.is_dir():
-        for path in support.glob("frame_*.npz"):
-            with np.load(path, allow_pickle=False) as data:
-                values = {k: data[k].copy() for k in data.files}
-            if "source_index" in values and "owner" in values:
-                owners = values["owner"]
-                valid = owners >= 0
-                owners[valid] = proposal_owner[values["source_index"][valid]]
-                values["owner"] = owners
-                np.savez_compressed(path, **values)
+    # The new partition belongs to fine export, never to the frozen parent.
+    np.save(root / "final_owner.npy", proposal_owner)
     manifest = native / "semantic_manifest.json"
-    if manifest.exists():
-        value = json.loads(manifest.read_text())
-        value["owner_partition_sha256"] = json_sha(native_owner.astype(np.int64).tolist())
-        atomic_json(manifest, value)
+    value = json.loads(manifest.read_text())
+    value["owner_partition_sha256"] = json_sha(proposal_owner.tolist())
+    atomic_json(manifest, value)
     return native_owner
+
+
+def materialize_reconciliation(out, original, owner, points, proposal_to_native):
+    """Derive a closed coarse view; neither original nor outdoor assets are writable here."""
+    from .entity_incidence import build_measurement_support
+    from .frontend_export import validate_frontend_export
+    from .gpt_vision import atomic_json
+    from .stage_evidence import asset
+    from .stages.coarse_objects import export_objects
+    from .visualization_bundle import write_native_visualization
+
+    out, original = Path(out), Path(original)
+    audit = out / 'structure_reconciliation.json'
+    root = out / 'reconciled'
+    if out.is_symlink() or root.is_symlink() or (out / 'export_recovery').is_symlink():
+        raise ValueError('Unsafe reconciliation workspace')
+    if root.exists():
+        # Support manifests contain absolute paths. Keep the canonical path stable
+        # and archive an interrupted derivative rather than overlaying old files.
+        if (out / 'export_completion.json').exists():
+            raise ValueError('Completed reconciliation requires an explicit export restart')
+        history = out / 'export_recovery'
+        history.mkdir(exist_ok=True)
+        root.rename(Path(tempfile.mkdtemp(dir=history, prefix='prior-')) / 'reconciled')
+    root.mkdir()
+    coarse = root / 'coarse'
+    native = coarse / 'native'
+    native.mkdir(parents=True)
+    # Copy only consumed inputs. A hard link would still permit truncating the
+    # old PLY/NPY, and old validation receipts describe a different partition.
+    for name in ('final_source_manifest.json', 'final_source_geometry.npz',
+                 'final_to_input_source_rows.npy', 'removed_source_rows.npy'):
+        shutil.copyfile(original / name, coarse / name)
+    if (out / 'outdoor_exclusion.json').exists():
+        for name in ('original_to_retained_source_rows.npy', 'retained_to_original_source_rows.npy'):
+            shutil.copyfile(original / name, coarse / name)
+    for name in ('topology_map.json', 'id_map.json', 'source_rgb.ply', 'source_geometry.npz',
+                 'features.json', 'semantics.json', 'observations.json', 'semantic_manifest.json'):
+        shutil.copyfile(original / 'native' / name, native / name)
+    labels = _update_coarse_native(coarse, owner, points, proposal_to_native, audit_path=audit)
+    # The input proposals remain available in the frozen native tree. Record
+    # the exact support of each *new* proposal, including reassigned rows.
+    provenance = json.loads((original / 'native/frontend_provenance.json').read_text())
+    provenance['architectural_surface_reconciliation'] = {
+        'audit': asset(audit), 'input_owner': asset(original / 'final_owner.npy')}
+    mapping = json.loads((native / 'id_map.json').read_text())['proposal_to_native_id']
+    arrays, proposals = {}, []
+    for pid, nid in mapping.items():
+        rows = np.flatnonzero(labels == int(nid))
+        key = 'proposal_' + pid
+        arrays[key] = arrays['native_' + str(nid)] = rows
+        proposals.append(dict(proposal_id=pid, native_id=str(nid), indices_key=key,
+                              raw_point_count=len(rows), provider={'method': 'structure_reconciliation'}))
+    provenance['proposals'] = proposals
+    atomic_json(native / 'frontend_provenance.json', provenance)
+    np.savez_compressed(native / 'supports.npz', **arrays)
+    del arrays
+    atomic_json(native / 'validation.json', validate_frontend_export(native))
+    write_native_visualization(native)
+    # Relabeling cached pixels is insufficient: ambiguous depth conflicts,
+    # per-region row membership and all support hashes must change together.
+    build_measurement_support(coarse / 'final_source_manifest.json', owner,
+                              output_dir=coarse / 'final_support')
+    export_objects(native, root / 'coarse_objects')
+    assets = [asset(p) for p in sorted(root.rglob('*')) if p.is_file()]
+    atomic_json(root / 'completion.json', {'status': 'complete', 'audit': asset(audit), 'assets': assets})
+    return coarse
+
+
+def final_coarse_roots(build, original=None):
+    """Resolve both layers from the same sealed export, never from directory presence."""
+    from .stage_evidence import asset, nested_assets
+    build = Path(build)
+    out = build / 'hierarchy'
+    completion = out / 'completion.json'
+    if completion.is_file():
+        record = json.loads(completion.read_text())
+        if 'reconciled_coarse' in record:
+            root = out / 'reconciled'
+            marker = root / 'completion.json'
+            if (root.is_symlink() or record.get('status') != 'complete'
+                    or record['reconciled_coarse'] != asset(marker)):
+                raise ValueError('Invalid reconciled coarse receipt')
+            saved = json.loads(marker.read_text())
+            if (saved.get('status') != 'complete' or not saved.get('assets')
+                    or saved['audit'] != asset(out / 'structure_reconciliation.json')):
+                raise ValueError('Invalid structure reconciliation binding')
+            nested_assets(saved['assets'])
+            return root / 'coarse', root / 'coarse_objects'
+    if (out / 'outdoor_exclusion.json').exists():
+        return out / 'retained_coarse', out / 'retained_coarse_objects'
+    return Path(original) if original is not None else build / 'final_object_refinement', build / 'coarse_objects'

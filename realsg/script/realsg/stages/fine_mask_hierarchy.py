@@ -86,7 +86,9 @@ def finish(out,phase,binding,started,paths):
         extras=[*out.joinpath('final_support').rglob('*'),*out.joinpath('visual_features').rglob('*'),
                 *out.joinpath('retained').rglob('*'),*out.joinpath('retained_coarse').rglob('*'),
                 *out.joinpath('retained_coarse_objects').rglob('*'),*out.glob('outdoor_exclusion.json')]
-        extras += [Path(a['path']) for a in read(out/'completion.json')['assets']]
+        summary=read(out/'completion.json')
+        if 'reconciled_coarse' in summary:extras.append(out/'reconciled/completion.json')
+        extras += [Path(a['path']) for a in summary['assets']]
     paths=sorted(set(paths+[p for p in extras if p.is_file()]))
     atomic_json(out/(phase+'_completion.json'),{'status':'complete','binding':binding,
           'seconds':time.perf_counter()-started,'outputs':[asset(p) for p in paths]})
@@ -181,12 +183,7 @@ def export_partition(out,coarse,inventory,tables,drafts):
         fine=z['owner'].copy();locked=z['locked_owner'];origin=z['assignment_origin'].copy()
     validate_completed_owner(fine,locked,owner,metadata)
     source_path=coarse/'final_source_manifest.json';source=read(source_path)
-    np.save(out/'fine_owner.npy',fine)
     support=out/'final_support'
-    if support.exists():
-        current=load_measurement_support(support/'support_manifest.json',lazy=True)
-        if current['owner_partition_sha256']!=json_sha(fine.astype(np.int64).tolist()):raise ValueError('Fine export support differs')
-    else:build_measurement_support(source_path,fine,output_dir=support)
     review_obs=read(out/'review/reviews.json')
     point_obs=read(out/'point_review/reviews.json')
     parent_evidence={}
@@ -213,8 +210,7 @@ def export_partition(out,coarse,inventory,tables,drafts):
     # misclassified coarse parent. Route those points back to the nearest same-
     # class coarse surface before writing the fixed-identity hierarchy.
     from realsg.structure_reconciliation import (
-        reconcile_structure_nodes, reconcile_observations,
-        update_coarse_native, update_structure_audit,
+        reconcile_structure_nodes, materialize_reconciliation, update_structure_audit,
     )
     coarse_graph=read(coarse/'native/topology_map.json')
     with np.load(source['source_geometry']['path'],allow_pickle=False) as geometry:
@@ -226,29 +222,16 @@ def export_partition(out,coarse,inventory,tables,drafts):
     update_structure_audit(audit_path,audit=audit,removed=removed,implementation=__file__)
     if audit:
         idmap=read(coarse/'native/id_map.json')['proposal_to_native_id']
-        update_coarse_native(coarse,owner,points,idmap,audit_path=audit_path)
-        idmap=read(coarse/'native/id_map.json')['proposal_to_native_id']
-        from realsg.stages.coarse_objects import export_objects
-        object_root=coarse.parent/('retained_coarse_objects' if coarse.name=='retained_coarse' else 'coarse_objects')
-        export_objects(coarse/'native',object_root)
-        parent_evidence={k:v for k,v in parent_evidence.items() if k not in {str(x) for x in removed}}
-    metadata={str(k):v for k,v in metadata.items() if str(k) not in {str(x) for x in removed}}
-    # Reconciliation changed the fine partition. Persist the reconciled owner
-    # before support/DINO export so both inputs refer to the same owner hash.
+        coarse=materialize_reconciliation(out,coarse,owner,points,idmap)
+    # Project once, after the final structural assignment, also on resume.
     np.save(out/'fine_owner.npy',fine)
-    if audit:
-        import shutil
-        shutil.rmtree(support)
-        build_measurement_support(source_path,fine,output_dir=support)
+    if support.exists():
+        current=load_measurement_support(support/'support_manifest.json',lazy=True)
+        if (current['owner_partition_sha256']!=json_sha(fine.astype(np.int64).tolist())
+                or current['source_manifest_sha256']!=asset(source_path)['sha256']):
+            raise ValueError('Fine export support differs from reconciled partition or source')
     else:
-        # Structural reconciliation can change fine ownership even when no
-        # node is removed in this replay. Never send a projected-mask support
-        # manifest belonging to the previous owner partition to DINO.
-        support_manifest=read(support/'support_manifest.json')
-        if support_manifest.get('owner_partition_sha256') != json_sha(fine.astype(np.int64).tolist()):
-            import shutil
-            shutil.rmtree(support)
-            build_measurement_support(source_path,fine,output_dir=support)
+        build_measurement_support(source_path,fine,output_dir=support)
     rows=export_fine_level(source_path,source,fine,metadata,{},support/'support_manifest.json',out,{})
     structure=(owner>0)&~np.isin(owner,inventory['parent_ids'])
     write_npz(out/'hierarchy.npz',fine_owner=fine,coarse_owner=owner,structure=structure,
@@ -259,12 +242,14 @@ def export_partition(out,coarse,inventory,tables,drafts):
     for k,node in graph['object_nodes']['nodes'].items():node['parent_id']=str(parents[k])
     graph['pipeline_provenance']={'frontend':ROUTE,'GT_used_for_generation':False,'fixed_identity_count':len(metadata)}
     atomic_json(out/'topology_map_fine.json',graph)
+    from collections import Counter
+    counts=dict(Counter(str(m['parent_id']) for m in metadata.values()))
     atomic_json(out/'hierarchy.json',{'schema':'realsg_hierarchy_v2','child_to_parent':parents,
         'parent_proposal_to_native':idmap,'arrays':asset(out/'hierarchy.npz'),
         'policy':{'route':ROUTE,'text_growth':False,'v19_used':False},
         'parent_partition_policy':'fixed_identity_complete_coarse_objects_v1',
-        'coarse_nodes':len(inventory['parent_ids']),'fine_nodes':len(metadata),'structure_points':int(structure.sum()),
-        'fixed_identity_counts':{p:len(t['entities']) for p,t in tables.items()},
+        'coarse_nodes':len(counts),'fine_nodes':len(metadata),'structure_points':int(structure.sum()),
+        'fixed_identity_counts':counts,
         'fine_status':'complete','quality_independently_accepted':False,
         'original_mask_evidence':asset(final_path(out,'assignments.json')),'inventory':asset(final_path(out,'inventory.json')),
         'point_growth_audit':asset(out/'point_growth_audit.json'),
@@ -275,6 +260,7 @@ def export_partition(out,coarse,inventory,tables,drafts):
         graph=read(out/'hierarchy.json');graph['outdoor_exclusion']=asset(out/'outdoor_exclusion.json')
         atomic_json(out/'hierarchy.json',graph)
     atomic_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'route':ROUTE,
+        **({'reconciled_coarse':asset(out/'reconciled/completion.json')} if audit else {}),
         'assets':[asset(out/n) for n in ('hierarchy.json','hierarchy.npz','fine_owner.npy','instance_cloud_fine.ply',
              'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json','assignments.json',
              'point_growth_audit.json','point_review/audit.json','completed_point_owner.npz','mask_assignment_receipt.json')]})
@@ -512,6 +498,9 @@ def main():
     inputs={'route':ROUTE,'policy':POLICY,'point_policy':POINT_POLICY,'files':[asset(p) for p in common],
             'implementation':[asset(SCRIPT/'realsg'/p) for p in modules+['entity_incidence.py','amg_backtracking.py','mask_entities.py','multiview_targets.py','gpt_vision.py','stage_evidence.py','stages/target_recognition.py','stages/dinov3_visual_embeddings.py','text_features.py']],
             'model_config':asset(configuration('segmast3r_model'))}
+    if phase=='export':
+        inputs['implementation'].extend(asset(SCRIPT/'realsg'/p) for p in (
+            'structure_reconciliation.py','stages/coarse_objects.py','frontend_export.py','visualization_bundle.py'))
     if joint and phase=='seeds':
         if args.seed_max_mib < 1:parser.error('--seed-max-mib must be positive')
         frozen=out/'seeds_binding.json'

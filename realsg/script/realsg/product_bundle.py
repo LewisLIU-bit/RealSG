@@ -281,7 +281,9 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             current['assets']=refresh(assets)
             _write_json_new(exclusion_file,current)
             nested_assets(current['assets'])
-        native=hierarchy_root/'retained_coarse/native'
+    from .structure_reconciliation import final_coarse_roots
+    final, object_root = final_coarse_roots(build, native.parent)
+    native = final / 'native'
     graph, point_count, object_count = _validate_native(native)
     has_hierarchy = (hierarchy_root / "completion.json").is_file()
     relation_root=Path(relations_dir).resolve(strict=True) if relations_dir else build/'relations'
@@ -349,7 +351,6 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
                     primary[name] = product.copy(hierarchy_root / name, name, "user_product")
             product.copy(hierarchy_root / "hierarchy.npz", "construction/final/hierarchy.npz", "hierarchy_ownership")
         from .stages.coarse_objects import validate_objects
-        object_root = hierarchy_root/'retained_coarse_objects' if exclusion_file.exists() else build/'coarse_objects'
         _, object_points, object_nodes = validate_objects(native, object_root)
         object_cloud = 'instance_cloud_coarse_objects.ply'
         object_map = 'topology_map_coarse_objects.json'
@@ -364,7 +365,6 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
                                              if k not in {'object_nodes', 'free_space_nodes', 'edge_hypotheses'}}
         primary[object_map] = product.json(object_map, public_graph(object_graph), 'user_product')
         product.json('construction/final/export_metadata.json', export_metadata, 'export_metadata')
-        final = native.parent
         source_path = final / "final_source_manifest.json"
         source = load_json(source_path)
         raw_refs = {}
@@ -455,7 +455,7 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
         cache_paths = list((build / "targets/calls").glob("*.json"))
         cache_paths += list((build / "semantic_refinement/joint/calls").glob("*.json"))
         cache_paths += list((build / "semantic_growth/recognition").rglob("gpt_*.json"))
-        cache_paths += list((final / "composition").glob("gpt_*.json"))
+        cache_paths += list((build / "final_object_refinement/composition").glob("gpt_*.json"))
         if has_hierarchy:
             cache_paths += list((hierarchy_root / "seeds").rglob("calls/*.json"))
             cache_paths += list((hierarchy_root / "review").rglob("calls/*.json"))
@@ -791,6 +791,11 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
         source_ref = product.json("construction/final/source_manifest.json", source, "final_source_manifest")
         product.mapping[str(source_path.resolve())] = source_ref
         if has_hierarchy:
+            audit_path = hierarchy_root / 'structure_reconciliation.json'
+            if audit_path.is_file():
+                audit = load_json(audit_path)
+                audit['implementation'] = Path(audit['implementation']).name
+                product.json('construction/final/structure_reconciliation.json', audit, 'structural_ownership_audit')
             hierarchy = rebase(load_json(hierarchy_root / "hierarchy.json"))
             product.json('construction/final/hierarchy_metadata.json', hierarchy, 'hierarchy_audit')
             primary["hierarchy.json"] = product.json("hierarchy.json", public_hierarchy(hierarchy), "level_hierarchy")

@@ -289,7 +289,7 @@ def export(out,coarse,source_path,source):
     from realsg.fine_export import export_fine_level
     from realsg.structure_reconciliation import (
         reconcile_structure_nodes, reconcile_observations,
-        update_coarse_native, update_structure_audit,
+        materialize_reconciliation, update_structure_audit,
     )
     owner=np.load(out/'assembled_owner.npy');co=np.load(coarse/'final_owner.npy');
     meta=json.loads((out/'assembled_metadata.json').read_text())
@@ -328,13 +328,7 @@ def export(out,coarse,source_path,source):
     audit_path=out/'structure_reconciliation.json'
     update_structure_audit(audit_path,audit=audit,removed=removed,implementation=__file__)
     if audit:
-        update_coarse_native(coarse,co,points,idmap,audit_path=audit_path)
-        idmap=json.loads((coarse/'native/id_map.json').read_text())['proposal_to_native_id']
-        try:
-            from .coarse_objects import export_objects
-            export_objects(coarse/'native',coarse.parent/'coarse_objects')
-        except Exception as exc:
-            raise RuntimeError('Failed to refresh coarse object subset after structure reconciliation') from exc
+        coarse=materialize_reconciliation(out,coarse,co,points,idmap)
     np.save(out/'fine_owner.npy',final);structure=(co>0)&~keep
     structure |= (original_final>0) & (final==0)
     fs=out/'final_support';build_measurement_support(source_path,final,output_dir=fs)
@@ -350,7 +344,9 @@ def export(out,coarse,source_path,source):
         'parent_partition_policy':'coarse_objects_evidence_preserving_partition_v3','coarse_nodes':len(idmap),'fine_nodes':len(metadata),'structure_points':int(structure.sum()),'unresolved_points':int(unresolved.sum()),
         'fine_status':'complete','quality_independently_accepted':False,
         'quality_summary':{'derived_nodes':sum(m['node_role']=='derived_object' for m in metadata.values()),'unsplit_or_unresolved_nodes':sum(m['node_role']!='derived_object' for m in metadata.values())}})
-    write_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'assets':[asset(out/n) for n in ['hierarchy.json','hierarchy.npz','instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json']]})
+    write_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),
+        **({'reconciled_coarse':asset(out/'reconciled/completion.json')} if audit else {}),
+        'assets':[asset(out/n) for n in ['hierarchy.json','hierarchy.npz','instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json']]})
 
 
 def main():

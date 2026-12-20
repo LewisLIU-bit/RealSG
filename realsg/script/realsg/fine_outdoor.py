@@ -35,7 +35,8 @@ def final_path(out,name):
 
 
 def final_coarse(out,original):
-    return Path(out)/'retained_coarse' if (Path(out)/'outdoor_exclusion.json').exists() else Path(original)
+    from .structure_reconciliation import final_coarse_roots
+    return final_coarse_roots(Path(out).parent, original)[0]
 
 
 def excluded_entity_ids(tables):

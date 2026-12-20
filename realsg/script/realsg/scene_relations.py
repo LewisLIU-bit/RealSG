@@ -11,6 +11,7 @@ from scipy.spatial import cKDTree
 
 from .gpt_vision import atomic_json
 from .stage_evidence import asset
+from .structure_reconciliation import final_coarse_roots
 
 POLICY = {
     'schema': 'realsg_scene_relations_v1', 'max_dispatches': 4,
@@ -31,14 +32,14 @@ def read(path):
 def final_roots(build):
     build = Path(build)
     hierarchy = build / 'hierarchy'
-    coarse = (hierarchy / 'retained_coarse' if (hierarchy / 'outdoor_exclusion.json').exists()
-              else build / 'final_object_refinement')
+    coarse, _ = final_coarse_roots(build)
     return coarse, hierarchy
 
 
 def load_scene(build):
     build = Path(build).resolve(strict=True)
-    coarse, fine = final_roots(build)
+    coarse, object_root = final_coarse_roots(build)
+    fine = build / 'hierarchy'
     graphs = {'coarse': read(coarse / 'native/topology_map.json'),
               'fine': read(fine / 'topology_map_fine.json')}
     hierarchy = read(fine / 'hierarchy.json')
@@ -70,7 +71,7 @@ def load_scene(build):
     for level, owner in owners.items():
         if {str(int(i)) for i in np.unique(owner) if i > 0} != set(graphs[level]['object_nodes']['nodes']):
             raise ValueError('Final relation node/point IDs disagree: ' + level)
-    return {'build': build, 'coarse_root': coarse, 'fine_root': fine, 'source': source,
+    return {'build': build, 'object_root': object_root, 'coarse_root': coarse, 'fine_root': fine, 'source': source,
             'points': points, 'owners': owners, 'graphs': graphs, 'hierarchy': hierarchy,
             'supports': supports, 'mapping': mapping, 'inputs': inputs,
             'frames': {str(f['frame_id']): f for f in source['frames']}}
@@ -382,8 +383,7 @@ def export_relations(scene, out, nodes, up, gravity, edges, audit):
     atomic_json(out/'scene_relations.json',bundle)
     for level in ('coarse','fine'):
         atomic_json(out/('topology_map_'+level+'.json'),graph_with_relations(scene['graphs'][level],bundle,level))
-    object_root=(scene['fine_root']/'retained_coarse_objects' if (scene['fine_root']/'outdoor_exclusion.json').exists()
-                 else scene['build']/'coarse_objects')
+    object_root=scene['object_root']
     object_graph=read(object_root/'topology_map_coarse_objects.json')
     atomic_json(out/'topology_map_coarse_objects.json',graph_with_relations(object_graph,bundle,'coarse'))
     atomic_json(out/'audit.json',audit)

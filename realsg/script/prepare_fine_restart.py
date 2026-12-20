@@ -17,7 +17,7 @@ FILES={
  'review':{'review','assignments.json'},
  'point_grow':{'point_growth','point_growth_draft.npz','point_growth_audit.json','mask_assignment_receipt.json'},
  'point_review':{'point_review','reviewed','completed_point_owner.npz'},
- 'export':{'retained','retained_coarse','retained_coarse_objects','outdoor_exclusion.json',
+ 'export':{'reconciled','structure_reconciliation.json','retained','retained_coarse','retained_coarse_objects','outdoor_exclusion.json',
    'final_support','visual_features','fine_owner.npy','completion.json','hierarchy.json','hierarchy.npz',
    'instance_cloud_fine.ply','topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json'},
 }
