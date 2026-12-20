@@ -421,7 +421,6 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             # Final support is deterministic and recomputable. A resumed fine
             # export can leave an older projection manifest beside the current
             # owner. Rebuild that derived layer before publication.
-            import shutil
             shutil.rmtree(support_root)
             from .entity_incidence import build_measurement_support
             build_measurement_support(source_path, final / "final_owner.npy", output_dir=support_root)
