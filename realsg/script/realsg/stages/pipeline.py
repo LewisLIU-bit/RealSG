@@ -1202,13 +1202,12 @@ def main():
     if args.stop_after:return
 
     native = out / "final_object_refinement/native"
-    reconciled = False
+    derived_coarse = False
     if policy.get('hierarchy', {}).get('enabled'):
         from realsg.structure_reconciliation import final_coarse_roots
         coarse_root, _ = final_coarse_roots(out)
-        reconciled = coarse_root == out / 'hierarchy/reconciled/coarse'
-        if reconciled:
-            native = coarse_root / 'native'
+        derived_coarse = coarse_root != out / 'final_object_refinement'
+        native = coarse_root / 'native'
     if coarse_import is not None:
         # A published coarse graph can truthfully retain invalidated visual
         # vectors after outdoor removal. Do not demand the pre-filter summary.
@@ -1236,7 +1235,7 @@ def main():
     final_summary = json.loads((out / "final_object_refinement/completion.json").read_text())
     final_features = json.loads((native / "features.json").read_text())
     expected_nodes = final_summary["final_node_count"]
-    if reconciled:
+    if derived_coarse:
         from realsg.product_bundle import _validate_native
         graph, _, expected_nodes = _validate_native(native)
         if set(final_features) != set(graph['object_nodes']['nodes']):

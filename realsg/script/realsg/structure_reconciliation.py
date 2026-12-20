@@ -210,6 +210,115 @@ def _update_coarse_native(coarse_root, coarse_owner, points, proposal_to_native,
     return native_owner
 
 
+def _bind_final_visuals(native, vectors, evidence, policy, reused):
+    """Translate DINO proposal IDs back to native IDs without changing GPT/text evidence."""
+    from .gpt_vision import atomic_json
+    from .stage_evidence import asset
+
+    def read(name):
+        return json.loads((native / name).read_text())
+
+    graph = read('topology_map.json')
+    nodes = graph['object_nodes']['nodes']
+    features = read('features.json')
+    observations = read('observations.json')
+    semantics = read('semantics.json')
+    manifest = read('semantic_manifest.json')
+    mapping = read('id_map.json')['proposal_to_native_id']
+    ids = {str(int(pid)) for pid in mapping}
+    if (len(ids) != len(mapping) or ids != set(vectors) or ids != set(evidence)
+            or not set(reused) <= ids or len(mapping) != len(nodes)
+            or not (set(map(str, mapping.values())) == set(nodes) == set(features)
+                    == set(observations) == set(semantics))):
+        raise ValueError('Final DINO proposal, graph and sidecar IDs differ')
+    space = policy['feature_space_id']
+    if manifest['feature_spaces'].get(space) != {**policy, 'modality': 'visual'}:
+        raise ValueError('Final DINO feature space differs from frozen coarse model')
+    kind = 'dinov3_visible_owner_mask_feature'
+    all_refs = set()
+    for pid, native_id in mapping.items():
+        nid, rid = str(native_id), str(int(pid))
+        visual = dict(vectors[rid])
+        if (visual['feature_space_id'] != space or not evidence[rid]
+                or any(visual['provenance'][k] != policy[k]
+                       for k in ('model', 'weights_sha256', 'preprocessing', 'pooling'))):
+            raise ValueError('Final DINO provenance mismatch: ' + nid)
+        # Match final_object_refinement's stable observation namespace. Even a
+        # reused vector can have a different native ID after a partition change.
+        rows = [o for o in observations[nid] if o.get('kind') != kind]
+        refs = {}
+        for obs in evidence[rid]:
+            raw = obs['observation_id']
+            if obs['kind'] != kind or obs['proposal_id'] != rid or raw in refs:
+                raise ValueError('Invalid final DINO observation: ' + nid)
+            refs[raw] = 'final_obs_' + json_sha({
+                'proposal_id': pid, 'source_observation_id': raw, 'kind': kind})
+            rows.append({**obs, 'proposal_id': pid, 'observation_id': refs[raw]})
+        if set(visual['source_observations']) != set(refs):
+            raise ValueError('Detached final DINO references: ' + nid)
+        visual['source_observations'] = [refs[r] for r in visual['source_observations']]
+        observations[nid] = rows
+        features[nid]['visual'] = visual
+        nodes[nid]['visual_embedding'] = visual['values']
+        row_ids = [o['observation_id'] for o in rows]
+        own = set(row_ids)
+        if len(own) != len(rows) or own & all_refs:
+            raise ValueError('Duplicate final coarse observation: ' + nid)
+        all_refs.update(own)
+        semantics[nid]['evidence_refs'] = row_ids
+        for key in ('positive_evidence_refs', 'conflict_evidence_refs'):
+            if not set(semantics[nid].get(key, [])) <= own:
+                raise ValueError('Detached semantic evidence: ' + nid)
+        for modality in ('visual', 'text'):
+            feature = features[nid][modality]
+            vec = np.asarray(feature['values'], dtype=np.float64)
+            if (not feature['valid'] or vec.shape != (384,) or not np.isfinite(vec).all()
+                    or not np.linalg.norm(vec) or not feature['source_observations']
+                    or not set(feature['source_observations']) <= own
+                    or nodes[nid][modality + '_embedding'] != feature['values']):
+                raise ValueError('Invalid final coarse ' + modality + ' feature: ' + nid)
+    manifest['final_visual_refresh'] = {
+        'extraction': asset(native.parent / 'visual_features/completion.json'),
+        'reused_proposals': sorted(reused, key=int),
+        'computed_proposals': sorted(ids - set(reused), key=int)}
+    for name, data in [('features', features), ('observations', observations), ('semantics', semantics),
+                       ('topology_map', graph), ('semantic_manifest', manifest)]:
+        atomic_json(native / (name + '.json'), data)
+
+
+def _refresh_final_visuals(coarse, frozen):
+    """Only reuse exact projected pixels, RGB, camera groups, runtime and model."""
+    import subprocess
+    import sys
+    from .fine_export import DINO_WORKER
+    from .stage_evidence import nested_assets
+    from .stages.semantic_growth_finalize import _release_working_memory
+
+    visual = coarse / 'visual_features'
+    command = [sys.executable, str(DINO_WORKER), '--source-manifest', str(coarse/'final_source_manifest.json'),
+               '--owner', str(coarse/'final_owner.npy'), '--support-manifest',
+               str(coarse/'final_support/support_manifest.json'), '--output', str(visual)]
+    # Imported or already-reused parents may have no locally bound DINO run.
+    # In that case the worker extracts from final support rather than guessing.
+    prior = frozen / 'visual_features/visual_manifest.json'
+    if prior.is_file():
+        registry = json.loads((frozen/'native/semantic_manifest.json').read_text())
+        bound = [a for a in registry.get('assets', []) if a.get('path') == str(prior.resolve())]
+        if bound:
+            nested_assets(bound)
+            command.extend(['--reuse-visual', str(prior)])
+    _release_working_memory()
+    subprocess.run(command, check=True)
+    proof = json.loads((visual/'completion.json').read_text())
+    if proof['status'] != 'complete' or not proof['all_objects_have_visual_vectors']:
+        raise ValueError('Incomplete final coarse DINO extraction')
+    nested_assets(proof)
+    result = json.loads((visual/'visual_manifest.json').read_text())
+    _bind_final_visuals(coarse/'native', json.loads((visual/'features.json').read_text()),
+                        json.loads((visual/'observations.json').read_text()), result['policy'],
+                        result['reused_exact_regions'])
+
+
 def materialize_reconciliation(out, original, owner, points, proposal_to_native):
     """Derive a closed coarse view; neither original nor outdoor assets are writable here."""
     from .entity_incidence import build_measurement_support
@@ -265,12 +374,13 @@ def materialize_reconciliation(out, original, owner, points, proposal_to_native)
     atomic_json(native / 'frontend_provenance.json', provenance)
     np.savez_compressed(native / 'supports.npz', **arrays)
     del arrays
-    atomic_json(native / 'validation.json', validate_frontend_export(native))
-    write_native_visualization(native)
     # Relabeling cached pixels is insufficient: ambiguous depth conflicts,
     # per-region row membership and all support hashes must change together.
     build_measurement_support(coarse / 'final_source_manifest.json', owner,
                               output_dir=coarse / 'final_support')
+    _refresh_final_visuals(coarse, out.parent / 'final_object_refinement')
+    atomic_json(native / 'validation.json', validate_frontend_export(native))
+    write_native_visualization(native)
     export_objects(native, root / 'coarse_objects')
     assets = [asset(p) for p in sorted(root.rglob('*')) if p.is_file()]
     atomic_json(root / 'completion.json', {'status': 'complete', 'audit': asset(audit), 'assets': assets})

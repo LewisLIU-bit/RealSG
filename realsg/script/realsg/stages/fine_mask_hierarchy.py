@@ -220,7 +220,10 @@ def export_partition(out,coarse,inventory,tables,drafts):
         fine,owner,metadata,fine_semantics,points,coarse_graph,read(coarse/'native/id_map.json')['proposal_to_native_id'])
     audit_path=out/'structure_reconciliation.json'
     update_structure_audit(audit_path,audit=audit,removed=removed,implementation=__file__)
-    if audit:
+    # Outdoor-only compaction also changes the projected DINO support. Keep
+    # retained_coarse immutable and seal the final graph through the same path.
+    derive_coarse = bool(audit) or (out/'outdoor_exclusion.json').is_file()
+    if derive_coarse:
         idmap=read(coarse/'native/id_map.json')['proposal_to_native_id']
         coarse=materialize_reconciliation(out,coarse,owner,points,idmap)
     # Project once, after the final structural assignment, also on resume.
@@ -260,7 +263,7 @@ def export_partition(out,coarse,inventory,tables,drafts):
         graph=read(out/'hierarchy.json');graph['outdoor_exclusion']=asset(out/'outdoor_exclusion.json')
         atomic_json(out/'hierarchy.json',graph)
     atomic_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'route':ROUTE,
-        **({'reconciled_coarse':asset(out/'reconciled/completion.json')} if audit else {}),
+        **({'reconciled_coarse':asset(out/'reconciled/completion.json')} if derive_coarse else {}),
         'assets':[asset(out/n) for n in ('hierarchy.json','hierarchy.npz','fine_owner.npy','instance_cloud_fine.ply',
              'topology_map_fine.json','features.json','semantics.json','observations.json','semantic_manifest.json','structure_reconciliation.json','assignments.json',
              'point_growth_audit.json','point_review/audit.json','completed_point_owner.npz','mask_assignment_receipt.json')]})
