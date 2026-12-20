@@ -113,7 +113,9 @@ def _evidence_base(rgb, image, bbox, digest, row):
         return natural,list(bbox)
     natural_spec=any(spec.get('label')=='natural' and spec.get('source_image_sha256')==digest
                      for spec in row.get('request_image_specs',[]))
-    if natural_spec and image.shape==rgb.shape and np.array_equal(image,rgb):
+    # Restored evidence may be re-encoded under a new content hash. Exact
+    # full-frame pixels are still the natural source image.
+    if image.shape==rgb.shape and np.array_equal(image,rgb):
         return rgb,[0,0,rgb.shape[1],rgb.shape[0]]
     raise ContractError(f"GPT image crop shape mismatch: rgb_shape={rgb.shape}, image_shape={image.shape}, bbox={list(bbox)}, digest={digest}, rgb_path={row.get('rgb')}")
 
