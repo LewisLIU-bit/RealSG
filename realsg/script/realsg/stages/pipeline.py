@@ -1164,7 +1164,7 @@ def main():
                 "env_overrides": {key: stage_env[key] for key in
                                   ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                                    "HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "REALSG_EXECUTION",
-                                   "MKL_NUM_THREADS", "REALSG_QUERY_WORKERS") if key in stage_env},
+                                   "MKL_NUM_THREADS", "REALSG_QUERY_WORKERS", "NUMPY_MADVISE_HUGEPAGE") if key in stage_env},
                 "GT_used": False, "holdout_opened": False,
             })
             TERMINAL.event({"stage": name, "status": "running", "utc": utc()})

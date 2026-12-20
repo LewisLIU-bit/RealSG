@@ -549,7 +549,9 @@ def main():
             from realsg.cache_contract import completed_reuse
             if prior.get('key') != json_sha(prior['inputs']) or not joint:
                 raise ValueError('Invalid explicit match restart')
-            if phase == 'match' and not completed_reuse(prior['inputs'], inputs):
+            from realsg.segmast3r_adapter import scalar_restart_options
+            options = scalar_restart_options(prior['inputs'])
+            if phase == 'match' and not completed_reuse(prior['inputs'], {**inputs, **options}):
                 raise ValueError('Restart changed model, inputs or policy')
             if phase == 'review' and read(match_record)['inputs'].get('prior_match') != asset(restart_record):
                 raise ValueError('Review restart source mismatch')
@@ -569,20 +571,25 @@ def main():
             # per-image caching only after checking prior outputs on this device.
             inventory, tables = read(out/'inventory.json'), read(out/'seed_tables.json')
             nested_assets(inventory); nested_assets(tables)
-            backend = SegMASt3RAdapter()
+            pool_batch = options.get('pool_batch', 16)
+            reuse_tokens = options.get('reuse_tokens', False)
+            backend = SegMASt3RAdapter(pool_batch, 1, reuse_tokens)
             cache = PairFeatureCache(out/'pair_features', inventory, backend)
             cache.import_completed_pairs(prior)
             probes = cache.probes(tables, 4)
             if probes:
                 previous_pairs = [(a['frame_id'],b['frame_id']) for a,b,_,_ in probes]
-                if all(cache.has_receipt(*p) for p in previous_pairs):
+                available = all(cache.has_receipt(*p) for p in previous_pairs)
+                if options and not available:
+                    raise ValueError('Calibrated restart requires all scalar probe receipts')
+                if available:
                     expected = cache.get_many(previous_pairs)
-                    backend.configure_pairs(1, True)
+                    reuse_tokens = reuse_tokens if options else True
+                    backend.configure_pairs(1, reuse_tokens)
                     for req, old in zip(probes, expected):
                         actual = backend.infer_mask_features(*req)
                         if not all(np.array_equal(x, old[k], equal_nan=True) for x,k in zip(actual, ('desc_a','desc_b'))):
                             raise ValueError('Scalar restart probe disagrees with completed pair')
-                    reuse_tokens = True
                     print(json.dumps(dict(event='verified_match_restart', probes=len(probes))), flush=True)
         elif phase == 'match' and automatic():
             import torch

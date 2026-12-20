@@ -110,6 +110,10 @@ def cpu_plan(stage, slots, topology=None):
 
 
 def stage_environment(stage, env, info=None):
+    # NumPy reads this at import. Limit the setting to matching workers so
+    # temporary mask buffers do not trigger synchronous huge-page compaction.
+    if stage in ('fine_match', 'fine_review'):
+        env = {'NUMPY_MADVISE_HUGEPAGE': '0', **env}
     if env.get('REALSG_EXECUTION') != 'auto':
         return env
     info = hardware() if info is None else info

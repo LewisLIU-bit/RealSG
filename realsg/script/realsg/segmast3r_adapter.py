@@ -1,7 +1,7 @@
 """SegMASt3R dense head + original masked mean; fixed K decoding lives elsewhere."""
 from __future__ import annotations
 import json,sys,time,shutil
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from collections import OrderedDict
 from pathlib import Path
 import numpy as np
@@ -33,6 +33,18 @@ def model_binding(pool_batch=16):
             'runtime':{'python':str(MODEL_PYTHON),'torch':'2.14.0+cu130','huggingface_hub':'0.25.2'},
             'precision':'float32_weights_bfloat16_encoder_autocast_heads_float32','pooling':f'original_masked_average_pooling_chunk{pool_batch}'}
 
+def scalar_restart_options(inputs):
+    """Keep the exact calibrated scalar plan when importing pair receipts."""
+    pool = inputs.get('pool_batch', 16)
+    batch = inputs.get('pair_batch', 1)
+    reuse = inputs.get('reuse_tokens', False)
+    if (type(pool) is not int or pool not in POOL_WIDTHS or type(batch) is not int
+            or batch != 1 or type(reuse) is not bool or 'prior_match' in inputs
+            or inputs.get('association_mode') != 'joint_camera_metric'):
+        raise ValueError('Expected a single-generation scalar joint match')
+    return {k: inputs[k] for k in ('pool_batch', 'pair_batch', 'reuse_tokens') if k in inputs}
+
+
 class SegMASt3RAdapter:
     def __init__(self, pool_batch=16, pair_batch=1, reuse_tokens=False):
         self.pool_batch = pool_batch
@@ -47,6 +59,7 @@ class SegMASt3RAdapter:
         self.gpu_mask_cache_misses = 0
         self.mask_working_set = 0
         self.frame_costs = {}
+        self.frame_shapes = {}
         self.mask_promotions = 0
         self.cache_masks = automatic()
         self.cache_limit = self.cache_peak = self.limit_peak = 0
@@ -72,6 +85,7 @@ class SegMASt3RAdapter:
         self.binding.update(pair_batch=batch, reuse_tokens=reuse)
 
     def release_tokens(self):
+        self._sample_grid = self._pool_buffer = None
         self.tokens.clear()
         self.mask_planes.clear()
         self.mask_bytes = self.token_bytes = 0
@@ -564,48 +578,124 @@ class SegMASt3RAdapter:
                                  peak_bytes=torch.cuda.max_memory_allocated()))
         return results
 
+    def _nearest_indices(self, shape, size, device):
+        """Get the same sample coordinates as the model, including rounding at edges."""
+        import torch
+        key = (tuple(shape), size, device)
+        if self._sample_grid is None or self._sample_grid[0] != key:
+            h, w = shape
+            # Use the original nearest kernel on separable coordinate ramps.
+            def axis(n, vertical):
+                src, dst = ((n, 1), (size, 1)) if vertical else ((1, n), (1, size))
+                ramp = torch.arange(n, device=device, dtype=torch.float32).view(1, 1, *src)
+                return torch.nn.functional.interpolate(
+                    ramp, size=dst, mode='nearest').cpu().numpy().reshape(-1).astype(np.intp)
+            flat = axis(h, True)[:, None] * w + axis(w, False)[None, :]
+            self._sample_grid = key, flat
+        return self._sample_grid[1]
+
+    @contextmanager
+    def _pool_planes(self, source, size, device):
+        """Cache only the bits actually consumed by the descriptor head."""
+        from .amg_backtracking import mapped_masks
+        path = source['path']
+        shape = self.frame_shapes.get(path)
+        if not shape or shape[0]*shape[1] <= size*size or not self.cache_masks:
+            with self._frame_masks(source) as planes:
+                yield planes
+            return
+        key = (path, source['sha256'], size, 'nearest')
+        free = self._refresh_budget()
+        if key in self.mask_planes:
+            self.mask_planes.move_to_end(key)
+            self.mask_hits += 1
+            self.packed_hits += 1
+            yield self.mask_planes[key]
+            return
+        self.mask_misses += 1
+        cost = self.frame_costs[path]
+        with ExitStack() as stack:
+            masks = None
+            if free >= 3*GIB + 2*cost:
+                try:
+                    with np.load(path, allow_pickle=False) as archive:
+                        masks = archive['masks']
+                except MemoryError:
+                    pass
+            if masks is None:
+                masks = stack.enter_context(mapped_masks(path))
+            if masks.shape[1:] != shape:
+                raise ValueError('Frame mask shape changed')
+            packed_size = len(masks)*size*((size+7)//8)
+            if (not masks.size or masks.dtype != np.bool_
+                    or not self._admit(packed_size, transient=16*size*size)):
+                yield masks, None
+                return
+            indices = self._nearest_indices(shape, size, device)
+            plane = np.empty((size, size), dtype=np.uint8)
+            packed = np.empty((len(masks), size, (size+7)//8), dtype=np.uint8)
+            for i in range(len(masks)):
+                np.take(masks[i].view(np.uint8), indices, out=plane, mode='clip')
+                packed[i] = np.packbits(plane, axis=1)
+            del masks, plane
+        self._store_planes(key, packed, size)
+        yield packed, size
+
     def _pool_masks(self,features,records,size):
         import torch
         result=np.full((len(records),24),np.nan,np.float32)
         groups={}
-        for i,m in enumerate(records):groups.setdefault(m['mask_source']['path'],[]).append((i,m['amg_index']))
-        for items in groups.values():
-            with self._frame_masks(records[items[0][0]]['mask_source']) as (masks, width):
-                shape = (masks.shape[1], width or masks.shape[2])
-                source = records[items[0][0]]['mask_source']
-                high_resolution = int(shape[0]) * int(shape[1]) > REFERENCE_MASK_PIXELS
+        for i,m in enumerate(records):
+            source = m['mask_source']
+            groups.setdefault((source['path'],source['sha256']),[]).append((i,m['amg_index']))
+        for (path, digest), items in groups.items():
+            source = records[items[0][0]]['mask_source']
+            # A full GPU hit must not read, expand, or promote the native frame.
+            with ExitStack() as stack:
+                planes = None
                 for start in range(0,len(items),self.pool_batch):
                     block=items[start:start+self.pool_batch]
-                    need = len(block)*int(np.prod(shape))*4
-                    if need >= 32*1024**2:
-                        self.guard_host(need)
-                    cache_key = (GPU_MASK_CACHE_VERSION, source['sha256'],
-                                 tuple(int(x) for x in shape), int(size),
+                    cache_key = (GPU_MASK_CACHE_VERSION, digest, int(size),
                                  'nearest', tuple(int(j) for _, j in block))
-                    masks_gpu = self._gpu_mask_cache_get(cache_key) if high_resolution else None
-                    values = None
+                    masks_gpu = self._gpu_mask_cache_get(cache_key) if self.cache_masks else None
                     if masks_gpu is None:
-                        values = np.empty((len(block), *shape), dtype=np.float32)
+                        if planes is None:
+                            planes = stack.enter_context(self._pool_planes(source, size, features.device))
+                        masks, width = planes
+                        shape = (masks.shape[1], width or masks.shape[2])
+                        binary = width is not None or masks.dtype == np.bool_
+                        dtype = np.uint8 if binary else np.float32
+                        capacity = (self.pool_batch, *shape)
+                        need = int(np.prod(capacity))*np.dtype(dtype).itemsize
+                        if need >= 32*1024**2:
+                            self.guard_host(need if need <= 64*1024**2 else need*len(block)//self.pool_batch)
+                        if need <= 64*1024**2:
+                            if (self._pool_buffer is None or self._pool_buffer.shape != capacity
+                                    or self._pool_buffer.dtype != dtype):
+                                self._pool_buffer = np.empty(capacity, dtype=dtype)
+                            values = self._pool_buffer[:len(block)]
+                        else:
+                            values = np.empty((len(block), *shape), dtype=dtype)
                         for n, (_, j) in enumerate(block):
                             values[n] = (masks[j] if width is None else
                                          np.unpackbits(masks[j], axis=1, count=width))
-                        masks_gpu=torch.nn.functional.interpolate(
-                            torch.from_numpy(values).unsqueeze(1).cuda(),
-                            size=(size,size),mode='nearest').squeeze(1)
-                        if high_resolution:
+                        # Blocking copy ensures safe reuse on the next block.
+                        masks_gpu = torch.from_numpy(values).to(features.device).float()
+                        if shape != (size, size):
+                            masks_gpu = torch.nn.functional.interpolate(
+                                masks_gpu.unsqueeze(1), size=(size,size),mode='nearest').squeeze(1)
+                        height, native_width = self.frame_shapes.get(path, shape)
+                        if (self.cache_masks and binary and features.is_cuda
+                                and height*native_width > REFERENCE_MASK_PIXELS):
                             self._gpu_mask_cache_put(cache_key, masks_gpu)
+                        del values
                     else:
-                        # The cache stores exact 0/1 nearest-neighbour planes
-                        # as uint8. Convert only the current block for the
-                        # published pooling operator.
                         masks_gpu = masks_gpu.to(dtype=torch.float32)
                     valid=masks_gpu.flatten(1).sum(1)>0
                     pooled=self.pool(features,masks_gpu.unsqueeze(0)).squeeze(0).T.cpu().numpy().astype(np.float32)
                     valid_cpu = valid.cpu().numpy()
                     for n, (i, _) in enumerate(block):
                         if valid_cpu[n]:result[i]=pooled[n]
-                    if values is not None:
-                        del values
                     del masks_gpu, valid, pooled
         return result
 
