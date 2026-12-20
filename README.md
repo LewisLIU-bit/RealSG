@@ -179,7 +179,7 @@ To view fine objects, replace `coarse` with `fine` in both filenames, or use the
 
 ## Results and code organization
 
-Keep all project tests, experimental scripts, temporary validation files, and logs outside this repository under datasets/research_records. The implementation repository contains production code and usage documentation.
+Keep test files only in the sibling `../tmp/` directory outside RealSG. Keep experiments and validation logs outside the repository as well. The implementation repository contains production code and usage documentation.
 
 Existing frozen products retain their original algorithms and frame selection; code edits do not rewrite them automatically. CPU synthetic-contract, packaging, and native-reader checks establish engineering consistency, not segmentation quality. Multiple scans are organized by environment/scan; cross-scan matches are added only after matching has been performed.
 

@@ -38,7 +38,7 @@ For an accepted coarse product, `--reuse-preprocessing-from CACHE --reuse-coarse
 
 ## Verification and products
 
-All project test suites, experiment scripts, temporary files, and validation logs are kept outside this repository under the datasets research_records directory. Do not create a tests directory or temporary validation files inside RealSG. Passing engineering checks does not establish scene segmentation quality. Final products contain data and portable viewer instructions; implementation code, weights, credentials, and build history are not delivered with each scene. See [Pipeline](PIPELINE.md), [Product format](PRODUCT_FORMAT.md), [Relations](SCENE_RELATIONS.md), and [Viewer](INTERACTIVE_VIEWER.md).
+Store all test files in `../tmp/`, a sibling of the RealSG checkout. Keep experiments, temporary files and validation logs outside the repository. Passing engineering checks does not establish scene segmentation quality. Final products contain data and portable viewer instructions; implementation code, weights, credentials, and build history are not delivered with each scene. See [Pipeline](PIPELINE.md), [Product format](PRODUCT_FORMAT.md), [Relations](SCENE_RELATIONS.md), and [Viewer](INTERACTIVE_VIEWER.md).
 
 ## Native ARKitScenes, ScanNet and MultiScan inputs
 

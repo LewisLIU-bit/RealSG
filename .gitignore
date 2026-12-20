@@ -60,8 +60,11 @@ realsg/script/thirdparty/SAM3/
 /realsg/script/thirdparty/sam2/
 
 # Tests and temporary validation work live outside this repository.
-/tests/
-/tests_*/
+tests/
+tests_*/
+test_*.py
+*_test.py
+conftest.py
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
