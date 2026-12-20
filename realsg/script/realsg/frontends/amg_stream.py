@@ -12,6 +12,11 @@ def resources(info):
     slots = info['cpu_slots']
     # Queues grow only for actual pending reads/writes. Keep small hosts bounded.
     lanes = max(1, min(slots//3, 4 + spare//(16*GIB)))
+    if info['available_bytes'] < 16*GIB:
+        # Overlap at most one bounded write. Very small hosts write inline.
+        limit = min(spare//4, 1536*1024**2) if info['available_bytes'] >= 10*GIB else 0
+        return dict(read_bytes=min(spare//20, 128*1024**2), write_bytes=limit,
+                    readers=1, writers=1, max_pending=1)
     return dict(read_bytes=spare//20, write_bytes=spare//12,
                 readers=max(1, min(lanes, slots//5)), writers=max(1, min(lanes, slots//4)))
 
@@ -34,7 +39,7 @@ class Streams:
 
     def submit(self, rows, index, size, fn, *args):
         while self.pending and (self.queued + size > self.plan['write_bytes'] or
-                len(self.pending) >= self.plan['writers']*2 or self.pending[0][0].done()):
+                len(self.pending) >= self.plan.get('max_pending', self.plan['writers']*2) or self.pending[0][0].done()):
             self._join()
         self.written += 1
         require_host_space(size)

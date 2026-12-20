@@ -345,7 +345,16 @@ def surface_plan(info, frames, base, grid_side=512):
     frame_bytes = max(1, masks//len(frames))
     workers = max(1, min(info['cpu_slots']//3, len(frames)//8,
                          mask_cache//(32*frame_bytes), (room-budget)//task))
-    return dict(workers=workers, depth_bytes=depth_cache, mask_bytes=mask_cache, task_bytes=task)
+    # Full-size reference masks dominate high-resolution scenes. Pack only
+    # downsampled grids: small native grids are faster to reuse directly.
+    packed = any(max(f['rgb_shape'][:2]) > grid_side for f in frames)
+    if info['available_bytes'] < 16*GIB:
+        workers = 1
+    if packed:
+        per_worker = 384*1024**2 if info['available_bytes'] < 16*GIB else 1536*1024**2
+        mask_cache = min(mask_cache, workers*per_worker, (masks+7)//8 + 255*len(frames))
+    return dict(workers=workers, depth_bytes=depth_cache, mask_bytes=mask_cache,
+                task_bytes=task, packed_refs=packed)
 
 
 def gpu_plan(free, available):

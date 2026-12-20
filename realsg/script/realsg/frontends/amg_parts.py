@@ -18,10 +18,8 @@ POLICY = {
 
 def _mask_bbox(mask):
     """Return a half-open bounding box without changing mask semantics."""
-    ys, xs = np.nonzero(mask)
-    if not len(xs):
-        return 0, 0, 0, 0
-    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+    x, y, w, h = cv2.boundingRect(mask.view(np.uint8))
+    return x, y, x+w, y+h
 
 
 def _intersection_count(first, second, boxes):

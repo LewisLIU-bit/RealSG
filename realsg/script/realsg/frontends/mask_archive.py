@@ -91,10 +91,8 @@ def check_parts_receipt(policy, row):
 
 
 def write_masks(dst, masks, scores, stability):
-    boxes = []
-    for mask in masks:
-        y, x = np.nonzero(mask)
-        boxes.append([x.min(), y.min(), np.ptp(x)+1, np.ptp(y)+1] if len(x) else [0]*4)
+    import cv2
+    boxes = [cv2.boundingRect(mask.view(np.uint8)) for mask in masks]
     atomic_write(dst, lambda stream: np.savez_compressed(
         stream, masks=np.ascontiguousarray(masks), scores=np.asarray(scores, np.float32),
         stability_scores=np.asarray(stability, np.float32),

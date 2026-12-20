@@ -6,6 +6,7 @@ manual regions, assigned identities or earlier refinements enter the reference s
 from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
+from zipfile import ZipFile
 
 import cv2
 import numpy as np
@@ -40,6 +41,30 @@ def _pixels(points, intrinsic, shape):
     return y * shape[1] + x, valid
 
 
+def _stream_grid(path, shape, original):
+    """Read C-order boolean masks one plane at a time at the exact OpenCV grid."""
+    with ZipFile(path) as archive, archive.open('masks.npy') as src:
+        version = np.lib.format.read_magic(src)
+        if version not in ((1, 0), (2, 0)):
+            return None
+        header = (np.lib.format.read_array_header_1_0 if version == (1, 0)
+                  else np.lib.format.read_array_header_2_0)
+        dims, fortran, dtype = header(src)
+        if fortran:
+            return None
+        if len(dims) != 3 or dims[1:] != original or dtype != np.bool_:
+            raise ValueError('AMG reference mask shape or dtype mismatch')
+        n, h, w = dims
+        if n*h*w != archive.getinfo('masks.npy').file_size - src.tell():
+            raise ValueError('AMG reference mask size mismatch')
+        result = np.empty((n, *shape), np.uint8)
+        for i in range(n):
+            plane = np.frombuffer(src.read(h*w), dtype=np.uint8).reshape(h, w)
+            cv2.resize(plane, shape[::-1], dst=result[i], interpolation=cv2.INTER_NEAREST)
+            del plane
+        return result.view(bool).reshape(n, shape[0]*shape[1])
+
+
 class SurfaceViews:
     """Use axial depth and separate RGB/depth intrinsics; all mask indices are RGB."""
     def __init__(self, source, frames, base_rows, *, plan=None):
@@ -65,7 +90,18 @@ class SurfaceViews:
                 plan = surface_plan(hardware(), frames, base_rows, POLICY['max_grid_side'])
                 plan['workers'] = 1
             self.depth = array_cache(self._depth, plan['depth_bytes']//plan['workers'])
-            self.reference_masks = array_cache(self._reference_masks, plan['mask_bytes']//plan['workers'])
+            budget = plan['mask_bytes']//plan['workers']
+            if plan.get('packed_refs', False):
+                def packed(index):
+                    return np.packbits(self._reference_masks(index), axis=1)
+                cached = array_cache(packed, budget)
+
+                def unpack(index):
+                    h, w = self.grid(index)
+                    return np.unpackbits(cached(index), axis=1, count=h*w).view(bool)
+                self.reference_masks = unpack
+            else:
+                self.reference_masks = array_cache(self._reference_masks, budget)
         else:
             self.depth = lru_cache(maxsize=32)(self._depth)
             self.reference_masks = lru_cache(maxsize=16)(self._reference_masks)
@@ -89,7 +125,13 @@ class SurfaceViews:
 
     def _reference_masks(self, index):
         shape = self.grid(index)
-        with np.load(self.base_rows[index]['mask_path'], allow_pickle=False) as data:
+        path = self.base_rows[index]['mask_path']
+        original = tuple(self.frames[index]['rgb_shape'][:2])
+        if original != shape:
+            grid = _stream_grid(path, shape, original)
+            if grid is not None:
+                return grid
+        with np.load(path, allow_pickle=False) as data:
             masks = data['masks']
         if not len(masks):
             return np.empty((0, shape[0]*shape[1]), bool)

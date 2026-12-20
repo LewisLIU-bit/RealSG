@@ -2,6 +2,7 @@
 import argparse
 import gc
 import json
+import os
 from pathlib import Path
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -45,11 +46,16 @@ def parallel_worker_plan(*, automatic_mode, free_vram_bytes, model_allocated_byt
         return {'workers': 1, 'reason': 'invalid_headroom'}
     h, w = map(int, frame_shape[:2])
     # Small ARKit frames expose a mutable predictor/model race under two
-    # streams even when the GPU has ample headroom. Keep them on the verified
-    # single-worker path. High-resolution MultiScan frames retain dual-worker
-    # admission and its measured throughput benefit.
+    # streams even with ample headroom. Never admit them to the experimental
+    # dual-worker path.
     if h * w <= 512 * 512:
         return {'workers': 1, 'reason': 'small_frame_predictor_guard'}
+    # A single measured frame does not cover a pair plus CPU decomposition
+    # and archive copies. Leave room for an interactive host and other jobs.
+    if free_ram_bytes < 16*1024**3:
+        return {'workers': 1, 'reason': 'low_host_headroom'}
+    if free_vram_bytes < 6*1024**3:
+        return {'workers': 1, 'reason': 'insufficient_vram'}
     decoder_extra = max(512 * 1024**2,
                         int(measured_peak_bytes) - int(model_allocated_bytes))
     gpu_need = int(decoder_extra * 1.35)
@@ -218,9 +224,17 @@ def generate_base(frames, out, policy, streams, calibrate=False):
     dual_streams = None
     dual_disabled = False
     parallel_events = []
-    post_workers = min(4, max(1, (hardware()['cpu_slots'] + 5) // 6)) if automatic() else 1
+    info = hardware()
+    post_workers = 1
+    if automatic() and info['available_bytes'] >= 16*1024**3:
+        post_workers = min(4, max(1, (info['cpu_slots'] + 5) // 6))
     pending = deque()
-    post_pool = ThreadPoolExecutor(post_workers, thread_name_prefix='amg-post') if post_workers > 1 else None
+    # A single CPU job can overlap the next GPU frame on mid-sized hosts.
+    # Keep at most two frames (including the one being consumed) in flight.
+    overlap_one = (automatic() and 8*1024**3 <= info['available_bytes'] < 16*1024**3
+                   and info['cpu_slots'] >= 2)
+    post_limit = 2 if overlap_one else post_workers
+    post_pool = ThreadPoolExecutor(post_workers, thread_name_prefix='amg-post') if post_limit > 1 else None
 
     def run_post(args):
         started = time.perf_counter()
@@ -233,7 +247,7 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         pending.append((index, future, args, read_time, peak, timing))
 
     def consume_post(force=False):
-        while pending and (force or len(pending) >= post_workers):
+        while pending and (force or len(pending) >= post_limit):
             index, future, args, read_time, peak, timing = pending.popleft()
             if future is not None:
                 parts, audit, cpu_elapsed = future.result()
@@ -310,6 +324,10 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         consume_post()
 
     def current_parallel_plan(image):
+        # Two predictors sharing one model produced different masks on
+        # repeated high-resolution inputs. Keep CPU overlap independent.
+        if not policy.get('dual_decode', False):
+            return {'workers': 1, 'reason': 'single_predictor'}
         if model is None or measured_peak is None or dual_disabled:
             return {'workers': 1, 'reason': 'not_ready'}
         try:
@@ -391,6 +409,7 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         commit(result)
         calibrate = False
         measured_peak = int(result['peak'][0])
+        del result
         dual_plan = current_parallel_plan(image)
         announce(dual_plan)
         if dual_plan['workers'] == 2:
@@ -427,6 +446,7 @@ def generate_base(frames, out, policy, streams, calibrate=False):
             report(pair_index, len(frames), 'frames', 'UnSAMv2+ shared masks')
         for result in run_pair(*pair):
             commit(result)
+        del result
 
     while pending:
         consume_post(force=True)
@@ -451,6 +471,17 @@ def choose_batch(frames):
     return batch
 
 
+def release_base_buffers(streams):
+    # Base writes are complete. Drop idle writer arenas before budgeting
+    # the separate RGB-D phase. Other allocators need not provide malloc_trim.
+    import ctypes
+    streams.close()
+    gc.collect()
+    trim = getattr(ctypes.CDLL(None), 'malloc_trim', None)
+    if trim is not None:
+        trim(0)
+
+
 def run(source, frames, out, policy, calibrate):
     import torch
     plan = amg_stream.resources(hardware())
@@ -459,8 +490,9 @@ def run(source, frames, out, policy, calibrate):
     parallel_profile = {'workers': 1, 'events': [], 'disabled': False}
     try:
         base, parallel_profile = generate_base(frames, out/'base', policy, streams, calibrate)
-        grid_end = time.perf_counter()
+        release_base_buffers(streams)
         torch.cuda.empty_cache()
+        grid_end = time.perf_counter()
         rows = archive.publish_refined(source, frames, base, out, policy, streams)
     finally:
         streams.close()
@@ -506,7 +538,11 @@ def main():
     if type(binary) is not bool:
         raise ValueError('Invalid frozen UnSAMv2+ decoder')
     modules = (adaptive_decode, archive, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
-    policy = dict(model=mask_source.MODEL, config='configs/unsamv2_small.yaml',
+    dual = (previous.get('dual_decode', False) if previous is not None else
+            os.environ.get('REALSG_AMG_DUAL') == '1')
+    if type(dual) is not bool:
+        raise ValueError('Invalid frozen AMG concurrency policy')
+    policy = dict(model=mask_source.MODEL, config='configs/unsamv2_small.yaml', dual_decode=dual,
                   **mask_source.assets(), **GENERATOR, points_per_batch=batch, binary_masks=binary, precision='bfloat16 autocast',
                   class_prompts=None, box_prompts=None, rotate_clockwise90_for_model=args.rotate_clockwise90,
                   mask_output_frame='original RGB pixels; exact inverse rotation',
