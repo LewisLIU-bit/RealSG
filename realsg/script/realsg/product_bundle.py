@@ -115,7 +115,7 @@ def _evidence_base(rgb, image, bbox, digest, row):
                      for spec in row.get('request_image_specs',[]))
     if natural_spec and image.shape==rgb.shape and np.array_equal(image,rgb):
         return rgb,[0,0,rgb.shape[1],rgb.shape[0]]
-    raise ContractError("GPT image crop shape mismatch")
+    raise ContractError(f"GPT image crop shape mismatch: rgb_shape={rgb.shape}, image_shape={image.shape}, bbox={list(bbox)}, digest={digest}, rgb_path={row.get('rgb')}")
 
 
 def _decode_instance_ids(path: Path, *, allow_empty=False):
