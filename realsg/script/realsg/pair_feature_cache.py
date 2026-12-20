@@ -24,6 +24,8 @@ class PairFeatureCache:
             from zipfile import ZipFile
             paths = {m['mask_source']['path'] for m in inventory['masks']}
             costs = {}
+            backend.frame_shapes = {m['mask_source']['path']: tuple(inventory['frames'][m['frame_id']]['rgb_shape'][:2])
+                                    for m in inventory['masks'] if 'rgb_shape' in inventory['frames'][m['frame_id']]}
             for path in paths:
                 with ZipFile(path) as archive:
                     costs[path] = archive.getinfo('masks.npy').file_size

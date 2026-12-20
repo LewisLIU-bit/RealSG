@@ -64,16 +64,20 @@ def retain_scalar_match(build, apply=False):
             raise ValueError('Expected an interrupted, unconverted match before review')
         previous = json.loads(source.read_text())
         inputs = previous['inputs']
-        if (json_sha(inputs) != previous['key'] or inputs.get('association_mode') != 'joint_camera_metric'
-                or {'pool_batch','pair_batch','reuse_tokens','prior_match'}.intersection(inputs)):
-            raise ValueError('Only the original scalar joint matching plan can be imported')
+        from realsg.segmast3r_adapter import scalar_restart_options
+        if json_sha(inputs) != previous['key']:
+            raise ValueError('Invalid interrupted match binding')
+        options = scalar_restart_options(inputs)
+        if options and (any((root/'parent_assignments').glob('*.json'))
+                        or any((root/'joint_evidence').glob('*/appearance.json'))):
+            raise ValueError('Calibrated scalar import requires an interrupted pair pass')
         seeds = json.loads((root/'seeds_completion.json').read_text())
         if seeds.get('status') != 'complete':
             raise ValueError('Incomplete seeds')
         verify_completed_outputs(seeds)
         if inputs['upstream'] != [asset(root/f) for f in ('inventory.json','seed_tables.json')]:
             raise ValueError('Seed inputs changed')
-        result = dict(action='retained' if apply else 'plan', prior_key=previous['key'],
+        result = dict(action='retained' if apply else 'plan', prior_key=previous['key'], plan=options,
                       pair_receipts=sum(1 for _ in (root/'pair_features').glob('*.json')),
                       parent_receipts=sum(1 for _ in (root/'parent_assignments').glob('*.json')))
         if apply:
@@ -113,7 +117,7 @@ def main():
     parser.add_argument('--build',required=True);parser.add_argument('--from-stage',choices=PHASES,required=True)
     parser.add_argument('--apply',action='store_true',help='Archive affected derivatives; default only prints the plan')
     parser.add_argument('--retain-scalar-match', action='store_true',
-        help='Only for an interrupted original joint match; preserve pair and parent receipts for validation')
+        help='Retain scalar joint match receipts for validation. Calibrated runs require an unfinished pair pass.')
     args=parser.parse_args()
     if args.retain_scalar_match and args.from_stage != 'match':
         parser.error('--retain-scalar-match requires --from-stage match')
