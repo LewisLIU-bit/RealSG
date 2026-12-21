@@ -294,10 +294,11 @@ def capture_complete_mv_trace(core, mask_list, mask_uids, scores, output_dir, *,
         if len(set(map(str,frame_ids)))!=len(frame_ids):raise ValueError('Duplicate trace frame ID')
         nonempty_shapes=[]
         for masks in mask_list:
-            array=np.asarray(masks)
-            if array.ndim!=3:
+            # The packed reader exposes the original shape without decoding pixels.
+            shape=masks.shape if hasattr(masks,'shape') else np.asarray(masks).shape
+            if len(shape)!=3:
                 raise ValueError('Frame masks must be KxHxW arrays')
-            if len(array):nonempty_shapes.append(array.shape[1:])
+            if len(masks):nonempty_shapes.append(shape[1:])
         if not nonempty_shapes or any(shape!=nonempty_shapes[0] for shape in nonempty_shapes):
             raise ValueError('Nonempty frame masks must share H,W')
         all_uids=[u for us in mask_uids for u in us]

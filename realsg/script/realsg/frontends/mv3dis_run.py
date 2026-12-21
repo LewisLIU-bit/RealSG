@@ -29,6 +29,177 @@ def sha(p):
         for b in iter(lambda:f.read(8*1024*1024),b''):h.update(b)
     return h.hexdigest()
 
+class PackedMasks:
+    """Immutable RGB mask rows in geometry order, packed along the x axis."""
+    def __init__(self, bits, width):
+        self.bits = bits
+        self.shape = (*bits.shape[:2], width)
+        self.size = self.nbytes = len(bits) * bits.shape[1] * width  # dense GPU staging cost
+
+    def __len__(self):
+        return len(self.bits)
+
+    def __getitem__(self, index):
+        if isinstance(index, tuple):
+            # Point gathers use paired arrays of clipped RGB pixel coordinates.
+            row, y, x = index
+            return (self.bits[row, y, x//8] & (128 >> (x%8))) != 0
+        return np.unpackbits(self.bits[index], axis=-1, count=self.shape[2]).view(bool)
+
+    def union(self, kept):
+        merged = np.zeros(self.bits.shape[1:], dtype=np.uint8)
+        for i in kept:
+            np.bitwise_or(merged, self.bits[i], out=merged)
+        return np.unpackbits(merged, axis=-1, count=self.shape[2]).view(bool)
+
+
+def _packed_manifest(manifest, source):
+    """Check the shared AMG contract before streaming the per-frame payloads.
+
+    Named, noncanonical and fixed-mode inputs stay on the general validator.
+    Only the normal, full-resolution C-order boolean archives are eligible.
+    """
+    from realsg.mask_entities import LEGACY_SCHEMA, _asset, _frames, _nested_assets
+    from PIL import Image
+    if manifest.get('schema') != LEGACY_SCHEMA:
+        return False
+    expected = _frames(source.get('frames'), 'Source')
+    actual = _frames(manifest.get('frames'), 'Mask')
+    if actual.keys() != expected.keys():
+        raise ValueError('Mask/source frame sets differ')
+    if not all(r.get('entities') is None and type(r.get('mask_count')) is int
+               and 0 <= r['mask_count'] <= 255 and 'width' in r and 'height' in r
+               for r in actual.values()):
+        return False
+    policy = manifest.get('policy', {})
+    if (manifest.get('complete_for_selected_source') is not True
+            or manifest.get('text_prompt_used') is not False
+            or policy.get('class_prompts', 'missing') is not None
+            or policy.get('box_prompts', 'missing') is not None
+            or not isinstance(manifest.get('provider'), (str, dict)) or not manifest['provider']
+            or any(doc.get(flag) is not False for doc in (source, manifest)
+                   for flag in ('GT_used', 'v19_used'))):
+        raise ValueError('Invalid shared AMG or source policy')
+    assets = source.get('source_assets', [])
+    for rec in (source['source_geometry'], source['raw_measurements'], *assets):
+        _asset(rec)
+    digests = {Path(a['path']).resolve(): a['sha256'] for a in assets}
+    _nested_assets(manifest.get('assets', []))
+    for fid, row in actual.items():
+        frame = expected[fid]
+        rgb = Path(frame['rgb']).resolve(strict=True)
+        if (rgb not in digests or row['rgb_sha256'] != digests[rgb]
+                or Path(row['rgb']).resolve(strict=True) != rgb):
+            raise ValueError('Mask/source RGB binding differs')
+        with Image.open(rgb) as image:
+            w, h = image.size
+        if ((row['height'], row['width']) != (h, w)
+                or frame['rgb_shape'] not in ([h,w], [h,w,3])):
+            raise ValueError('Mask/source image dimensions differ')
+        if not isinstance(row['mask_path'], str):
+            raise ValueError('Missing mask path')
+        shape, fortran, dtype = masks_npz_shape(row['mask_path'])
+        if shape != (row['mask_count'],h,w):
+            raise ValueError('Mask dimensions or count differ')
+        if fortran or dtype != np.bool_:
+            return False
+    return True
+
+
+def _read_packed_frame(row, manifest, bits):
+    """Verify and decode one archive. Workers never access CUDA or the allocator."""
+    import io
+    import zipfile
+    from realsg.mask_entities import make_mask_uid
+    n, h, w = row['mask_count'], row['height'], row['width']
+    raw = Path(row['mask_path']).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != row['mask_sha256']:
+        raise ValueError('Mask asset hash mismatch: '+row['frame_id'])
+    run = manifest.get('run_id', manifest.get('policy', {}).get('source_manifest_sha256', 'legacy'))
+    uids = []
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        if any(archive.namelist().count(k) != 1 for k in ('scores.npy', 'masks.npy')):
+            raise ValueError('Missing or ambiguous AMG array')
+        with archive.open('scores.npy') as stream:
+            scores = np.lib.format.read_array(stream, allow_pickle=False)
+        if scores.shape != (n,) or scores.dtype.kind not in 'fiu' or not np.isfinite(scores).all():
+            raise ValueError('Invalid mask scores')
+        with archive.open('masks.npy') as stream:
+            version = np.lib.format.read_magic(stream)
+            shape, fortran, dtype = np.lib.format._read_array_header(stream, version)
+            if (shape != (n,h,w) or fortran or dtype != np.bool_ or
+                    archive.getinfo('masks.npy').file_size-stream.tell() != n*h*w):
+                raise ValueError('Invalid AMG mask array')
+            for i in range(n):
+                plane = np.frombuffer(stream.read(h*w), dtype=np.uint8).reshape(h,w)
+                if plane.max() > 1:
+                    raise ValueError('Noncanonical binary AMG mask')
+                uids.append(make_mask_uid(run, row['frame_id'], row['rgb_sha256'],
+                                          manifest['provider'], i, plane.view(bool)))
+                bits[i] = np.packbits(plane, axis=1)
+                del plane
+            if stream.read(1):
+                raise ValueError('Trailing mask data')
+    order = np.argsort(np.asarray(uids, dtype=str), kind='stable')
+    # Reorder the small packed stack once, never a full-resolution dense stack.
+    bits[:] = bits[order]
+    return PackedMasks(bits, w), scores[order], [uids[i] for i in order], order, False, np.dtype(bool)
+
+
+def _frame_workspace(row):
+    n, h, w = row['mask_count'], row['height'], row['width']
+    # Include the scratch destination, sorted copy, decode/UID planes and NPZ.
+    return (2*n*h*((w+7)//8) + 5*h*w + 2*Path(row['mask_path']).stat().st_size
+            + 8*1024**2)
+
+
+def _packed_frames(core, manifest, rows):
+    """One ordered, bounded queue, with headroom rechecked before each submit."""
+    from collections import deque
+    from concurrent.futures import ThreadPoolExecutor
+    from realsg.execution_tuning import require_host_space
+    from realsg.progress import report
+    costs = [_frame_workspace(r) for r in rows]
+    info = hardware()
+    width = max(1, min(4, info['cpu_slots'], len(rows),
+                       (info['available_bytes']-core.scratch.reserve)//max(costs)))
+    print(json.dumps(dict(event='segmentation_mask_stream', workers=width,
+                          max_frame_workspace=max(costs), frames=len(rows))), flush=True)
+    pending = deque()
+    cursor = reserved = 0
+    seen = set()
+    report(0, len(rows), 'frames', 'mask_preparation')
+    with ThreadPoolExecutor(width, thread_name_prefix='mv-mask') as pool:
+        try:
+            while cursor < len(rows) or pending:
+                while cursor < len(rows) and len(pending) < width:
+                    cost = costs[cursor]
+                    available = hardware()['available_bytes']
+                    if pending and available < core.scratch.reserve + reserved + cost:
+                        break
+                    require_host_space(cost, available=available)
+                    row = rows[cursor]
+                    shape = row['mask_count'], row['height'], (row['width']+7)//8
+                    bits = (core._new_map('frame_masks', np.uint8, shape) if shape[0]
+                            else np.empty(shape, np.uint8))
+                    pending.append((cursor, pool.submit(_read_packed_frame, row, manifest, bits)))
+                    cursor += 1
+                    reserved += cost
+                index, future = pending.popleft()
+                frame = future.result()
+                reserved -= costs[index]
+                uids = frame[2]
+                if len(set(uids)) != len(uids) or seen.intersection(uids):
+                    raise ValueError('Duplicate mask UID')
+                seen.update(uids)
+                core._evict_maps(frame[0])
+                report(index+1, len(rows), 'frames', 'mask_preparation')
+                yield frame
+        finally:
+            for _, future in pending:
+                future.cancel()
+
+
 class _ScratchArray(np.ndarray):
     """Mirror the mapped storage contract: never copy a full same-dtype matrix."""
     def astype(self,dtype,order='K',casting='unsafe',subok=True,copy=True):
@@ -133,7 +304,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         self._map_counter+=1
         order='F' if name in {'camera_points','color_pixels','depth_pixels','points_seen','point_masks','point_weights','updated_point_masks','visible_with_mask','weighted_visibility'} else 'C'
         if name in {'points_seen', 'point_weights', 'point_masks', 'updated_point_masks',
-                    'packed_visibility', 'depth_images', 'color_pixels', 'masks_2d',
+                    'packed_visibility', 'frame_masks', 'depth_images', 'color_pixels', 'masks_2d',
                     'mask_consistency_unit_vectors', 'mask_consistency_vectors',
                     'selected_visible_coords', 'selected_visible_weights'}:
             value = self.scratch.allocate(name, dtype, shape, order)
@@ -386,6 +557,8 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
     def _evict_maps(*values):
         """Release reclaimable file pages after a bounded sequential pass."""
         for value in values:
+            if isinstance(value, PackedMasks):
+                value = value.bits
             if isinstance(value,np.memmap):
                 value.flush()
                 value._mmap.madvise(mmap.MADV_DONTNEED)
@@ -619,7 +792,10 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
         return labels
 
     def filter_masks_bounded(self,masks,weights,overlap_threshold=0.5,overlap_cache=None,return_overlap_cache=False):
-        identity=utils._mask_geometry_identity(masks);count=len(masks)
+        packed = isinstance(masks, PackedMasks)
+        identity = (('packed', masks.shape, utils._mask_geometry_identity(masks.bits)) if packed
+                    else utils._mask_geometry_identity(masks))
+        count = len(masks)
         if overlap_cache is None:
             areas=np.zeros(count,dtype=np.float32);pairs=[]
             row_block_size=16;col_block_size=32
@@ -627,8 +803,19 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             # block sizes and pair order when computing overlap.
             cached = None
             if count:
-                cached = device_cache(lambda: torch.as_tensor(np.asarray(masks),device=utils.device)
-                    .to(torch.float32).reshape(count,-1), masks.size*4, masks.nbytes + 64*1024**2)
+                def stage_masks():
+                    if not packed:
+                        return torch.as_tensor(np.asarray(masks), device=utils.device).to(torch.float32).reshape(count,-1)
+                    # Decode bounded slices into the same dense GPU shape as the original.
+                    result = torch.empty((count, masks.shape[1]*masks.shape[2]),
+                                         dtype=torch.float32, device=utils.device)
+                    for start in range(0,count,8):
+                        block = masks[start:start+8]
+                        device_block = torch.as_tensor(block.reshape(len(block),-1), device=utils.device)
+                        result[start:start+8].copy_(device_block)
+                        del device_block, block
+                    return result
+                cached = device_cache(stage_masks, masks.size*4, masks.nbytes + 64*1024**2)
                 if cached is not None:
                     self.scratch.gpu_frames += 1
             def planes(start, stop):
@@ -858,8 +1045,12 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
             else:
                 keep=np.asarray(keep_indices[frame_id],dtype=bool)
                 if keep.shape!=(len(masks),):raise ValueError('NMS keep vector does not match frame mask count')
-                kept=np.flatnonzero(keep);frame_union=np.zeros((self.CH,self.CW),dtype=bool)
-                for start in range(0,len(kept),8):frame_union|=np.any(masks[kept[start:start+8]],axis=0)
+                kept=np.flatnonzero(keep)
+                if isinstance(masks, PackedMasks):
+                    frame_union=masks.union(kept)
+                else:
+                    frame_union=np.zeros((self.CH,self.CW),dtype=bool)
+                    for start in range(0,len(kept),8):frame_union|=np.any(masks[kept[start:start+8]],axis=0)
                 visible=np.zeros(self.N,dtype=bool)
                 for lo in range(0,self.N,131072):
                     hi=min(lo+131072,self.N)
@@ -1015,7 +1206,10 @@ def main():
     ap=argparse.ArgumentParser();ap.add_argument('--source-manifest',required=True);ap.add_argument('--mask-manifest',required=True);ap.add_argument('--superpoints',required=True);ap.add_argument('--output',required=True);ap.add_argument('--lineage-output');ap.add_argument('--contract-version',choices=['legacy_v1','v5'],default='legacy_v1');ap.add_argument('--region-growth-threshold',type=float,default=0.5);a=ap.parse_args()
     if not 0.0 <= a.region_growth_threshold <= 1.0:raise ValueError('region-growth-threshold must be in [0, 1]')
     s=json.loads(Path(a.source_manifest).read_text())
-    mm=validate_mask_manifest(a.mask_manifest,a.source_manifest,allow_named=True)
+    mm=json.loads(Path(a.mask_manifest).read_text())
+    use_packed=(automatic() and a.contract_version=='v5' and _packed_manifest(mm,s))
+    if not use_packed:
+        mm=validate_mask_manifest(a.mask_manifest,a.source_manifest,allow_named=True)
     out=Path(a.output)
     if out.exists():
         if not out.is_dir():raise FileExistsError('Segmentation output exists and is not a directory: '+str(out))
@@ -1058,38 +1252,44 @@ def main():
     depth_shape=tuple(frames[0]['depth_shape'][:2])
     core.scratch.plan_frames(len(points), len(frames))
     depth_stack=core._new_map('depth_images',np.float32,(len(frames),*depth_shape))
-    for frame_index,fr in enumerate(frames):
-        mr=mask_by_id[fr['frame_id']]
-        if sha(mr['mask_path'])!=mr['mask_sha256']:raise ValueError('Mask asset hash mismatch')
-        uids=ensure_mask_uids(mr,mm)
-        with np.load(mr['mask_path'],allow_pickle=False) as archive:
-            frame_scores=np.asarray(archive['scores']).copy()
-            order=np.argsort(np.asarray(uids,dtype=str),kind='stable') if a.contract_version=='v5' else np.arange(len(uids),dtype=np.int64)
-        raw_shape, raw_fortran, raw_dtype=masks_npz_shape(mr['mask_path'])
-        if raw_shape[0] != len(uids):raise ValueError('Mask/UID row count mismatch')
-        if len(frame_scores)!=len(uids) or len(order)!=len(uids):raise ValueError('Mask/score/UID row mismatch')
-        if a.contract_version=='v5':
-            frame_scores=frame_scores[order]
-            uids=[uids[int(i)] for i in order]
-        mask_path=Path(scratch_context.name)/('masks_'+str(frame_index)+'.npy')
-        frame_masks=load_masks_to_scratch(mr['mask_path'],mask_path,core._working_maps,order,core.scratch)
-        core._evict_maps(frame_masks)
-        masks.append(frame_masks);scores.append(frame_scores);poses.append(np.loadtxt(fr['pose']))
-        mask_uids.append(uids)
-        geometry_rows.append({'frame_id':fr['frame_id'],'original_mask_path':mr['mask_path'],'original_mask_sha256':mr['mask_sha256'],
-            'geometry_array_index_to_original_index':order.tolist(),'geometry_array_index_to_uid':uids,
-            'q_range':([float(np.min(frame_scores)),float(np.max(frame_scores))]
-                       if len(frame_scores) else [None,None]),
-            'mask_storage_order':'F' if raw_fortran else 'C',
-            'mask_dtype':str(raw_dtype)})
-        raw_depth=cv2.imread(fr['depth'],cv2.IMREAD_UNCHANGED)
-        if raw_depth is None or raw_depth.shape!=depth_shape:raise ValueError('Invalid/inconsistent depth image: '+fr['depth'])
-        depth_frame=raw_depth.astype(np.float32)
-        np.divide(depth_frame,s['depth_scale'],out=depth_frame)
-        depth_stack[frame_index]=depth_frame
-        if (frame_index+1)%16==0 or frame_index+1==len(frames):core._evict_maps(depth_stack)
-        del raw_depth,depth_frame
-        frame_mask_receipts.append(mr)
+    ordered_rows=[mask_by_id[fr['frame_id']] for fr in frames]
+    mask_stream=(_packed_frames(core,mm,ordered_rows) if use_packed else None)
+    with contextlib.closing(mask_stream) if use_packed else contextlib.nullcontext():
+        for frame_index,fr in enumerate(frames):
+            mr=ordered_rows[frame_index]
+            if use_packed:
+                frame_masks,frame_scores,uids,order,raw_fortran,raw_dtype=next(mask_stream)
+            else:
+                if sha(mr['mask_path'])!=mr['mask_sha256']:raise ValueError('Mask asset hash mismatch')
+                uids=ensure_mask_uids(mr,mm)
+                with np.load(mr['mask_path'],allow_pickle=False) as archive:
+                    frame_scores=np.asarray(archive['scores']).copy()
+                    order=np.argsort(np.asarray(uids,dtype=str),kind='stable') if a.contract_version=='v5' else np.arange(len(uids),dtype=np.int64)
+                raw_shape, raw_fortran, raw_dtype=masks_npz_shape(mr['mask_path'])
+                if raw_shape[0] != len(uids):raise ValueError('Mask/UID row count mismatch')
+                if len(frame_scores)!=len(uids) or len(order)!=len(uids):raise ValueError('Mask/score/UID row mismatch')
+                if a.contract_version=='v5':
+                    frame_scores=frame_scores[order]
+                    uids=[uids[int(i)] for i in order]
+                mask_path=Path(scratch_context.name)/('masks_'+str(frame_index)+'.npy')
+                frame_masks=load_masks_to_scratch(mr['mask_path'],mask_path,core._working_maps,order,core.scratch)
+                core._evict_maps(frame_masks)
+            masks.append(frame_masks);scores.append(frame_scores);poses.append(np.loadtxt(fr['pose']))
+            mask_uids.append(uids)
+            geometry_rows.append({'frame_id':fr['frame_id'],'original_mask_path':mr['mask_path'],'original_mask_sha256':mr['mask_sha256'],
+                'geometry_array_index_to_original_index':order.tolist(),'geometry_array_index_to_uid':uids,
+                'q_range':([float(np.min(frame_scores)),float(np.max(frame_scores))]
+                           if len(frame_scores) else [None,None]),
+                'mask_storage_order':'F' if raw_fortran else 'C',
+                'mask_dtype':str(raw_dtype)})
+            raw_depth=cv2.imread(fr['depth'],cv2.IMREAD_UNCHANGED)
+            if raw_depth is None or raw_depth.shape!=depth_shape:raise ValueError('Invalid/inconsistent depth image: '+fr['depth'])
+            depth_frame=raw_depth.astype(np.float32)
+            np.divide(depth_frame,s['depth_scale'],out=depth_frame)
+            depth_stack[frame_index]=depth_frame
+            if (frame_index+1)%16==0 or frame_index+1==len(frames):core._evict_maps(depth_stack)
+            del raw_depth,depth_frame
+            frame_mask_receipts.append(mr)
     core.M=len(frames);core.CW=frames[0]['rgb_shape'][1];core.CH=frames[0]['rgb_shape'][0]
     core.DH=frames[0]['depth_shape'][0];core.DW=frames[0]['depth_shape'][1]
     core.img_dim=[core.CW,core.CH];core.poses=np.stack(poses);core.depths=depth_stack
@@ -1108,6 +1308,7 @@ def main():
       'adapter_sha256':sha(__file__),'GT_used':False,'v19_used':False,
       'lineage_output':str(Path(a.lineage_output).resolve()) if a.lineage_output else None,
       'mask_schema':mm['schema'],'mask_contract_validation':'shared_typed_asset_validator_v1',
+      'mask_scratch_format':'packbits_x_big' if use_packed else 'dense',
       'contract_version':a.contract_version,'mask_order':'mask_uid_lexicographic' if a.contract_version=='v5' else 'historical_provider_order',
       'active_region_growth_threshold':a.region_growth_threshold,'ignored_compatibility_parameters':['thres_connect'],
       'resolved_core_arguments':vars(args),'numeric_policy':{'numpy_version':np.__version__,'torch_version':torch.__version__,
