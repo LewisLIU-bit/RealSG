@@ -56,8 +56,8 @@ def main(argv=None):
     ap.add_argument("--input", required=True, help="Calibrated RGB-D, ARKitScenes RAW folder, ScanNet .sens/folder, or MultiScan RAW folder")
     ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
-    ap.add_argument('--seed-max-mib', type=int, default=24,
-        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
+    ap.add_argument('--seed-max-mib', type=int, default=48,
+        help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     ap.add_argument("--max-frames", type=int,
                     help="Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.")
     ap.add_argument("--stride", type=int, default=None, help="Check the stride of a legacy frozen run on resume")

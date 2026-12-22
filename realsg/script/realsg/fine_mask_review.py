@@ -495,7 +495,8 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
         # The complete prompt, image and transport binding remains checked below.
         if request==frozen:request=frozen
     request['request_sha']=json_sha(request)
-    if 'seed_transport' in request:
+    seed_request='seed_transport' in request
+    if seed_request:
         from .fine_seed_pages import body_bound, public_text
         text=public_text(request)
         transport=images
@@ -515,7 +516,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 transport,receipt=prepare_transport(images,text,out,maximum=limit)
             else:
                 transport,receipt=prepare_transport(images,text,out)
-    originals=[ref for v in views for ref in v['images']] if 'seed_transport' in request else images
+    originals=[ref for v in views for ref in v['images']] if seed_request else images
     binding={'request':request,'prompt':text,'images':originals,'transport':receipt,'request_images':transport}
     if path.exists() and json.loads(path.read_text())!=binding:raise ValueError('Fixed identity request changed on resume')
     if not path.exists():atomic_json(path,binding)
@@ -544,7 +545,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
             atomic_json(out/'observations.json',obs)
             raise FineResponseInvalid(exc,request,response,obs,call_ref) from exc
         normalization={'original_response_sha':original_sha,'accepted_response_sha':json_sha(response),
-                       'rule':('grouped_objects_to_exact_mask_keys' if 'seed_transport' in request else 'exact_display_address_mapping_and_unused_entity_rows' if request.get('display_protocol')==SEED_DISPLAY_PROTOCOL else 'remove_unused_entity_rows_only')} if original_sha!=json_sha(response) else None
+                       'rule':('grouped_objects_to_exact_mask_keys' if seed_request else 'exact_display_address_mapping_and_unused_entity_rows' if request.get('display_protocol')==SEED_DISPLAY_PROTOCOL else 'remove_unused_entity_rows_only')} if original_sha!=json_sha(response) else None
         return response,normalization
     completed=out/'response.json'
     if completed.exists():
@@ -560,15 +561,18 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
             saved=json.loads(p.read_text())
             if saved['request_sha']!=request['request_sha']:raise ValueError('Call request mismatch')
             if saved['status']=='dispatched':
+                if seed_request:raise RuntimeError('Unknown seed dispatch; no automatic replay: '+str(p))
                 from .stages.target_recognition import transport_wait_state
                 if transport_wait_state(settings,transport,text) is not None:continue
                 raise RuntimeError('Previous paid dispatch has no response receipt; refusing duplicate payment: '+str(p))
             if saved['status']=='response':
                 from .multiview_targets import remote_failure,transient_remote_failure
                 if remote_failure(saved['response']):
-                    if transient_remote_failure(saved['response']):continue
+                    if not seed_request and transient_remote_failure(saved['response']):continue
                     raise RuntimeError('Previous fine API response was incomplete: '+str(p))
                 call_ref=asset(p);response,normalization=accept(saved['response'],call_ref);break
+            if seed_request:
+                raise RuntimeError('Previous seed call failed; inspect receipt before retry: '+str(p))
             if (saved.get('error_type')=='ValueError' and saved.get('error')=='Incomplete response'
                     and p.name=='000.json' and len(prior)==1):
                 # Legacy call() lost the returned envelope. Allow one counted
@@ -592,11 +596,11 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 try:
                     from .runtime_profile import PROFILE
                     with PROFILE.span('gpt.fine_request',kind=request.get('kind','fine_request'),request_sha=request['request_sha']):
-                        raw=call(settings,transport,text)
+                        raw=call(settings,transport,text,retry_transport=False) if seed_request else call(settings,transport,text)
                 except Exception as exc:
-                    transient=_transient(exc)
+                    transient=not seed_request and _transient(exc)
                     print(json.dumps({'phase_group':'gpt','operation':request.get('kind','fine_request'),'status':'failed','elapsed_s':time.perf_counter()-started,'retryable':transient}),flush=True)
-                    atomic_json(cp,{**record,'status':'failed','error_type':type(exc).__name__,
+                    atomic_json(cp,{**record,'status':'failed','error_type':type(exc).__name__,'status_code':getattr(exc,'status_code',None),
                         'error':settings.redact(str(exc)),'retryable':transient,'elapsed_s':time.perf_counter()-started,'phase_group':'gpt','kind':request.get('kind','fine_request')})
                     if not transient or attempt==min(len(prior)+2,5):raise
                     time.sleep(15*(retry_count+1));retry_count+=1;continue
@@ -605,7 +609,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 from .multiview_targets import remote_failure,transient_remote_failure
                 failure=remote_failure(raw)
                 if failure:
-                    if transient_remote_failure(raw) and attempt < min(len(prior)+2,5):
+                    if not seed_request and transient_remote_failure(raw) and attempt < min(len(prior)+2,5):
                         time.sleep(15);continue
                     raise RuntimeError(failure)
                 call_ref=asset(cp);response,normalization=accept(raw,call_ref);break
@@ -634,7 +638,7 @@ def _bound_seed_request(request,folder,views):
     return {k:v for k,v in saved.items() if k not in {'model','protocol_code','request_sha'}}
 
 
-def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=None):
+def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=None,adaptive=True):
     out=Path(out)
     ref=inventory.get('coarse_semantics')
     if not ref:raise ValueError('Fine seed request lacks established coarse parent semantics')
@@ -659,7 +663,7 @@ def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=Non
         table['request_sha']=json_sha(table)
         return table
     from .fine_view_selection import select_views
-    frames,selection=select_views(inventory,parent_id,POLICY['seed_views'])
+    frames,selection=select_views(inventory,parent_id,adaptive=adaptive and seed_max_mib is not None)
     if seed_max_mib is not None:
         from .fine_seed_pages import request_objects
         return request_objects(inventory,parent_id,settings,out,selection,parent_context,seed_max_mib*1024**2)

@@ -776,13 +776,14 @@ def least_useful(frames, supports, quality):
 def plan(inventory, parent_id, selection, context, out, maximum):
     from .fine_mask_review import OUTDOOR_DISPOSITION_PROTOCOL, seed_raw_overlap
     configured_maximum=int(maximum)
-    # The relay rejects request bodies above 8 MiB regardless of the larger
-    # optional CLI seed budget. Enforce the transport ceiling before rendering
-    # or dispatch so every seed request is guaranteed to stay within it.
-    maximum=min(configured_maximum,8*1024**2)
+    # Requests bound before adaptive selection used the historical 8 MiB ceiling.
+    adaptive=selection.get('policy',{}).get('adaptive',False)
+    maximum=min(configured_maximum,(48 if adaptive else 8)*1024**2)
     images_dir = out/'images'
     images_dir.mkdir(parents=True,exist_ok=True)
     frames = list(selection['frames'])
+    if not frames:
+        raise ValueError('No seed frames for supported parent')
     records = [m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]
     overlap = seed_raw_overlap(records)
     from .fine_mask_inventory import rows_of
@@ -794,6 +795,12 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     for fid in frames:
         views[fid],supports[fid] = render_view(inventory,fid,[m for m in records if m['frame_id']==fid],
                                                 images_dir,ownership.get((int(parent_id),fid)), points=points)
+    # Quantize the same unique supported rows as the selector, once per parent.
+    if adaptive:
+        union = np.unique(np.concatenate(list(supports.values())))
+        _, cell = np.unique(np.floor(points[union] / selection['policy']['cell_size_m']).astype(np.int64),
+                            axis=0, return_inverse=True)
+        cells = {f:np.unique(cell.ravel()[np.searchsorted(union, r)]) for f,r in supports.items()}
     dropped = []
     while frames:
         selected = [views[f] for f in frames]
@@ -843,6 +850,10 @@ def plan(inventory, parent_id, selection, context, out, maximum):
                                original_rgb_count=sum(r==src and src['path'] in native_paths
                                                       for r,src in zip(images,refs)))
                 payload['seed_transport'] = receipt
+                if adaptive:
+                    sent_cells = len(np.unique(np.concatenate([cells[f] for f in frames])))
+                    selection = {**selection, 'sent_covered_cells':sent_cells,
+                                 'sent_coverage':sent_cells/selection['available_cells']}
                 atomic_json(out/'view_selection.json', {**selection, 'sent_frames':frames,
                     'sent_covered_points':len(rows), 'seed_cloud_sent':'seed_cloud' in payload,
                     'transport':receipt, 'reserved_body_bytes':bound})
@@ -854,10 +865,9 @@ def plan(inventory, parent_id, selection, context, out, maximum):
         if len(frames)==1:
             raise ValueError(f'Anchor {frames[0]} alone needs {bound} bytes including reserves at JPEG 80; '
                              f'increase --seed-max-mib (limit {maximum} bytes); no request sent')
-        remove = least_useful(frames,supports,selection['selected_quality'])
+        remove = least_useful(frames,cells if adaptive else supports,selection['selected_quality'])
         dropped.append(remove)
         frames.remove(remove)
-    raise ValueError('No seed frames for supported parent')
 
 
 def _has_full_reply(folder):
@@ -877,6 +887,40 @@ def _has_full_reply(folder):
 
 
 def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
+    """Back off only after a recorded, explicit HTTP 413 on the initial request."""
+    if not selection.get('policy',{}).get('adaptive'):
+        return _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum)
+    from .stage_evidence import nested_assets
+    out=Path(out)
+    limits=[maximum]+[n*1024**2 for n in (40,32,24,16,8) if n*1024**2<maximum]
+    for cap in limits:
+        folder=out if cap==maximum else out/'lower_budget'/str(cap//1024**2)
+        failed=folder/'calls'/'000.json'
+        if failed.exists():
+            record=json.loads(failed.read_text())
+            if record['status']=='failed' and record.get('status_code')==413:
+                nested_assets(record['request'])
+                request=json.loads((folder/'request.json').read_text())['request']
+                if (record['request']!=asset(folder/'request.json') or request['parent_id']!=parent_id
+                        or request['request_sha']!=record['request_sha']
+                        or request['seed_transport']['configured_maximum_body_bytes']!=cap
+                        or len(list(failed.parent.glob('*.json')))!=1 or (folder/'response.json').exists()):
+                    raise ValueError('Ambiguous seed size rejection')
+                continue
+        try:
+            table=_request_at_limit(inventory,parent_id,settings,folder,selection,context,cap)
+        except Exception as exc:
+            if getattr(exc,'status_code',None)!=413 or not failed.exists():raise
+            record=json.loads(failed.read_text())
+            if record['status']!='failed' or record.get('status_code')!=413:raise
+            continue
+        atomic_json(out/'accepted_budget.json',dict(parent_id=parent_id,budget=min(cap,48*1024**2),
+                    seed_frames=table['seed_frames'],request_sha=table['request_sha']))
+        return table
+    raise RuntimeError('Seed request rejected at every configured size')
+
+
+def _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum):
     from .fine_mask_review import request_json, FineResponseInvalid, MAXIMUM_SEED_CORRECTIONS
     base,images,views = plan(inventory,parent_id,selection,context,out,maximum)
     out = Path(out)

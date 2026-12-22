@@ -644,8 +644,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("manifest", "policy", "output"):
         parser.add_argument("--" + key, required=True)
-    parser.add_argument('--seed-max-mib', type=int, default=24,
-        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
+    parser.add_argument('--seed-max-mib', type=int, default=48,
+        help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument("--stop-after", help="Stop after this stage; resume with the same inputs")
     parser.add_argument("--reuse-preprocessing-from",
                         help="Read-only verified source/normal/superpoint/AMG/segmentation cache or parent run")

@@ -117,9 +117,11 @@ def vision_cache_key(settings, images, prompt):
                   "images": [hashlib.sha256(Path(x["path"]).read_bytes()).hexdigest()
                              for x in images]})
 
-def call(settings,images,prompt):
+def call(settings,images,prompt,*,retry_transport=True):
+ # A seed receipt owns its one dispatch. Keep shared cache lookup and locking.
+ send=_call_remote_with_wait if retry_transport else _call_remote
  cache_root = os.environ.get('REALSG_VISION_RESPONSE_CACHE')
- if not cache_root:return _call_remote_with_wait(settings,images,prompt)
+ if not cache_root:return send(settings,images,prompt)
  root=Path(cache_root);root.mkdir(parents=True,exist_ok=True)
  key=vision_cache_key(settings,images,prompt);path=root/(key+'.json')
  with (root/(key+'.lock')).open('a')as lock:
@@ -131,7 +133,7 @@ def call(settings,images,prompt):
    extract(raw,settings.protocol)
    print(json.dumps({'vision_response_cache':'reused','key':key}),flush=True)
    return raw
-  raw=_call_remote_with_wait(settings,images,prompt)
+  raw=send(settings,images,prompt)
   try:
    extract(raw,settings.protocol)
   except ValueError:

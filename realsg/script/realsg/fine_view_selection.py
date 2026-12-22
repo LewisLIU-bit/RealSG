@@ -14,6 +14,22 @@ POLICY = {'maximum_views': 12, 'coverage_views': 6, 'density_tie_fraction': .05,
           'near_view_min_new': .05,
           'duplicate_distance_m': .10, 'duplicate_direction_cos': .98}
 
+# Keep the historical policy for legacy requests and the inventory contract.
+ADAPTIVE_POLICY = {k:v for k,v in POLICY.items() if k not in
+                   ('max_extra_image_ratio','minimum_gain','repeat_target','repeat_weight')}
+ADAPTIVE_POLICY.update(adaptive=True, maximum_views=24, minimum_views=2, coverage_bands=[.50,.75,.90])
+
+
+def _eligible(covered, new, second, detailed):
+    """Fractions of the parent's supported cells, after the anchor pair."""
+    low, medium, target = ADAPTIVE_POLICY['coverage_bands']
+    if covered < low:
+        return new >= .005
+    if covered < medium:
+        return new >= .03 or (detailed and (new >= .01 or second >= .08))
+    return covered < target and (new >= .04 or (detailed and new >= .02))
+
+
 @lru_cache(maxsize=4096)
 def image_sharpness(path):
     with Image.open(path) as image:
@@ -41,7 +57,9 @@ def _region_count(parts):
 
 
 @timed("local.fine_view_selection")
-def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
+def select_views(inventory,parent_id,maximum=None,*,adaptive=True):
+    policy=ADAPTIVE_POLICY if adaptive else POLICY
+    if maximum is None:maximum=policy['maximum_views']
     from .fine_mask_inventory import rows_of
     records=[m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id)]
     byframe={};pixels={}
@@ -111,15 +129,18 @@ def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
     costs=[1+len(byframe[f]) for f in fids]
     regions=[_region_count(byframe[f]) for f in fids]
     selected=[];trace=[];context=[];budget=0
-    limit=min(int(maximum),POLICY['maximum_views'])
+    limit=min(int(maximum),policy['maximum_views'])
     reason='view_limit';best_remaining=None
     while len(selected)<limit:
         if len(selected)==len(fids):
             reason='all_candidates_used';break
-        if np.mean(hits>0)>=POLICY['coverage_target'] and np.mean(hits>=2)>=POLICY['repeat_target']:
+        fraction=float(np.mean(hits>0))
+        enough_views=(len(selected)>=policy['minimum_views'] if adaptive
+                      else np.mean(hits>=2)>=policy['repeat_target'])
+        if fraction>=policy['coverage_target'] and enough_views:
             reason='coverage_satisfied';break
         extra=len(selected)>=POLICY['coverage_views']
-        if extra and not context:
+        if not adaptive and extra and not context:
             budget=int(sum(costs[i] for i in selected)*POLICY['max_extra_image_ratio'])
         first=visibility@(hits==0).astype(np.int32)
         repeat=visibility@(hits==1).astype(np.int32)
@@ -127,26 +148,36 @@ def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
             nearby=np.flatnonzero(close[:,j]);once=cells[j][(hits[cells[j]]==1)&(first_camera[cells[j]]==j)]
             if len(once) and len(nearby):
                 repeat[nearby]-=np.asarray(visibility[nearby][:,once].sum(axis=1)).ravel().astype(np.int32)
-        gains=quality*(first+POLICY['repeat_weight']*repeat)/len(hits)
+        # First fill holes. A second independent observation helps disambiguate parts.
+        weight=(.10 if fraction<policy['coverage_bands'][0] else .25) if adaptive else policy['repeat_weight']
+        gains=quality*(first+weight*repeat)/len(hits)
         covered=coverage(selected);seen=covered>0;options=[];best_remaining=None
         olddiv=diversity(selected)
         for i in range(len(fids)):
             if i in selected:continue
-            if extra and (costs[i]>budget or regions[i]<POLICY['min_regions']):continue
+            if not adaptive and extra and (costs[i]>budget or regions[i]<POLICY['min_regions']):continue
             if selected and quality[i]<POLICY['minimum_quality']:continue
             if first[i]<POLICY['near_view_min_new']*len(hits) and close[i,selected].any():continue
             new=int(np.count_nonzero(~seen[local[i]]))
             change=min((pairchange[i,j] for j in selected),default=1.)
             best_remaining=max(best_remaining or 0.,float(gains[i]))
-            if selected and gains[i]<POLICY['minimum_gain']:continue
+            if adaptive:
+                if not first[i] and not repeat[i]:continue
+                if len(selected)>=policy['minimum_views'] and not _eligible(
+                        fraction,first[i]/len(hits),repeat[i]/len(hits),regions[i]>=policy['min_regions']):
+                    continue
+            elif selected and gains[i]<POLICY['minimum_gain']:continue
             link=max((overlap[i,j] for j in selected),default=1.)
-            gain=float(np.maximum(quality[i]-covered[local[i]],0)@rowweight[local[i]])+diversity(selected+[i])-olddiv
-            score=gain*(.85+.15*link)
+            if adaptive and selected:
+                score=float(gains[i])
+            else:
+                gain=float(np.maximum(quality[i]-covered[local[i]],0)@rowweight[local[i]])+diversity(selected+[i])-olddiv
+                score=gain*(.85+.15*link)
             options.append((score,int(size[i]),-i,i,new,change,link))
         if not options:
             reason='low_gain' if best_remaining is not None else 'no_eligible_view';break
         choice=max(options)
-        if extra:
+        if extra or (adaptive and selected):
             cutoff=choice[0]-abs(choice[0])*POLICY['density_tie_fraction']
             near=[item for item in options if item[0]>=cutoff]
             choice=max(near,key=lambda item:(regions[item[3]],item))
@@ -155,7 +186,7 @@ def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
         fresh=cells[i][hits[cells[i]]==0];once=cells[i][hits[cells[i]]==1]
         hits[once[~close[i,first_camera[once]]]]=2
         hits[fresh]=1;first_camera[fresh]=i
-        if extra:budget-=costs[i]
+        if not adaptive and extra:budget-=costs[i]
         entry={'frame_id':fids[i],'distinct_regions':regions[i],'new_points':new,
                'view_change':float(change),'shared_surface_fraction':float(link),'score':float(score),
                'quality':float(quality[i]),'marginal_gain':float(gains[i]),
@@ -164,7 +195,7 @@ def select_views(inventory,parent_id,maximum=POLICY['maximum_views']):
         (context if extra else trace).append(entry)
         best_remaining=None
     frames=[fids[i] for i in selected];covered=np.unique(np.concatenate([supports[i] for i in selected]))
-    audit={'policy':POLICY,'frames':frames,'candidate_frames':len(fids),'covered_points':len(covered),
+    audit={'policy':policy,'frames':frames,'candidate_frames':len(fids),'covered_points':len(covered),
            'available_points':len(union),'objective':objective(selected),'greedy_trace':trace,'context_trace':context,
            'selected_quality':{fids[i]:float(quality[i]) for i in selected},'unused_slots':limit-len(selected),
            'stop_reason':reason,'best_remaining_gain':best_remaining,'available_cells':len(hits),

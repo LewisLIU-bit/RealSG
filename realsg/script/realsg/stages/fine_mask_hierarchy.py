@@ -480,7 +480,7 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--seed-max-mib',type=int,default=24)
+    parser.add_argument('--seed-max-mib',type=int,default=48)
     parser.add_argument('--phase',required=True,choices=['seeds','match','review','point_grow','point_review','export'])
     for key in ('coarse','amg','output','gpt-config'):parser.add_argument('--'+key,required=True)
     parser.add_argument('--original-owner', help='Optional original region provenance; never an identity boundary')
@@ -509,6 +509,9 @@ def main():
         frozen=out/'seeds_binding.json'
         if not frozen.exists() or 'seed_max_mib' in read(frozen)['inputs']:
             inputs['seed_max_mib']=args.seed_max_mib
+            if not frozen.exists() or 'seed_selection' in read(frozen)['inputs']:
+                from realsg.fine_view_selection import ADAPTIVE_POLICY
+                inputs['seed_selection']=ADAPTIVE_POLICY
             inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
     if joint and phase in {'seeds','review'}:
         from realsg.fine_seed_pages import PROTOCOL
@@ -626,7 +629,7 @@ def main():
             from realsg.progress import report
             report(n,len(inventory['parent_ids']),'parents','fine_seeds')
             tables[str(pid)]=request_fixed_identities(inventory,pid,settings,seed_attempt_path(out,binding,pid),
-                seed_max_mib=inputs.get('seed_max_mib'))
+                seed_max_mib=inputs.get('seed_max_mib'),adaptive='seed_selection' in inputs)
         atomic_json(out/'seed_tables.json',tables)
         paths=[out/'inventory.json',out/'seed_tables.json']
     else:

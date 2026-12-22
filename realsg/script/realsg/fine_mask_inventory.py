@@ -223,7 +223,7 @@ def build_parent_inventory(coarse_dir, amg_path, out, original_owner=None):
     inv['inventory_sha']=json_sha(inv);atomic_json(out/'inventory.json',inv)
     return inv
 
-def select_seed_views(inventory,parent_id,maximum=POLICY['seed_views']):
+def select_seed_views(inventory,parent_id,maximum=None):
     from .fine_view_selection import select_views
     return select_views(inventory,parent_id,maximum)[0]
 

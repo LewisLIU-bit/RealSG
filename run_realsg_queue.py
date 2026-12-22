@@ -83,7 +83,7 @@ def resources_ready(min_memory_gb, min_gpu_gb):
     return available_memory_gb() >= min_memory_gb and (not gpus or min(gpus) >= min_gpu_gb)
 
 
-def scene_command(input_path, output_path, force_resume=False, *, max_frames=None, seed_max_mib=24):
+def scene_command(input_path, output_path, force_resume=False, *, max_frames=None, seed_max_mib=48):
     if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
     if output_path.exists() and not output_path.is_dir():
@@ -137,7 +137,7 @@ def publish_ordered_completions(ready, completed, next_index, publish):
 
 
 def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
-                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=24,
+                  min_gpu_gb=1.0, poll_seconds=15.0, max_active=1, max_frames=None, workspace=None, seed_max_mib=48,
                   allow_heavy_overlap=False):
     labels = [f'{i + 1}/{len(scenes)} {inp.name}' for i, (inp, _) in enumerate(scenes)]
     outputs={key: out for key, (_, out) in zip(labels, scenes)}
@@ -346,8 +346,8 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--seed-max-mib', type=int, default=24,
-        help='Total request budget in MiB for new fine_seeds (default 24). Keep native size; JPEG quality floor 80, then drop redundant views.')
+    parser.add_argument('--seed-max-mib', type=int, default=48,
+        help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument('--max-frames', type=int, help='Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.')
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
     parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
