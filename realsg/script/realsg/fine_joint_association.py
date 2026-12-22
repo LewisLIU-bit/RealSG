@@ -14,6 +14,7 @@ from .fine_mask_inventory import mask_key,rows_of,raw_rows_of,write_npz
 from .fine_match_evidence import score_identity_views,measure_mask_links
 from .frontend_contract import json_sha
 from .stage_evidence import asset,nested_assets
+from .mask_entities import read_masks
 from .gpt_vision import atomic_json
 from .runtime_profile import timed,PROFILE
 
@@ -412,7 +413,7 @@ def _read_mask_planes(path, shape, indices):
     from time import perf_counter
     start = perf_counter()
     with np.load(path, allow_pickle=False) as data:
-        masks = data['masks']
+        masks = read_masks(data)
     if masks.shape[1:] != shape:
         raise ValueError('Frame mask shape changed')
     if masks.dtype != np.bool_ or not len(masks):

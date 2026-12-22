@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[4]
 UPSTREAM=ROOT/'realsg/script/thirdparty/MV3DIS'
 sys.path.insert(0,str(ROOT/'realsg/script'))
 sys.path.insert(0,str(UPSTREAM))
-from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids
+from realsg.mask_entities import validate_mask_manifest, ensure_mask_uids, mask_stream, read_mask_block
 from realsg.mv3dis_lineage import capture_mask_updates
 from realsg.execution_tuning import query_workers, cuda_plan, automatic, hardware, GIB, scratch_plan, device_budget
 from realsg.mv3dis_trace import capture_complete_mv_trace, stable_geometry_order
@@ -118,20 +118,17 @@ def _read_packed_frame(row, manifest, bits):
     run = manifest.get('run_id', manifest.get('policy', {}).get('source_manifest_sha256', 'legacy'))
     uids = []
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-        if any(archive.namelist().count(k) != 1 for k in ('scores.npy', 'masks.npy')):
+        if archive.namelist().count('scores.npy') != 1:
             raise ValueError('Missing or ambiguous AMG array')
         with archive.open('scores.npy') as stream:
             scores = np.lib.format.read_array(stream, allow_pickle=False)
         if scores.shape != (n,) or scores.dtype.kind not in 'fiu' or not np.isfinite(scores).all():
             raise ValueError('Invalid mask scores')
-        with archive.open('masks.npy') as stream:
-            version = np.lib.format.read_magic(stream)
-            shape, fortran, dtype = np.lib.format._read_array_header(stream, version)
-            if (shape != (n,h,w) or fortran or dtype != np.bool_ or
-                    archive.getinfo('masks.npy').file_size-stream.tell() != n*h*w):
+        with mask_stream(archive) as (stream, shape, fortran, dtype, packed):
+            if shape != (n,h,w) or fortran or dtype != np.bool_:
                 raise ValueError('Invalid AMG mask array')
             for i in range(n):
-                plane = np.frombuffer(stream.read(h*w), dtype=np.uint8).reshape(h,w)
+                plane = read_mask_block(stream, 1, h, w, dtype, packed)[0].view(np.uint8)
                 if plane.max() > 1:
                     raise ValueError('Noncanonical binary AMG mask')
                 uids.append(make_mask_uid(run, row['frame_id'], row['rgb_sha256'],
@@ -1159,18 +1156,14 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
 
 def masks_npz_shape(npz_path):
     import zipfile
-    with zipfile.ZipFile(npz_path) as archive, archive.open('masks.npy') as stream:
-        version=np.lib.format.read_magic(stream)
-        shape,fortran,dtype=np.lib.format._read_array_header(stream,version)
-    if len(shape)!=3:raise ValueError('Expected KxHxW masks')
-    return shape, bool(fortran), dtype
+    with zipfile.ZipFile(npz_path) as archive, mask_stream(archive) as header:
+        _, shape, fortran, dtype, _ = header
+        return shape, bool(fortran), dtype
 
 def load_masks_to_scratch(npz_path,destination,scratch,order,budget):
     import zipfile
-    with zipfile.ZipFile(npz_path) as archive, archive.open('masks.npy') as stream:
-        version=np.lib.format.read_magic(stream)
-        shape,fortran,dtype=np.lib.format._read_array_header(stream,version)
-        if len(shape)!=3:raise ValueError('Expected KxHxW masks')
+    with zipfile.ZipFile(npz_path) as archive, mask_stream(archive) as header:
+        stream, shape, fortran, dtype, packed = header
         if len(order)!=shape[0] or not np.array_equal(np.sort(order),np.arange(shape[0])):
             raise ValueError('Invalid mask row permutation')
         if shape[0]==0:return np.empty(shape,dtype=dtype)
@@ -1185,11 +1178,9 @@ def load_masks_to_scratch(npz_path,destination,scratch,order,budget):
                 mapped[:]=np.ascontiguousarray(source[np.asarray(order,dtype=np.int64)])
         else:
             inverse=np.empty(shape[0],dtype=np.int64);inverse[np.asarray(order,dtype=np.int64)]=np.arange(shape[0])
-            row_bytes=int(np.prod(shape[1:],dtype=np.int64))*dtype.itemsize
             for lo in range(0,shape[0],8):
-                hi=min(lo+8,shape[0]);raw=stream.read((hi-lo)*row_bytes)
-                if len(raw)!=(hi-lo)*row_bytes:raise ValueError('Truncated masks array')
-                block=np.frombuffer(raw,dtype=dtype).reshape((hi-lo,*shape[1:]))
+                hi=min(lo+8,shape[0])
+                block=read_mask_block(stream,hi-lo,*shape[1:],dtype,packed)
                 mapped[inverse[lo:hi]]=block
         if not isinstance(mapped,np.memmap):return mapped
         mapped.flush()

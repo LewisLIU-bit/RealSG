@@ -478,6 +478,38 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
         'identity_finalization':identity_audit})
 
 
+def build_seed_tables(inventory, settings, out, binding):
+    """Overlap one local parent with the current serial request and its corrections."""
+    from concurrent.futures import ThreadPoolExecutor
+    from realsg.fine_mask_review import prepare_joint_seed
+    from realsg.execution_tuning import automatic, hardware, GIB
+    from realsg.progress import report
+    inputs = binding['inputs']
+    budget = inputs.get('seed_max_mib')
+    adaptive = 'seed_selection' in inputs
+    parents = inventory['parent_ids']
+    lookahead = adaptive and budget is not None and automatic() and not (out/'seeds/prior_binding.json').exists()
+    tables, pending = {}, None
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix='seed-prepare') as pool:
+        for n, pid in enumerate(parents):
+            report(n, len(parents), 'parents', 'fine_seeds')
+            folder = seed_attempt_path(out, binding, pid)
+            prepared = pending.result() if pending is not None else None
+            pending = None
+            if lookahead and n+1 < len(parents) and not (folder/'request.json').exists():
+                info = hardware()
+                if info['cpu_slots'] > 1 and info['available_bytes'] >= 4*GIB:
+                    if prepared is None:
+                        prepared = prepare_joint_seed(inventory, pid, folder, budget)
+                    next_id = parents[n+1]
+                    next_folder = seed_attempt_path(out, binding, next_id)
+                    if prepared is not None and not next_folder.exists():
+                        pending = pool.submit(prepare_joint_seed, inventory, next_id, next_folder, budget)
+            tables[str(pid)] = request_fixed_identities(
+                inventory, pid, settings, folder, seed_max_mib=budget, adaptive=adaptive, prepared=prepared)
+    return tables
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed-max-mib',type=int,default=48)
@@ -629,12 +661,7 @@ def main():
         model_binding() # Fail before any paid request if model setup is incomplete.
         inventory=read(out/'inventory.json') if (out/'inventory.json').exists() else build_parent_inventory(coarse,args.amg,out,args.original_owner)
         nested_assets(inventory)
-        settings=Settings.load(args.gpt_config);tables={}
-        for n,pid in enumerate(inventory['parent_ids']):
-            from realsg.progress import report
-            report(n,len(inventory['parent_ids']),'parents','fine_seeds')
-            tables[str(pid)]=request_fixed_identities(inventory,pid,settings,seed_attempt_path(out,binding,pid),
-                seed_max_mib=inputs.get('seed_max_mib'),adaptive='seed_selection' in inputs)
+        tables=build_seed_tables(inventory,Settings.load(args.gpt_config),out,binding)
         atomic_json(out/'seed_tables.json',tables)
         paths=[out/'inventory.json',out/'seed_tables.json']
     else:

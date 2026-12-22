@@ -156,6 +156,22 @@ def reuse_unchanged(prior, signatures, inputs, images, runtime):
     return reused, rows, previous['policy']['prefix_tokens_excluded']
 
 
+def group_patch_pixels(owners, patch_ids, patch_count):
+    """Return the same lexicographic (owner, patch) order as unique(axis=0)."""
+    if patch_count <= 0 or owners.shape != patch_ids.shape:
+        raise ValueError("Invalid DINO patch grid")
+    if not len(owners):
+        return np.empty((0, 2), np.int64), np.empty(0, np.intp)
+    if owners.min() <= 0 or patch_ids.min() < 0 or patch_ids.max() >= patch_count:
+        raise ValueError("DINO pixel outside owner or patch domain")
+    # Fall back to two columns if even the last patch could overflow int64.
+    if int(owners.max()) > (np.iinfo(np.int64).max - (patch_count - 1)) // patch_count:
+        return np.unique(np.column_stack((owners, patch_ids)), axis=0, return_counts=True)
+    codes = owners.astype(np.int64, copy=False) * patch_count + patch_ids
+    unique, counts = np.unique(codes, return_counts=True)
+    return np.column_stack(np.divmod(unique, patch_count)), counts
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-manifest", required=True)
@@ -331,8 +347,8 @@ def main():
         patch_x = np.clip(patch_x, 0, record["grid_w"] - 1)
         patch_y = np.clip(patch_y, 0, record["grid_h"] - 1)
         patch_id = patch_y * record["grid_w"] + patch_x
-        keys = np.column_stack((visible_owner, patch_id))
-        unique, counts = np.unique(keys, axis=0, return_counts=True)
+        unique, counts = group_patch_pixels(
+            visible_owner, patch_id, record["grid_h"] * record["grid_w"])
         token_rows = record["tokens"]
         unit_tokens = token_rows / np.maximum(np.linalg.norm(token_rows, axis=1, keepdims=True), 1e-8)
 

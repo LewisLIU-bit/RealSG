@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from .frontend_contract import json_sha
 from .stage_evidence import asset
+from .mask_entities import mask_stream
 from .gpt_vision import atomic_json
 from .fine_mask_inventory import mask_key,write_npz
 
@@ -19,16 +20,16 @@ class PairFeatureCache:
         for masks in self.byframe.values():
             masks.sort(key=mask_key)
         if getattr(backend, 'cache_masks', False) and not backend.frame_costs:
-            # No full decompression or speculative prefetch. The NPZ directory
-            # contains the uncompressed .npy byte count, including its header.
+            # Reserve decoded mask bytes, even when the file stores packed bits.
             from zipfile import ZipFile
             paths = {m['mask_source']['path'] for m in inventory['masks']}
             costs = {}
             backend.frame_shapes = {m['mask_source']['path']: tuple(inventory['frames'][m['frame_id']]['rgb_shape'][:2])
                                     for m in inventory['masks'] if 'rgb_shape' in inventory['frames'][m['frame_id']]}
             for path in paths:
-                with ZipFile(path) as archive:
-                    costs[path] = archive.getinfo('masks.npy').file_size
+                with ZipFile(path) as archive, mask_stream(archive) as header:
+                    _, (n, h, w), _, dtype, _ = header
+                    costs[path] = n * h * w * dtype.itemsize
             backend.frame_costs = costs
             backend.mask_working_set = sum(costs.values())
         self.adapter = asset(__file__)
@@ -140,7 +141,7 @@ class PairFeatureCache:
                 write_npz(path, desc_a=da, desc_b=db)
                 atomic_json(self.root/(key+'.json'), dict(binding=bindings[pair], data=asset(path),
                             keys_a=[mask_key(m) for m in self.byframe[a]],
-                            keys_b=[mask_key(m) for m in self.byframe[b]]))
+                            keys_b=[mask_key(m) for m in self.byframe[b]]), compact=True)
                 self.computes += 1
         self.hits += len(ordered) - len(missing)
         result = []

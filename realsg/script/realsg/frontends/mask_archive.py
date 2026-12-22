@@ -8,6 +8,7 @@ import time
 import zipfile
 
 import numpy as np
+from ..mask_entities import PACKED_MASKS, read_masks
 
 
 def sha(p):
@@ -50,9 +51,11 @@ def freeze_policy(path, policy):
 
 def validate_mask_archive(path, row):
     with np.load(path,allow_pickle=False) as data:
-        if set(data.files)!={'masks','scores','stability_scores','boxes_xywh'}:
+        planes = {PACKED_MASKS, 'mask_width'} if PACKED_MASKS in data.files else {'masks'}
+        if set(data.files) != planes | {'scores', 'stability_scores', 'boxes_xywh'}:
             raise ValueError('AMG archive keys differ')
-        masks,scores,stability,boxes=(data[k] for k in ('masks','scores','stability_scores','boxes_xywh'))
+        masks = read_masks(data)
+        scores,stability,boxes=(data[k] for k in ('scores','stability_scores','boxes_xywh'))
         n=int(row['mask_count'])
         if (masks.dtype!=np.bool_ or masks.shape!=(n,int(row['height']),int(row['width']))
                 or scores.shape!=(n,) or stability.shape!=(n,) or boxes.shape!=(n,4)
@@ -90,11 +93,18 @@ def check_parts_receipt(policy, row):
         raise ValueError('Frame does not match frozen shared AMG recipe')
 
 
-def write_masks(dst, masks, scores, stability):
+def write_masks(dst, masks, scores, stability, *, packed=False):
     import cv2
+    if masks.ndim != 3 or masks.dtype != np.bool_ or min(masks.shape[1:]) <= 0:
+        raise ValueError('Expected binary KxHxW AMG masks')
     boxes = [cv2.boundingRect(mask.view(np.uint8)) for mask in masks]
+    if packed:
+        bits = np.ascontiguousarray(np.packbits(masks, axis=-1, bitorder='big'))
+        planes = {PACKED_MASKS: bits, 'mask_width': np.int64(masks.shape[2])}
+    else:
+        planes = {'masks': np.ascontiguousarray(masks)}
     atomic_write(dst, lambda stream: np.savez_compressed(
-        stream, masks=np.ascontiguousarray(masks), scores=np.asarray(scores, np.float32),
+        stream, **planes, scores=np.asarray(scores, np.float32),
         stability_scores=np.asarray(stability, np.float32),
         boxes_xywh=np.asarray(boxes, np.float32).reshape(-1, 4)))
 
@@ -131,7 +141,7 @@ def base_checkpoint(frame, out):
     return load_frame_checkpoint(frame, out/(fid+'.npz'), out/(fid+'.json'))
 
 
-def save_base(frame, out, rotate, shape, parts, audit, times, peak):
+def save_base(frame, out, rotate, shape, parts, audit, times, peak, packed=False):
     start = time.perf_counter()
     fid = frame['frame_id']
     dst = out/(fid+'.npz')
@@ -140,7 +150,8 @@ def save_base(frame, out, rotate, shape, parts, audit, times, peak):
         masks = np.rot90(masks, axes=(1, 2))
     if list(masks.shape[1:]) != frame['rgb_shape'][:2]:
         raise ValueError('AMG inverse rotation mismatch')
-    write_masks(dst, masks, [a['predicted_iou'] for a in parts], [a['stability_score'] for a in parts])
+    write_masks(dst, masks, [a['predicted_iou'] for a in parts],
+                [a['stability_score'] for a in parts], packed=packed)
     row = dict(frame_id=fid, rgb=frame['rgb'], rgb_sha256=sha(frame['rgb']), mask_path=str(dst),
                mask_sha256=sha(dst), mask_count=len(parts),
                peak_allocated_bytes=peak[0], peak_reserved_bytes=peak[1], width=masks.shape[2], height=masks.shape[1],
@@ -170,12 +181,13 @@ def _surface_job(scene, index, out, policy, binding):
         check_parts_receipt(policy, base)
         row = base
     with np.load(row['mask_path'], allow_pickle=False) as archive:
-        masks, scores, stability = (archive[k] for k in ('masks','scores','stability_scores'))
+        masks = read_masks(archive)
+        scores, stability = archive['scores'], archive['stability_scores']
     timing = {'surface_read':time.perf_counter()-start}
     refined, audit = surface_consensus.refine(scene, index, masks, policy['shared_parts'],
                                               row['shared_parts']['input_count'], timing)
     saved = save_surface(row, refined, scores, stability, audit, timing, policy['observations'],
-                         binding, dst, receipt)
+                         binding, dst, receipt, packed=policy.get('mask_storage') == PACKED_MASKS)
     return saved, True
 
 
@@ -243,10 +255,10 @@ def publish_refined(source, frames, base, out, policy, streams):
     return final
 
 
-def save_surface(row, refined, scores, stability, audit, timing, observations, binding, dst, receipt):
+def save_surface(row, refined, scores, stability, audit, timing, observations, binding, dst, receipt, *, packed=False):
     start = time.perf_counter()
     lineage = audit['lineage']
-    write_masks(dst, refined, scores[lineage], stability[lineage])
+    write_masks(dst, refined, scores[lineage], stability[lineage], packed=packed)
     timing['surface_write'] = time.perf_counter()-start
     audit.update(observations=observations, base_binding=binding, elapsed_s=sum(timing.values()))
     result = dict(row)

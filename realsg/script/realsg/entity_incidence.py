@@ -19,7 +19,7 @@ import numpy as np
 
 from .frontend_contract import canonical_bytes, json_sha
 from .graph_contract import ContractError, sha256_file
-from .mask_entities import ensure_mask_uids
+from .mask_entities import ensure_mask_uids, read_masks
 
 SUPPORT_SCHEMA = "realsg_measurement_support_v5"
 INCIDENCE_SCHEMA = "realsg_region_entity_incidence_v5"
@@ -480,7 +480,7 @@ def relate_entities(mask_manifest, support, policy=None, *, geometry_selection=N
         assets.append(_asset(rgb_path, row["rgb_sha256"], "mask_source_rgb"))
         assets.append(_asset(row["mask_path"], row["mask_sha256"], "original_mask_array"))
         with np.load(row["mask_path"], allow_pickle=False) as z:
-            mm, scores = z["masks"], z["scores"]
+            mm, scores = read_masks(z), z["scores"]
         if (mm.ndim != 3 or tuple(mm.shape[1:]) != tuple(f["rgb_shape"])
                 or mm.dtype.kind not in "biuf" or not np.isfinite(mm).all()
                 or not np.all((mm == 0) | (mm == 1))

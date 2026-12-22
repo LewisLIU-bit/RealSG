@@ -356,39 +356,46 @@ def surface_pairs(records, points, load_rows, min_rows=16, radius=.015, min_cove
     from scipy.spatial import cKDTree
     if len({int(m['parent_id']) for m in records}) > 1:
         raise ValueError('Seed surface hints cross coarse parents')
-    clouds, trees, boxes = {}, {}, {}
+    clouds, trees = {}, {}
+    keys, frames, lower, upper = [], [], [], []
     for record in records:
-        key = mask_key(record)
         rows = load_rows(record)
         if len(rows) < min_rows:
             continue
+        key = mask_key(record)
         xyz = points[rows]
         trees[key] = cKDTree(xyz)
-        boxes[key] = (xyz.min(0), xyz.max(0))
+        keys.append(key)
+        frames.append(record['frame_id'])
+        lower.append(xyz.min(0))
+        upper.append(xyz.max(0))
         clouds[key] = xyz[np.linspace(0,len(rows)-1,min(len(rows),192),dtype=int)]
+    if len(keys) < 2:
+        return []
+    lower = np.asarray(lower)
+    upper = np.asarray(upper) + radius
+    frame_ids = np.asarray(frames, dtype=object)
+
+    def coverage(src, dst):
+        d = trees[dst].query(clouds[src], distance_upper_bound=radius)[0]
+        return np.isfinite(d).mean()
+
     best = {}
     pairs = []
-    for i, a in enumerate(records):
-        ka = mask_key(a)
-        if ka not in clouds:
-            continue
-        for b in records[:i]:
-            if a['frame_id'] == b['frame_id']:
+    for i, ka in enumerate(keys):
+        # Test one row of bounding boxes at a time. flatnonzero preserves
+        # original pair order, including the order of equal-score candidates.
+        separate = (np.any(lower[i] > upper[:i], axis=1) |
+                    np.any(lower[:i] > upper[i], axis=1))
+        for j in np.flatnonzero((frame_ids[:i] != frames[i]) & ~separate):
+            kb = keys[j]
+            forward = coverage(ka, kb)
+            if forward < min_cover:
                 continue
-            kb = mask_key(b)
-            if kb not in clouds:
-                continue
-            lo, hi = boxes[ka]
-            other_lo, other_hi = boxes[kb]
-            if np.any(lo > other_hi + radius) or np.any(other_lo > hi + radius):
-                continue
-            def coverage(src,dst):
-                d = trees[dst].query(clouds[src],distance_upper_bound=radius)[0]
-                return np.isfinite(d).mean()
-            fraction = min(coverage(ka,kb),coverage(kb,ka))
+            fraction = min(forward, coverage(kb, ka))
             if fraction < min_cover:
                 continue
-            key_a, key_b = (ka,b['frame_id']), (kb,a['frame_id'])
+            key_a, key_b = (ka, frames[j]), (kb, frames[i])
             pairs.append((key_a,key_b,fraction))
             for key,peer in ((key_a,kb),(key_b,ka)):
                 best[key] = max(best.get(key,(-1,'')), (fraction,peer))
@@ -888,7 +895,7 @@ def _has_full_reply(folder):
     return False
 
 
-def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
+def request_objects(inventory,parent_id,settings,out,selection,context,maximum,*,prepared=None):
     """Back off only after a recorded, explicit HTTP 413 on the initial request."""
     if not selection.get('policy',{}).get('adaptive'):
         return _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum)
@@ -910,7 +917,11 @@ def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
                     raise ValueError('Ambiguous seed size rejection')
                 continue
         try:
-            table=_request_at_limit(inventory,parent_id,settings,folder,selection,context,cap)
+            # A lower budget after HTTP 413 must be planned again in its own directory.
+            if cap == maximum and prepared is not None:
+                table=_resolve_pages(settings, folder, prepared)
+            else:
+                table=_request_at_limit(inventory,parent_id,settings,folder,selection,context,cap)
         except Exception as exc:
             if getattr(exc,'status_code',None)!=413 or not failed.exists():raise
             record=json.loads(failed.read_text())
@@ -923,8 +934,14 @@ def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
 
 
 def _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum):
+    pages = plan(inventory,parent_id,selection,context,out,maximum)
+    return _resolve_pages(settings, out, pages)
+
+
+def _resolve_pages(settings, out, pages):
     from .fine_mask_review import request_json, FineResponseInvalid, MAXIMUM_SEED_CORRECTIONS
-    base,images,views = plan(inventory,parent_id,selection,context,out,maximum)
+    base,images,views = pages
+    parent_id = base['parent_id']
     out = Path(out)
     history, current, folder = [], base, out
     # Old full replies are replay-only. Never start another full correction.

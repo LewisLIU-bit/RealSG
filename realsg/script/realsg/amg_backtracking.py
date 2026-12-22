@@ -7,6 +7,7 @@ from PIL import Image,ImageDraw
 from scipy.ndimage import binary_erosion
 from .stage_evidence import asset
 from .frontend_contract import json_sha
+from .mask_entities import PACKED_MASKS, mask_stream, read_mask_block
 
 POLICY={'schema':'amg_identity_backtracking_v2','maximum_candidates':24,'page_size':6,
         'minimum_support':16,'duplicate_overlap':.97,'track_overlap':.60,'maximum_joint_views':3}
@@ -16,7 +17,15 @@ def mapped_masks(path):
     # Read one frame to disk rather than materializing its full K*H*W masks in RAM.
     with tempfile.TemporaryDirectory(prefix='amg-read-') as td:
         with zipfile.ZipFile(path) as z:
-            z.extract('masks.npy',td)
+            if PACKED_MASKS + '.npy' not in z.namelist():
+                z.extract('masks.npy',td)
+            else:
+                with mask_stream(z) as (stream, shape, _, dtype, packed):
+                    n, h, w = shape
+                    dst = np.lib.format.open_memmap(Path(td)/'masks.npy', mode='w+', dtype=dtype, shape=shape)
+                    for i in range(n):
+                        dst[i] = read_mask_block(stream, 1, h, w, dtype, packed)[0]
+                    del dst
         masks=np.load(Path(td)/'masks.npy',mmap_mode='r',allow_pickle=False)
         yield masks
         del masks

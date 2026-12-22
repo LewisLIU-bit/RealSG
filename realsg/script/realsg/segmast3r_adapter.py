@@ -6,6 +6,7 @@ from collections import OrderedDict
 from pathlib import Path
 import numpy as np
 from .stage_evidence import asset
+from .mask_entities import read_masks
 from .execution_tuning import (automatic, hardware, match_cache_limit, require_host_space,
                                GIB, PAIR_WIDTHS, POOL_WIDTHS)
 from .deployment import installed_path, configuration
@@ -188,7 +189,7 @@ class SegMASt3RAdapter:
                 and self.resident_bytes + 2*cost <= self.cache_limit and self._admit(cost, transient=cost)):
             try:
                 with np.load(path, allow_pickle=False) as data:
-                    direct = data['masks']
+                    direct = read_masks(data)
             except MemoryError:
                 direct = None
             if direct is not None:
@@ -619,7 +620,7 @@ class SegMASt3RAdapter:
             if free >= 3*GIB + 2*cost:
                 try:
                     with np.load(path, allow_pickle=False) as archive:
-                        masks = archive['masks']
+                        masks = read_masks(archive)
                 except MemoryError:
                     pass
             if masks is None:

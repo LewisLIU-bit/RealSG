@@ -12,7 +12,7 @@ from contextlib import nullcontext
 import cv2
 import numpy as np
 
-from realsg import mask_source
+from realsg import mask_source, mask_entities
 from realsg.execution_tuning import automatic, cuda_plan, hardware, require_host_space
 from realsg.frontends import amg_parts, amg_stream, amg_surface, surface_consensus
 from realsg.frontends import mask_archive as archive
@@ -254,7 +254,8 @@ def generate_base(frames, out, policy, streams, calibrate=False):
             image_shape = args[3]
             size = 3 * len(parts) * image_shape[0] * image_shape[1] + 3 * image_shape[0] * image_shape[1]
             streams.submit(rows, index, size, archive.save_base, frames[index], out, rotate,
-                           image_shape, parts, audit, timing, peak)
+                           image_shape, parts, audit, timing, peak,
+                           policy.get('mask_storage') == mask_entities.PACKED_MASKS)
 
     def prepare(local_generator, image):
         (batch, binary), trials = adaptive_decode.calibrate(
@@ -599,7 +600,7 @@ def main():
     binary = previous.get('binary_masks') if previous else False
     if type(binary) is not bool:
         raise ValueError('Invalid frozen UnSAMv2+ decoder')
-    modules = (adaptive_decode, archive, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
+    modules = (adaptive_decode, archive, mask_entities, amg_parts, amg_surface, amg_stream, surface_consensus, mask_source)
     dual = (previous.get('dual_decode', False) if previous is not None else
             automatic() and os.environ.get('REALSG_AMG_DUAL', 'auto') != '0')
     if type(dual) is not bool:
@@ -612,6 +613,13 @@ def main():
                   surface_guidance=surface_consensus.POLICY, observations=archive.observation_digest(source, frames),
                   generator_sha256=archive.sha(__file__), source_manifest_sha256=archive.sha(args.source_manifest),
                   module_digests={m.__name__: archive.sha(m.__file__) for m in modules})
+    if previous is not None:
+        if 'mask_storage' in previous:
+            if previous['mask_storage'] != mask_entities.PACKED_MASKS:
+                raise ValueError('Unsupported frozen AMG storage format')
+            policy['mask_storage'] = previous['mask_storage']
+    elif automatic():
+        policy['mask_storage'] = mask_entities.PACKED_MASKS
     (out/'base').mkdir(parents=True, exist_ok=True)
     calibrate = previous is None and automatic() and len(frames) >= 12
     if not calibrate:

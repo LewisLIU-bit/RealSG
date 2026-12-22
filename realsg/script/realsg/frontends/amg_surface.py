@@ -7,6 +7,7 @@ from collections import defaultdict
 from functools import lru_cache
 from itertools import combinations
 from zipfile import ZipFile
+from ..mask_entities import mask_stream, read_mask_block, read_masks
 
 import cv2
 import numpy as np
@@ -43,23 +44,15 @@ def _pixels(points, intrinsic, shape):
 
 def _stream_grid(path, shape, original):
     """Read C-order boolean masks one plane at a time at the exact OpenCV grid."""
-    with ZipFile(path) as archive, archive.open('masks.npy') as src:
-        version = np.lib.format.read_magic(src)
-        if version not in ((1, 0), (2, 0)):
-            return None
-        header = (np.lib.format.read_array_header_1_0 if version == (1, 0)
-                  else np.lib.format.read_array_header_2_0)
-        dims, fortran, dtype = header(src)
+    with ZipFile(path) as archive, mask_stream(archive) as (src, dims, fortran, dtype, packed):
         if fortran:
             return None
-        if len(dims) != 3 or dims[1:] != original or dtype != np.bool_:
+        if dims[1:] != original or dtype != np.bool_:
             raise ValueError('AMG reference mask shape or dtype mismatch')
         n, h, w = dims
-        if n*h*w != archive.getinfo('masks.npy').file_size - src.tell():
-            raise ValueError('AMG reference mask size mismatch')
         result = np.empty((n, *shape), np.uint8)
         for i in range(n):
-            plane = np.frombuffer(src.read(h*w), dtype=np.uint8).reshape(h, w)
+            plane = read_mask_block(src, 1, h, w, dtype, packed)[0].view(np.uint8)
             cv2.resize(plane, shape[::-1], dst=result[i], interpolation=cv2.INTER_NEAREST)
             del plane
         return result.view(bool).reshape(n, shape[0]*shape[1])
@@ -132,7 +125,7 @@ class SurfaceViews:
             if grid is not None:
                 return grid
         with np.load(path, allow_pickle=False) as data:
-            masks = data['masks']
+            masks = read_masks(data)
         if not len(masks):
             return np.empty((0, shape[0]*shape[1]), bool)
         if masks.shape[1:] != shape:

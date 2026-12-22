@@ -638,8 +638,7 @@ def _bound_seed_request(request,folder,views):
     return {k:v for k,v in saved.items() if k not in {'model','protocol_code','request_sha'}}
 
 
-def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=None,adaptive=True):
-    out=Path(out)
+def _seed_semantics(inventory, parent_id):
     ref=inventory.get('coarse_semantics')
     if not ref:raise ValueError('Fine seed request lacks established coarse parent semantics')
     from .stage_evidence import nested_assets
@@ -648,6 +647,25 @@ def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=Non
     parent_semantics=semantics.get(str(int(parent_id)).zfill(8),semantics.get(str(int(parent_id))))
     if not parent_semantics or not parent_semantics.get('name') or not parent_semantics.get('description'):
         raise ValueError('Fine seed request lacks established coarse parent name/description')
+    return parent_semantics
+
+
+def prepare_joint_seed(inventory, parent_id, out, seed_max_mib):
+    """Local work only. Never prepare over an existing attempt or open a model client."""
+    from .fine_seed_pages import plan
+    from .fine_view_selection import select_views
+    if Path(out).exists() or int(parent_id) in inventory.get('maskless_parent_ids', []):
+        return None
+    entry = _seed_semantics(inventory, parent_id)
+    context = {k:entry[k] for k in ('name', 'description')}
+    _, selection = select_views(inventory, parent_id)
+    pages = plan(inventory, parent_id, selection, context, out, seed_max_mib * 1024**2)
+    return selection, pages
+
+
+def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=None,adaptive=True,prepared=None):
+    out=Path(out)
+    parent_semantics=_seed_semantics(inventory,parent_id)
     parent_context={'name':parent_semantics['name'],'description':parent_semantics['description']}
     if int(parent_id) in inventory.get('maskless_parent_ids',[]):
         if any(int(m['parent_id'])==int(parent_id) for m in inventory['masks']):
@@ -663,10 +681,22 @@ def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=Non
         table['request_sha']=json_sha(table)
         return table
     from .fine_view_selection import select_views
-    frames,selection=select_views(inventory,parent_id,adaptive=adaptive and seed_max_mib is not None)
+    pages = None
+    if prepared is None:
+        frames,selection=select_views(inventory,parent_id,adaptive=adaptive and seed_max_mib is not None)
+    else:
+        selection, pages = prepared
+        request = pages[0]
+        if (not adaptive or seed_max_mib is None or request['parent_id'] != int(parent_id)
+                or request['inventory_sha'] != inventory['inventory_sha']
+                or request['coarse_parent'] != parent_context
+                or request['seed_transport']['configured_maximum_body_bytes'] != seed_max_mib * 1024**2
+                or (out/'request.json').exists()):
+            raise ValueError('Prepared seed evidence no longer matches this parent')
     if seed_max_mib is not None:
         from .fine_seed_pages import request_objects
-        return request_objects(inventory,parent_id,settings,out,selection,parent_context,seed_max_mib*1024**2)
+        return request_objects(inventory,parent_id,settings,out,selection,parent_context,seed_max_mib*1024**2,
+                               prepared=pages)
     atomic_json(out/'view_selection.json',selection)
     masks=[m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]
     old=json.loads((out/'request.json').read_text()) if (out/'request.json').exists() else {}

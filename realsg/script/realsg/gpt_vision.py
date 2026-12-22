@@ -132,13 +132,16 @@ class Settings:
                       timeout=self.timeout_seconds, max_retries=0)
 
 
-def atomic_json(path, payload):
+def atomic_json(path, payload, *, compact=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix='.' + path.name, dir=path.parent)
     try:
         with os.fdopen(descriptor, 'w', encoding='utf-8') as output:
-            json.dump(payload, output, indent=2, ensure_ascii=False, allow_nan=False)
+            if compact:
+                output.write(json.dumps(payload, separators=(',', ':'), ensure_ascii=False, allow_nan=False))
+            else:
+                json.dump(payload, output, indent=2, ensure_ascii=False, allow_nan=False)
             output.write('\n')
         os.replace(temporary, path)
     finally:

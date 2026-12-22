@@ -407,83 +407,153 @@ class TransportTooLarge(ValueError):
     """The entire image set exceeded the local limit before any API call."""
 
 
-def prepare_transport(images,prompt,out,maximum=8*1024**2):
-    """Preserve every view and dimension; adapt JPEG transport to the body limit."""
+def _transport_variants():
+    """Keep the original quality ladder and filenames for exact request replay."""
+    yield '.png', {}, dict(format='PNG', compress_level=9, optimize=False)
+    for quality in (90, 85, 80, 75, 70, 65, 60):
+        for subsampling, label in ((2, '4:2:0'), (0, '4:4:4')):
+            yield (f"_q{quality}_{label.replace(':', '')}.jpg",
+                   dict(jpeg_quality=quality, subsampling=label, dimensions_preserved=True),
+                   dict(format='JPEG', quality=quality, subsampling=subsampling))
+    for quality in (60, 55, 50):
+        yield (f'_q{quality}_420_opt.jpg',
+               dict(jpeg_quality=quality, subsampling='4:2:0', optimized=True, dimensions_preserved=True),
+               dict(format='JPEG', quality=quality, subsampling=2, optimize=True))
+    for fraction in (.75, .5, .375, .25):
+        yield (f'_scaled_{int(fraction*100)}_q45.jpg',
+               dict(jpeg_quality=45, subsampling='4:2:0', optimized=True,
+                    dimensions_preserved=False, resize_fraction=fraction),
+               dict(format='JPEG', quality=45, subsampling=2, optimize=True))
+
+
+def _transport_workers(images):
+    """Bound the per-request RGB cache, including concurrent encoder scratch space."""
     from PIL import Image
-    def size(refs):return len(prompt.encode())+16384+sum(4*((r['bytes']+2)//3)+256 for r in refs)
-    if size(images)<=maximum:return images,{'body_bytes_upper_bound':size(images),'lossless_reencoded':False}
-    folder=Path(out)/'transport';folder.mkdir(exist_ok=True);refs=[]
+    from .execution_tuning import hardware
+    info = hardware()
+    limit = min(1536 * 1024**2, info['available_bytes'] // 6)
+    # Pillow uses four bytes per RGB pixel. Lossless and trial buffers are
+    # retained only when smaller than the original or its lossless version.
+    cost = 2 * sum(ref['bytes'] for ref in images)
+    largest = 0
     for ref in images:
-        dst=folder/(ref['sha256']+'.png')
-        if not dst.exists():
-            with Image.open(ref['path']) as im:im.convert('RGB').save(dst,format='PNG',compress_level=9,optimize=False)
-        candidate=asset(dst);refs.append(candidate if candidate['bytes']<ref['bytes'] else ref)
-    receipt={'body_bytes_upper_bound':size(refs),'lossless_reencoded':True,'all_views_preserved':True,
-        'original_sha256':[r['sha256'] for r in images],'request_images':refs,'maximum_body_bytes':maximum}
-    if size(refs)<=maximum:return refs,receipt
-    # Full-size re-encoding only. Chroma subsampling saves more than repeatedly
-    # lowering quality in 4:4:4; quality is stepped only when the complete
-    # multi-view body still exceeds the relay limit.
-    for quality in (90,85,80,75,70,65,60):
-        for subsampling,subsampling_name in ((2,'4:2:0'),(0,'4:4:4')):
-            encoded=[]
-            for original,current in zip(images,refs):
-                dst=folder/(original['sha256']+'_q'+str(quality)+'_'+subsampling_name.replace(':','').replace('/','')+'.jpg')
-                if not dst.exists():
-                    with Image.open(original['path']) as im:
-                        im.convert('RGB').save(dst,format='JPEG',quality=quality,subsampling=subsampling)
-                candidate=asset(dst)
-                encoded.append(candidate if candidate['bytes']<current['bytes'] else current)
-            if size(encoded)<=maximum:
-                return encoded,{**receipt,'body_bytes_upper_bound':size(encoded),'request_images':encoded,
-                    'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':quality,
-                    'subsampling':subsampling_name,'dimensions_preserved':True,'all_views_preserved':True,
-                    'original_images':images}
-    # Leave earlier encodings byte-for-byte stable for paid request replay.
-    # Optimize entropy coding only when every legacy encoding exceeded the cap.
+        with Image.open(ref['path']) as im:
+            pixels = 4 * im.width * im.height
+        cost += pixels
+        largest = max(largest, pixels)
+        if cost >= limit:
+            return 0
+    return min(6, info['cpu_slots'], len(images), (limit - cost) // max(1, 2 * largest))
+
+
+def _publish_transport(path, data):
+    """Make complete encodings visible without replacing existing request images."""
     from tempfile import NamedTemporaryFile
-    for quality in (60,55,50):
-        encoded=[]
-        for original,current in zip(images,refs):
-            dst=folder/(original['sha256']+f'_q{quality}_420_opt.jpg')
-            if not dst.exists():
-                with Image.open(original['path']) as im, NamedTemporaryFile(dir=folder,delete=False) as tmp:
-                    try:
-                        im.convert('RGB').save(tmp,format='JPEG',quality=quality,subsampling=2,optimize=True)
-                        tmp.close()
-                        Path(tmp.name).replace(dst)
-                    finally:
-                        Path(tmp.name).unlink(missing_ok=True)
-            candidate=asset(dst)
-            encoded.append(candidate if candidate['bytes']<current['bytes'] else current)
-        if size(encoded)<=maximum:
-            return encoded,{**receipt,'body_bytes_upper_bound':size(encoded),'request_images':encoded,
-                'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':quality,
-                'subsampling':'4:2:0','optimized':True,'dimensions_preserved':True,'original_images':images}
-    # Last bounded transport fallback for unusually large image collections.
-    # Keep every view and full color, shrinking each image uniformly only after
-    # full-resolution JPEG optimization has failed. This covers small point
-    # markers/contact sheets where image count, rather than one large frame, is
-    # the source of the request overflow.
-    for fraction in (.75,.5,.375,.25):
-        encoded=[]
-        for original,current in zip(images,refs):
-            dst=folder/(original['sha256']+f'_scaled_{int(fraction*100)}_q45.jpg')
-            if not dst.exists():
-                with Image.open(original['path']) as im:
-                    image=im.convert('RGB')
-                    width=max(1,round(image.width*fraction));height=max(1,round(image.height*fraction))
-                    image=image.resize((width,height),Image.Resampling.LANCZOS)
-                    image.save(dst,format='JPEG',quality=45,subsampling=2,optimize=True)
-            candidate=asset(dst)
-            encoded.append(candidate if candidate['bytes']<current['bytes'] else current)
-        if size(encoded)<=maximum:
-            return encoded,{**receipt,'body_bytes_upper_bound':size(encoded),'request_images':encoded,
-                'lossless_reencoded':False,'lossy_transport':True,'jpeg_quality':45,
-                'subsampling':'4:2:0','optimized':True,'dimensions_preserved':False,
-                'resize_fraction':fraction,'all_views_preserved':True,'original_images':images}
-    raise TransportTooLarge(f'Multi-view request needs {size(encoded)} bytes for {len(images)} images '
-                     f'after full-size optimized JPEG and scaled JPEG fallbacks; limit {maximum} bytes; no API request sent')
+    import os
+    if not path.exists():
+        with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            try:
+                tmp.write(data)
+                tmp.close()
+                try:
+                    os.link(tmp.name, path)
+                except FileExistsError:
+                    pass
+            finally:
+                Path(tmp.name).unlink(missing_ok=True)
+    return asset(path)
+
+
+def _transport_rgb(ref):
+    from PIL import Image
+    with Image.open(ref['path']) as im:
+        return im.convert('RGB')
+
+
+def _encode_transport(rgb, fraction, options):
+    from io import BytesIO
+    from PIL import Image
+    if fraction:
+        shape = tuple(max(1, round(v * fraction)) for v in rgb.size)
+        rgb = rgb.resize(shape, Image.Resampling.LANCZOS)
+    buf = BytesIO()
+    rgb.save(buf, **options)
+    return buf.getvalue()
+
+
+def prepare_transport(images, prompt, out, maximum=8*1024**2):
+    """Preserve input order and the byte budget across all quality trials."""
+    from contextlib import nullcontext
+
+    overhead = len(prompt.encode()) + 16384 + 256 * len(images)
+    def size(lengths):
+        return overhead + sum(4 * ((n + 2) // 3) for n in lengths)
+
+    bound = size(ref['bytes'] for ref in images)
+    if bound <= maximum:
+        return images, {'body_bytes_upper_bound':bound, 'lossless_reencoded':False}
+    folder = Path(out) / 'transport'
+    folder.mkdir(parents=True, exist_ok=True)
+    # Repeated evidence is encoded once, but every occurrence counts toward
+    # the body limit and retains its own original path if left uncompressed.
+    sources = {ref['sha256']:ref for ref in images}
+    unique = list(sources.values())
+    positions = {key:i for i,key in enumerate(sources)}
+    order = [positions[ref['sha256']] for ref in images]
+    workers = _transport_workers(unique)
+    executor = ThreadPoolExecutor(workers, thread_name_prefix='image-encode') if workers else nullcontext()
+    with executor as pool:
+        decoded = list(pool.map(_transport_rgb, unique)) if pool else None
+        # A candidate holds its size, destination and optional encoded bytes.
+        # Always compare a JPEG to the best lossless version, never a prior JPEG.
+        lossless = [(ref['bytes'], None, None) for ref in unique]
+        for suffix, metadata, options in _transport_variants():
+            def encode(i):
+                ref = unique[i]
+                current = lossless[i]
+                path = folder / (ref['sha256'] + suffix)
+                if path.exists():
+                    length = path.stat().st_size
+                    return (length, path, None) if length < current[0] else current
+                rgb = decoded[i] if decoded else _transport_rgb(ref)
+                data = _encode_transport(rgb, metadata.get('resize_fraction'), options)
+                if len(data) >= current[0]:
+                    return current
+                # Under memory pressure measure one image at a time. Re-encode
+                # only the winners once the whole request is known to fit.
+                return len(data), path, data if decoded else None
+
+            indices = range(len(unique))
+            rows = list(pool.map(encode, indices)) if pool else list(map(encode, indices))
+            if not metadata:
+                lossless = rows
+            bound = size(rows[i][0] for i in order)
+            if bound > maximum:
+                del rows
+                continue
+            winners = []
+            for i, (length, path, data) in enumerate(rows):
+                if path is None:
+                    winners.append(None)
+                    continue
+                if data is None and not path.exists():
+                    png = path.suffix == '.png'
+                    fmt = dict(format='PNG', compress_level=9, optimize=False) if png else options
+                    fraction = None if png else metadata.get('resize_fraction')
+                    data = _encode_transport(_transport_rgb(unique[i]), fraction, fmt)
+                result = asset(path) if data is None else _publish_transport(path, data)
+                if result['bytes'] != length:
+                    raise ValueError('Transport asset changed during encoding')
+                winners.append(result)
+            refs = [winners[i] or ref for i, ref in zip(order, images)]
+            receipt = dict(body_bytes_upper_bound=bound, lossless_reencoded=not metadata,
+                           all_views_preserved=True, original_sha256=[r['sha256'] for r in images],
+                           request_images=refs, maximum_body_bytes=maximum)
+            if metadata:
+                receipt.update(lossy_transport=True, **metadata, original_images=images)
+            return refs, receipt
+    raise TransportTooLarge(f'Multi-view request needs {bound} bytes for {len(images)} images '
+                            f'after full-size optimized JPEG and scaled JPEG fallbacks; limit {maximum} bytes; no API request sent')
 
 
 def retain_binding(path,inputs):

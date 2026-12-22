@@ -6,6 +6,7 @@ as AMG and must carry one stable entity UID for every array row.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 import hashlib
 import json
 from pathlib import Path
@@ -15,6 +16,77 @@ from PIL import Image
 
 LEGACY_SCHEMA = "realsg_2d_mask_observations_v1"
 NAMED_SCHEMA = "realsg_mask_entities_v1"
+
+
+PACKED_MASKS = "packed_masks_v1"
+
+
+def _mask_width(value, shape, dtype):
+    if value.ndim != 0 or value.dtype.kind not in 'iu':
+        raise ValueError("Invalid packed mask width")
+    width = int(value)
+    if (len(shape) != 3 or dtype != np.uint8 or width <= 0 or shape[1] <= 0
+            or shape[2] != (width + 7) // 8):
+        raise ValueError("Invalid packed mask dimensions or dtype")
+    return width
+
+
+def unpack_masks(bits, width):
+    """Each scanline ends with zero padding, most significant bit first."""
+    if width % 8 and np.any(bits[..., -1] & ((1 << (8 - width % 8)) - 1)):
+        raise ValueError("Nonzero packed mask padding")
+    return np.unpackbits(bits, axis=-1, count=width, bitorder='big').view(bool)
+
+
+def read_masks(data):
+    """Decode new AMG archives and preserve legacy dense or named mask arrays."""
+    if PACKED_MASKS not in data.files:
+        return data['masks']
+    if ('masks' in data.files or data.files.count(PACKED_MASKS) != 1
+            or data.files.count('mask_width') != 1):
+        raise ValueError("Ambiguous packed mask archive")
+    bits = data[PACKED_MASKS]
+    width = _mask_width(data['mask_width'], bits.shape, bits.dtype)
+    if not bits.flags.c_contiguous:
+        raise ValueError("Expected row-major packed masks")
+    return unpack_masks(bits, width)
+
+
+@contextmanager
+def mask_stream(archive):
+    """Open an NPZ mask member, reporting logical K,H,W and decoded dtype."""
+    members = archive.namelist()
+    packed = PACKED_MASKS + '.npy' in members
+    name = PACKED_MASKS + '.npy' if packed else 'masks.npy'
+    if members.count(name) != 1 or (packed and 'masks.npy' in members):
+        raise ValueError("Missing or ambiguous mask array")
+    with archive.open(name) as stream:
+        version = np.lib.format.read_magic(stream)
+        shape, fortran, dtype = np.lib.format._read_array_header(stream, version)
+        if len(shape) != 3 or dtype.hasobject or any(v < 0 for v in shape):
+            raise ValueError("Invalid mask array header")
+        n, h, w = shape
+        if archive.getinfo(name).file_size - stream.tell() != n*h*w*dtype.itemsize:
+            raise ValueError("Mask archive size mismatch")
+        if packed:
+            if fortran or members.count('mask_width.npy') != 1:
+                raise ValueError("Invalid packed mask layout")
+            with archive.open('mask_width.npy') as src:
+                width = _mask_width(np.lib.format.read_array(src, allow_pickle=False), shape, dtype)
+            shape, dtype = (n, h, width), np.dtype(bool)
+        yield stream, shape, fortran, dtype, packed
+
+
+def read_mask_block(stream, count, height, width, dtype, packed):
+    """Read a bounded block of row-major planes from mask_stream."""
+    columns = (width + 7) // 8 if packed else width
+    storage = np.dtype(np.uint8) if packed else dtype
+    size = count * height * columns * storage.itemsize
+    raw = stream.read(size)
+    if len(raw) != size:
+        raise ValueError("Truncated mask block")
+    block = np.frombuffer(raw, dtype=storage).reshape(count, height, columns)
+    return unpack_masks(block, width) if packed else block
 
 
 def _sha(path):
@@ -81,7 +153,7 @@ def ensure_mask_uids(row, manifest):
         raise ValueError("Named mask rows require entities")
     _asset({"path": row["mask_path"], "sha256": row["mask_sha256"]})
     with np.load(row["mask_path"], allow_pickle=False) as data:
-        masks = data["masks"]
+        masks = read_masks(data)
         run = manifest.get("run_id", manifest.get("policy", {}).get("source_manifest_sha256", "legacy"))
         return [make_mask_uid(run, row["frame_id"], row["rgb_sha256"],
                               manifest["provider"], index, mask)
@@ -166,7 +238,7 @@ def validate_mask_manifest(path, source, *, allow_named=True):
             raise ValueError("Mask manifest image dimensions differ")
         _asset({"path": row["mask_path"], "sha256": row["mask_sha256"]})
         with np.load(row["mask_path"], allow_pickle=False) as data:
-            masks, scores = data["masks"], data["scores"]
+            masks, scores = read_masks(data), data["scores"]
             if (masks.ndim != 3 or masks.shape[1:] != (height, width)
                     or masks.dtype.kind not in "biuf" or not np.isfinite(masks).all()
                     or not np.all((masks == 0) | (masks == 1))):
