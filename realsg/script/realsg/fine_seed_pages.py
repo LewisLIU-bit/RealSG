@@ -511,13 +511,125 @@ def public_text(request):
     data['surface_pairs'] = request.get('surface_pairs', [])
     if 'validation_error' in request:
         data.update(validation_error=request['validation_error'][:512], retry=request['correction_number'])
+    if 'seed_patch' in request:
+        patch = request['seed_patch']
+        data.update(pending=patch['pending'], locked_objects=patch['objects'],
+                    locked_deferred=patch['deferred'])
+        # Keep the original sheets and their addresses. Limit repeated geometry
+        # to the disputed targets; the locked groups already give visual anchors.
+        pending = {(f, n) for f, n in patch['pending']}
+        for frame in frames:
+            fid = frame['frame_id']
+            frame['geometry_mm'] = [g for g in frame['geometry_mm'] if (fid, g[0]) in pending]
+        data.pop('surface_pairs')
+        return (PATCH_PROMPT + (CLOUD_RULE if grid else '') + INSTANCE_CHECK + PARENT_RULE +
+                sibling_rule + json.dumps(data, separators=(',', ':')))
     return (PROMPT + (CLOUD_RULE if grid else '') + INSTANCE_CHECK + PARENT_RULE + sibling_rule +
             'In each frame shared is keyed by the displayed target number. The amber '
             'P-number on a tile shows the largest other contribution, not the answer.\n' +
             json.dumps(data, separators=(',',':')))
 
 
+PATCH_PROMPT = """Repair ONLY pending [frame_id, target_number] entries within this parent.
+Full RGB images and numbered sheets provide context. The tinted pixels on the right
+are the target; numbers restart in each frame. Geometry rows give number, median
+XYZ, p05, p95, point count and depth in mm, optionally a grid address.
+The locked_objects list is numbered from 1 in array order. Its masks and
+locked_deferred are read-only [frame_id,[target numbers]] groups. Keep each
+must_agree pair together. Return exactly one row per pending entry, never repeat
+locked targets. Choose an existing object by its 1-based index, or the string
+"deferred" for mixed, ambiguous or unsupported targets. Do not invent a match.
+For a clearly distinct new object, use the next index and append its metadata
+to new_objects in order: name, description, disposition (indoor or exclude_outdoor)
+and disposition_reason. Only explicitly exterior objects may be excluded.
+Return ONLY JSON, with exact frame strings and integer target numbers. Example:
+{"request_sha":"...","updates":[["000001",3,1],["000003",5,"deferred"]],"new_objects":[]}
+"""
+
+
+def _seed_patch(request, response):
+    """Keep unambiguous claims from ONE bound reply. Never align IDs across retries."""
+    if (not isinstance(response, dict) or set(response) != {'request_sha','objects','deferred'}
+            or response['request_sha'] != request['request_sha']
+            or not isinstance(response['objects'], list) or not response['objects']):
+        return None
+    address = {(m['frame_id'], m['mask_uid']): (m['frame_id'], m['display_label'])
+               for view in request['views'] for m in view['mask_table']}
+    claims = {key: [] for key in address.values()}
+    objects = response['objects']
+    for index, obj in enumerate(objects + [{'masks': response['deferred']}], 1):
+        if not isinstance(obj, dict) or not isinstance(obj.get('masks'), list):
+            return None
+        if index <= len(objects):
+            fields = {'name', 'description', 'disposition', 'disposition_reason'}
+            if (set(obj) != fields | {'masks'} or not obj['masks']
+                    or any(not isinstance(obj[k], str) or not obj[k].strip() for k in fields)
+                    or obj['disposition'] not in ('indoor', 'exclude_outdoor')
+                    or obj['name'].lower() in {'remain','unresolved','mixed','uncertain','unknown'}):
+                return None
+        for group in obj['masks']:
+            if (not isinstance(group,list) or len(group)!=2 or not isinstance(group[0],str)
+                    or not isinstance(group[1],list) or not group[1]):
+                return None
+            for n in group[1]:
+                key = (group[0], n)
+                if type(n) is not int or key not in claims:
+                    return None
+                claims[key].append(index)
+    pending = {key for key, ids in claims.items() if len(ids) != 1}
+    for pair in request['same_frame_raw_overlap']:
+        if pair['must_agree']:
+            keys = [address[pair['frame_id'], uid] for uid in pair['mask_uids']]
+            if len({claims[k][0] for k in keys if len(claims[k]) == 1}) > 1:
+                pending.update(keys)
+    if not pending or len(pending) == len(claims):
+        return None
+    def locked(groups):
+        return [[fid, keep] for fid, nums in groups
+                if (keep := [n for n in nums if (fid,n) not in pending])]
+    return {'pending': [list(k) for k in sorted(pending)],
+            'objects': [{**obj, 'masks': locked(obj['masks'])} for obj in objects],
+            'deferred': locked(response['deferred'])}
+
+
+def _merge_patch(request, response):
+    from copy import deepcopy
+    if (not isinstance(response, dict) or set(response) != {'request_sha','updates','new_objects'}
+            or response['request_sha'] != request['request_sha']
+            or not isinstance(response['updates'],list) or not isinstance(response['new_objects'],list)):
+        raise ValueError('Invalid seed patch binding or schema')
+    patch = deepcopy(request['seed_patch'])
+    pending = set(map(tuple, patch['pending']))
+    objects = patch['objects']
+    for obj in response['new_objects']:
+        if not isinstance(obj,dict) or set(obj) != {'name','description','disposition','disposition_reason'}:
+            raise ValueError('Invalid new seed object')
+        objects.append({**obj, 'masks':[]})
+    for row in response['updates']:
+        if (not isinstance(row,list) or len(row)!=3 or not isinstance(row[0],str)
+                or type(row[1]) is not int or tuple(row[:2]) not in pending):
+            raise ValueError('Expected a pending address exactly once; locked targets cannot change')
+        fid, n, owner = row
+        pending.remove((fid,n))
+        if owner == 'deferred':
+            groups = patch['deferred']
+        elif type(owner) is int and 1 <= owner <= len(objects):
+            groups = objects[owner-1]['masks']
+        else:
+            raise ValueError('Unknown seed patch owner')
+        groups.append([fid,[n]])
+    if pending:
+        raise ValueError('Missing seed patch targets: '+str(sorted(pending)[:20]))
+    # Reject ungrounded new IDs; keep original index slots until normalization.
+    if any(not o['masks'] for o in objects[len(request['seed_patch']['objects']):]):
+        raise ValueError('Unsupported new seed object')
+    return {'request_sha': request['request_sha'], 'objects':objects,
+            'deferred':patch['deferred']}
+
+
 def normalize(request, response):
+    if 'seed_patch' in request:
+        response = _merge_patch(request, response)
     if not isinstance(response,dict) or set(response) != {'request_sha','objects','deferred'}:
         raise ValueError('Expected request_sha, objects and deferred')
     if response['request_sha'] != request['request_sha'] or not isinstance(response['objects'],list):
@@ -556,6 +668,9 @@ def normalize(request, response):
             raise ValueError('Invalid object fields')
         eid = f"p{request['parent_id']}:e{n:02d}"
         frames = consume(obj['masks'], eid)
+        if 'seed_patch' in request and not frames:
+            # Its only claims were disputed. Do not renumber other locked IDs.
+            continue
         entities.append({**{k:v for k,v in obj.items() if k!='masks'},
                          'entity_id':eid, 'evidence_frame_ids':frames})
     consume(response['deferred'], None)
@@ -695,17 +810,34 @@ def plan(inventory, parent_id, selection, context, out, maximum):
 def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
     from .fine_mask_review import request_json, FineResponseInvalid, MAXIMUM_SEED_CORRECTIONS
     base,images,views = plan(inventory,parent_id,selection,context,out,maximum)
-    history, current = [], base
-    for attempt in range(MAXIMUM_SEED_CORRECTIONS+1):
-        folder = out if not attempt else out/'corrections'/str(attempt)
+    out = Path(out)
+    history, current, folder = [], base, out
+    # Finish replaying existing full corrections before issuing any new request.
+    # Old receipts are immutable; incremental calls have a separate bounded path.
+    full_retries = patch_retries = 0
+    while True:
         try:
             req,res,obs = request_json(settings,current,PROMPT,images,views,folder,validate,normalize)
         except FineResponseInvalid as exc:
             history.extend(exc.observations)
-            if attempt==MAXIMUM_SEED_CORRECTIONS:
-                raise ValueError(f'SEED_CORRECTION_EXHAUSTED: {folder}; {exc}') from exc
-            current = {**base,'kind':'fine_seed_correction','correction_number':attempt+1,
+            legacy = out/'corrections'/str(full_retries+1)
+            patch = current.get('seed_patch')
+            if patch is None and not (legacy/'request.json').is_file():
+                patch = _seed_patch(exc.request, exc.response)
+            current = {**base,'kind':'fine_seed_correction',
                        'previous_call':exc.call_ref,'validation_error':str(exc)}
+            if patch is not None:
+                if patch_retries >= MAXIMUM_SEED_CORRECTIONS:
+                    raise ValueError(f'SEED_PATCH_EXHAUSTED: {folder}; {exc}') from exc
+                patch_retries += 1
+                current.update(seed_patch=patch, correction_number=patch_retries)
+                folder = out/'patches'/str(patch_retries)
+            else:
+                if full_retries >= MAXIMUM_SEED_CORRECTIONS:
+                    raise ValueError(f'SEED_CORRECTION_EXHAUSTED: {folder}; {exc}') from exc
+                full_retries += 1
+                current.update(correction_number=full_retries)
+                folder = legacy
             continue
         return dict(parent_id=int(parent_id),seed_frames=req['seed_frames'],entities=res['entities'],
                     labels=validate(req,res),deferred=res['deferred'],request_sha=req['request_sha'],
