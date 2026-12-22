@@ -507,11 +507,16 @@ def main():
     if joint and phase=='seeds':
         if args.seed_max_mib < 1:parser.error('--seed-max-mib must be positive')
         frozen=out/'seeds_binding.json'
-        if not frozen.exists() or 'seed_max_mib' in read(frozen)['inputs']:
+        prior_inputs=read(frozen)['inputs'] if frozen.exists() else None
+        if prior_inputs is None or 'seed_max_mib' in prior_inputs:
             inputs['seed_max_mib']=args.seed_max_mib
-            if not frozen.exists() or 'seed_selection' in read(frozen)['inputs']:
+            if prior_inputs is None or 'seed_selection' in prior_inputs:
                 from realsg.fine_view_selection import ADAPTIVE_POLICY
-                inputs['seed_selection']=ADAPTIVE_POLICY
+                # Completed tables keep their recorded policy. Unfinished stages
+                # still require an exact binding before any paid call.
+                inputs['seed_selection']=(prior_inputs['seed_selection']
+                    if prior_inputs is not None and (out/'seeds_completion.json').exists()
+                    else ADAPTIVE_POLICY)
             inputs['implementation'].append(asset(SCRIPT/'realsg/fine_seed_pages.py'))
     if joint and phase in {'seeds','review'}:
         from realsg.fine_seed_pages import PROTOCOL

@@ -779,11 +779,13 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     # Requests bound before adaptive selection used the historical 8 MiB ceiling.
     adaptive=selection.get('policy',{}).get('adaptive',False)
     maximum=min(configured_maximum,(48 if adaptive else 8)*1024**2)
+    from .fine_view_selection import ADAPTIVE_POLICY
+    minimum = ADAPTIVE_POLICY['minimum_views'] if adaptive else 1
+    frames = list(selection['frames'])
+    if len(frames) < minimum or len(set(frames)) != len(frames):
+        raise ValueError(f'Parent {parent_id} requires at least {minimum} distinct seed frames. No request sent.')
     images_dir = out/'images'
     images_dir.mkdir(parents=True,exist_ok=True)
-    frames = list(selection['frames'])
-    if not frames:
-        raise ValueError('No seed frames for supported parent')
     records = [m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]
     overlap = seed_raw_overlap(records)
     from .fine_mask_inventory import rows_of
@@ -862,9 +864,9 @@ def plan(inventory, parent_id, selection, context, out, maximum):
                     if quality and ref['path'] != source and ref['path'] not in used:
                         Path(ref['path']).unlink(missing_ok=True)
                 return payload, images, selected
-        if len(frames)==1:
-            raise ValueError(f'Anchor {frames[0]} alone needs {bound} bytes including reserves at JPEG 80; '
-                             f'increase --seed-max-mib (limit {maximum} bytes); no request sent')
+        if len(frames) <= minimum:
+            raise ValueError(f'Parent {parent_id} cannot fit the minimum {minimum} seed frame(s) '
+                             f'at JPEG 80 ({bound} bytes including reserves, limit {maximum}). No request sent.')
         remove = least_useful(frames,cells if adaptive else supports,selection['selected_quality'])
         dropped.append(remove)
         frames.remove(remove)

@@ -17,11 +17,12 @@ POLICY = {'maximum_views': 12, 'coverage_views': 6, 'density_tie_fraction': .05,
 # Keep the historical policy for legacy requests and the inventory contract.
 ADAPTIVE_POLICY = {k:v for k,v in POLICY.items() if k not in
                    ('max_extra_image_ratio','minimum_gain','repeat_target','repeat_weight')}
-ADAPTIVE_POLICY.update(adaptive=True, maximum_views=24, minimum_views=2, coverage_bands=[.50,.75,.90])
+ADAPTIVE_POLICY.update(adaptive=True, maximum_views=24, minimum_views=3,
+                       coverage_target=.80, coverage_bands=[.50,.75,.80])
 
 
 def _eligible(covered, new, second, detailed):
-    """Fractions of the parent's supported cells, after the anchor pair."""
+    """Fractions of the parent's supported cells, after the initial three views."""
     low, medium, target = ADAPTIVE_POLICY['coverage_bands']
     if covered < low:
         return new >= .005
@@ -67,6 +68,10 @@ def select_views(inventory,parent_id,maximum=None,*,adaptive=True):
         fid=m['frame_id'];byframe.setdefault(fid,[]).append(rows_of(m))
         with np.load(m['support']['path'],allow_pickle=False) as support:
             if 'pixel_index' in support.files:pixels.setdefault(fid,[]).append(support['pixel_index'].copy())
+    minimum=policy['minimum_views'] if adaptive else 1
+    if adaptive and min(len(byframe),int(maximum))<minimum:
+        raise ValueError(f'Parent {parent_id} needs {minimum} distinct seed frames, '
+                         f'found {len(byframe)} with limit {maximum}. No request sent.')
     if not byframe or int(maximum)<=0:return [],{'frames':[],'reason':'no_candidate_views','stop_reason':'no_candidate_views'}
     fids=sorted(byframe);supports=[np.unique(np.concatenate(byframe[f])) for f in fids]
     union=np.unique(np.concatenate(supports));local=[np.searchsorted(union,r) for r in supports]
@@ -174,6 +179,18 @@ def select_views(inventory,parent_id,maximum=None,*,adaptive=True):
                 gain=float(np.maximum(quality[i]-covered[local[i]],0)@rowweight[local[i]])+diversity(selected+[i])-olddiv
                 score=gain*(.85+.15*link)
             options.append((score,int(size[i]),-i,i,new,change,link))
+        # Only relax the filters if the initial three cannot otherwise be filled.
+        # Keep distinct frame IDs and do not credit nearby poses as independent.
+        fallback=not options and adaptive and len(selected)<minimum
+        if fallback:
+            def preference(i):
+                return (quality[i]>=policy['minimum_quality'], not close[i,selected].any(),
+                        float(gains[i]), float(quality[i]), int(size[i]), -i)
+            i=max((j for j in range(len(fids)) if j not in selected),key=preference)
+            new=int(np.count_nonzero(~seen[local[i]]))
+            change=min(float(pairchange[i,j]) for j in selected)
+            link=max(float(overlap[i,j]) for j in selected)
+            options.append((float(gains[i]),int(size[i]),-i,i,new,change,link))
         if not options:
             reason='low_gain' if best_remaining is not None else 'no_eligible_view';break
         choice=max(options)
@@ -192,6 +209,7 @@ def select_views(inventory,parent_id,maximum=None,*,adaptive=True):
                'quality':float(quality[i]),'marginal_gain':float(gains[i]),
                'new_cells':int(first[i]),'second_view_cells':int(repeat[i]),
                'coverage':float(np.mean(hits>0)),'repeat_coverage':float(np.mean(hits>=2))}
+        if fallback:entry['minimum_views_fallback']=True
         (context if extra else trace).append(entry)
         best_remaining=None
     frames=[fids[i] for i in selected];covered=np.unique(np.concatenate([supports[i] for i in selected]))

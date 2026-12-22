@@ -67,19 +67,25 @@ def validate_inventory(inventory, coarse_owner, rows_loader=rows_of):
     return covered
 
 def leaf_indices(masks):
-    """Only original leaf contours; equal masks deduplicate, no synthetic remainder."""
-    areas=np.asarray([np.count_nonzero(m) for m in masks]);order=sorted(range(len(masks)),key=lambda i:(int(areas[i]),i))
-    leaves=[]
-    for i in order:
-        if areas[i]==0:continue
-        # A proper nested child makes this a hierarchy container, not a minimal mask.
-        container=False
-        for j in leaves:
-            if areas[j]>areas[i]:continue
-            if np.count_nonzero(np.asarray(masks[j],bool)&~np.asarray(masks[i],bool))==0:
-                container=True;break
-        if not container:leaves.append(i)
+    """Keep minimal nonempty masks, breaking equal-mask ties by input order."""
+    areas = [np.count_nonzero(mask) for mask in masks]
+    leaves = []
+    # A container must include at least the first pixel of the smaller mask.
+    # This cheap necessary condition avoids most full-resolution comparisons.
+    first_pixel = np.empty(len(masks), dtype=np.intp)
+    for i in sorted(range(len(masks)), key=areas.__getitem__):
+        if not areas[i]:
+            continue
+        current = np.asarray(masks[i], dtype=bool).ravel()
+        for index in np.flatnonzero(current[first_pixel[:len(leaves)]]):
+            leaf = np.asarray(masks[leaves[index]], dtype=bool).ravel()
+            if current[leaf].all():
+                break
+        else:
+            first_pixel[len(leaves)] = current.argmax()
+            leaves.append(i)
     return leaves
+
 
 def sibling_evidence(row, uids):
     """Translate local output indices to stable mask UIDs before parent clipping."""
