@@ -547,26 +547,55 @@ Return ONLY JSON, with exact frame strings and integer target numbers. Example:
 """
 
 
-def _seed_patch(request, response):
-    """Keep unambiguous claims from ONE bound reply. Never align IDs across retries."""
-    if (not isinstance(response, dict) or set(response) != {'request_sha','objects','deferred'}
-            or response['request_sha'] != request['request_sha']
-            or not isinstance(response['objects'], list) or not response['objects']):
-        return None
+def _valid_object(obj):
+    fields = {'name', 'description', 'disposition', 'disposition_reason'}
+    return (isinstance(obj, dict) and set(obj) == fields
+            and all(isinstance(obj[k], str) and obj[k].strip() for k in fields)
+            and obj['disposition'] in ('indoor', 'exclude_outdoor')
+            and obj['name'].lower() not in {'remain', 'unresolved', 'mixed', 'uncertain', 'unknown'})
+
+
+def _pending_targets(request, claims):
+    """Detect conflicting owners even across a missing link in a must-agree chain."""
     address = {(m['frame_id'], m['mask_uid']): (m['frame_id'], m['display_label'])
                for view in request['views'] for m in view['mask_table']}
-    claims = {key: [] for key in address.values()}
+    neighbors = {key: set() for key in address.values()}
+    for pair in request['same_frame_raw_overlap']:
+        if pair['must_agree']:
+            a, b = (address[pair['frame_id'], uid] for uid in pair['mask_uids'])
+            neighbors[a].add(b)
+            neighbors[b].add(a)
+    pending = {key for key, ids in claims.items() if len(ids) != 1}
+    seen = set()
+    for key, links in neighbors.items():
+        if not links or key in seen:
+            continue
+        component, stack = set(), [key]
+        while stack:
+            node = stack.pop()
+            if node not in component:
+                component.add(node)
+                stack.extend(neighbors[node] - component)
+        seen.update(component)
+        if len({claims[k][0] for k in component if len(claims[k]) == 1}) > 1:
+            pending.update(component)
+    return pending
+
+
+def _seed_patch(request, response):
+    """Keep unambiguous claims from one bound reply, never from unrelated retries."""
+    if (not isinstance(response, dict) or set(response) != {'request_sha','objects','deferred'}
+            or response['request_sha'] != request['request_sha']
+            or not isinstance(response['objects'], list)):
+        return None
+    claims = {(m['frame_id'], m['display_label']): []
+              for view in request['views'] for m in view['mask_table']}
     objects = response['objects']
     for index, obj in enumerate(objects + [{'masks': response['deferred']}], 1):
         if not isinstance(obj, dict) or not isinstance(obj.get('masks'), list):
             return None
-        if index <= len(objects):
-            fields = {'name', 'description', 'disposition', 'disposition_reason'}
-            if (set(obj) != fields | {'masks'} or not obj['masks']
-                    or any(not isinstance(obj[k], str) or not obj[k].strip() for k in fields)
-                    or obj['disposition'] not in ('indoor', 'exclude_outdoor')
-                    or obj['name'].lower() in {'remain','unresolved','mixed','uncertain','unknown'}):
-                return None
+        if index <= len(objects) and not _valid_object({k:v for k,v in obj.items() if k!='masks'}):
+            return None
         for group in obj['masks']:
             if (not isinstance(group,list) or len(group)!=2 or not isinstance(group[0],str)
                     or not isinstance(group[1],list) or not group[1]):
@@ -576,14 +605,13 @@ def _seed_patch(request, response):
                 if type(n) is not int or key not in claims:
                     return None
                 claims[key].append(index)
-    pending = {key for key, ids in claims.items() if len(ids) != 1}
-    for pair in request['same_frame_raw_overlap']:
-        if pair['must_agree']:
-            keys = [address[pair['frame_id'], uid] for uid in pair['mask_uids']]
-            if len({claims[k][0] for k in keys if len(claims[k]) == 1}) > 1:
-                pending.update(keys)
-    if not pending or len(pending) == len(claims):
+    pending = _pending_targets(request, claims)
+    if 'seed_patch' in request:
+        # An inconsistent new answer cannot reopen a previously locked target.
+        pending.intersection_update(map(tuple, request['seed_patch']['pending']))
+    if not pending:
         return None
+
     def locked(groups):
         return [[fid, keep] for fid, nums in groups
                 if (keep := [n for n in nums if (fid,n) not in pending])]
@@ -592,7 +620,7 @@ def _seed_patch(request, response):
             'deferred': locked(response['deferred'])}
 
 
-def _merge_patch(request, response):
+def _merge_patch(request, response, *, partial=False):
     from copy import deepcopy
     if (not isinstance(response, dict) or set(response) != {'request_sha','updates','new_objects'}
             or response['request_sha'] != request['request_sha']
@@ -602,7 +630,7 @@ def _merge_patch(request, response):
     pending = set(map(tuple, patch['pending']))
     objects = patch['objects']
     for obj in response['new_objects']:
-        if not isinstance(obj,dict) or set(obj) != {'name','description','disposition','disposition_reason'}:
+        if not _valid_object(obj):
             raise ValueError('Invalid new seed object')
         objects.append({**obj, 'masks':[]})
     for row in response['updates']:
@@ -610,7 +638,8 @@ def _merge_patch(request, response):
                 or type(row[1]) is not int or tuple(row[:2]) not in pending):
             raise ValueError('Expected a pending address exactly once; locked targets cannot change')
         fid, n, owner = row
-        pending.remove((fid,n))
+        if not partial:
+            pending.remove((fid,n))
         if owner == 'deferred':
             groups = patch['deferred']
         elif type(owner) is int and 1 <= owner <= len(objects):
@@ -618,13 +647,37 @@ def _merge_patch(request, response):
         else:
             raise ValueError('Unknown seed patch owner')
         groups.append([fid,[n]])
-    if pending:
+    if pending and not partial:
         raise ValueError('Missing seed patch targets: '+str(sorted(pending)[:20]))
     # Reject ungrounded new IDs; keep original index slots until normalization.
     if any(not o['masks'] for o in objects[len(request['seed_patch']['objects']):]):
         raise ValueError('Unsupported new seed object')
     return {'request_sha': request['request_sha'], 'objects':objects,
             'deferred':patch['deferred']}
+
+
+def _next_patch(request, response):
+    previous = request.get('seed_patch')
+    if previous is None:
+        patch = _seed_patch(request, response)
+        if patch is not None:
+            return patch
+        # No trustworthy partition (e.g. malformed JSON or wrong SHA). Never
+        # infer owners or silently defer masks; use the same bounded update API.
+        return dict(objects=[], deferred=[], pending=sorted(
+            [m['frame_id'], m['display_label']] for v in request['views'] for m in v['mask_table']))
+    try:
+        merged = _merge_patch(request, response, partial=True)
+    except ValueError:
+        return previous
+    patch = _seed_patch(request, merged)
+    if patch is None or len(patch['pending']) >= len(previous['pending']):
+        return previous
+    # Only new, supported identities may become anchors. The prior ID slots
+    # (including disputed, empty ones) always keep their original numbering.
+    n = len(previous['objects'])
+    patch['objects'][n:] = [o for o in patch['objects'][n:] if o['masks']]
+    return patch
 
 
 def normalize(request, response):
@@ -807,37 +860,56 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     raise ValueError('No seed frames for supported parent')
 
 
+def _has_full_reply(folder):
+    """Only replay a legacy correction if dispatch can consume a saved answer."""
+    from .multiview_targets import remote_failure
+    if not (folder/'request.json').is_file():
+        return False
+    if (folder/'response.json').is_file():
+        return True
+    for path in sorted((folder/'calls').glob('*.json')):
+        receipt = json.loads(path.read_text())
+        if receipt['status'] == 'dispatched':
+            raise RuntimeError('Unresolved paid seed correction; refusing duplicate payment: '+str(path))
+        if receipt['status'] == 'response' and not remote_failure(receipt['response']):
+            return True
+    return False
+
+
 def request_objects(inventory,parent_id,settings,out,selection,context,maximum):
     from .fine_mask_review import request_json, FineResponseInvalid, MAXIMUM_SEED_CORRECTIONS
     base,images,views = plan(inventory,parent_id,selection,context,out,maximum)
     out = Path(out)
     history, current, folder = [], base, out
-    # Finish replaying existing full corrections before issuing any new request.
-    # Old receipts are immutable; incremental calls have a separate bounded path.
+    # Old full replies are replay-only. Never start another full correction.
     full_retries = patch_retries = 0
     while True:
         try:
             req,res,obs = request_json(settings,current,PROMPT,images,views,folder,validate,normalize)
         except FineResponseInvalid as exc:
             history.extend(exc.observations)
-            legacy = out/'corrections'/str(full_retries+1)
-            patch = current.get('seed_patch')
-            if patch is None and not (legacy/'request.json').is_file():
-                patch = _seed_patch(exc.request, exc.response)
+            previous = current.get('seed_patch')
             current = {**base,'kind':'fine_seed_correction',
                        'previous_call':exc.call_ref,'validation_error':str(exc)}
-            if patch is not None:
-                if patch_retries >= MAXIMUM_SEED_CORRECTIONS:
-                    raise ValueError(f'SEED_PATCH_EXHAUSTED: {folder}; {exc}') from exc
-                patch_retries += 1
-                current.update(seed_patch=patch, correction_number=patch_retries)
-                folder = out/'patches'/str(patch_retries)
-            else:
-                if full_retries >= MAXIMUM_SEED_CORRECTIONS:
-                    raise ValueError(f'SEED_CORRECTION_EXHAUSTED: {folder}; {exc}') from exc
+            legacy = out/'corrections'/str(full_retries+1)
+            if (previous is None and full_retries < MAXIMUM_SEED_CORRECTIONS
+                    and _has_full_reply(legacy)):
                 full_retries += 1
-                current.update(correction_number=full_retries)
+                current['correction_number'] = full_retries
                 folder = legacy
+                continue
+            if patch_retries >= MAXIMUM_SEED_CORRECTIONS:
+                raise ValueError(f'SEED_PATCH_EXHAUSTED: {folder}; {exc}') from exc
+            patch_retries += 1
+            folder = out/'patches'/str(patch_retries)
+            patch = _next_patch(exc.request, exc.response)
+            # Older second patches re-asked the entire first pending set. Only
+            # reproduce that exact state for an already bound request on disk.
+            if previous is not None and (folder/'request.json').is_file():
+                saved = json.loads((folder/'request.json').read_text())['request']
+                if saved.get('seed_patch') == previous:
+                    patch = previous
+            current.update(seed_patch=patch, correction_number=patch_retries)
             continue
         return dict(parent_id=int(parent_id),seed_frames=req['seed_frames'],entities=res['entities'],
                     labels=validate(req,res),deferred=res['deferred'],request_sha=req['request_sha'],
