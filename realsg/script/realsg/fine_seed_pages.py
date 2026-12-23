@@ -478,8 +478,15 @@ def grid_address(median, grid):
     return ''.join(map(str, digits.clip(0, 9)))
 
 
+CABINET_DOOR_CHECK = (
+    'For rows of adjoining, similar-looking cabinet doors, use seams, hinges and handles '
+    'across all views to count the distinct visible doors and give each one a stable ID '
+    'without merging neighbors or counting any door twice.\n')
+
+
 def public_text(request):
     from .fine_mask_review import INSTANCE_CHECK
+    instance_check = INSTANCE_CHECK + (CABINET_DOOR_CHECK if request.get('cabinet_door_check') else '')
     grid = request.get('seed_cloud')
     frames = []
     for view in request['views']:
@@ -529,9 +536,9 @@ def public_text(request):
             fid = frame['frame_id']
             frame['geometry_mm'] = [g for g in frame['geometry_mm'] if (fid, g[0]) in pending]
         data.pop('surface_pairs')
-        return (PATCH_PROMPT + (CLOUD_RULE if grid else '') + INSTANCE_CHECK + PARENT_RULE +
+        return (PATCH_PROMPT + (CLOUD_RULE if grid else '') + instance_check + PARENT_RULE +
                 sibling_rule + json.dumps(data, separators=(',', ':')))
-    return (PROMPT + (CLOUD_RULE if grid else '') + INSTANCE_CHECK + PARENT_RULE + sibling_rule +
+    return (PROMPT + (CLOUD_RULE if grid else '') + instance_check + PARENT_RULE + sibling_rule +
             'In each frame shared is keyed by the displayed target number. The amber '
             'P-number on a tile shows the largest other contribution, not the answer.\n' +
             json.dumps(data, separators=(',',':')))
@@ -810,6 +817,9 @@ def plan(inventory, parent_id, selection, context, out, maximum):
         _, cell = np.unique(np.floor(points[union] / selection['policy']['cell_size_m']).astype(np.int64),
                             axis=0, return_inverse=True)
         cells = {f:np.unique(cell.ravel()[np.searchsorted(union, r)]) for f,r in supports.items()}
+    # Keep the original prompt when reopening a bound request and its corrections.
+    prior = out/'request.json'
+    check_doors = not prior.exists() or json.loads(prior.read_text())['request'].get('cabinet_door_check')
     dropped = []
     while frames:
         selected = [views[f] for f in frames]
@@ -820,6 +830,8 @@ def plan(inventory, parent_id, selection, context, out, maximum):
                        views=[{k:v for k,v in view.items() if k!='images'} for view in selected],
                        masks=[m for m in records if m['frame_id'] in frames],
                        same_frame_raw_overlap=[p for p in overlap if p['frame_id'] in frames])
+        if check_doors:
+            request['cabinet_door_check'] = True
         rows = np.unique(np.concatenate([supports[f] for f in frames]))
         grid, sheet = cloud_sheet(points, colors, rows, images_dir/f'seed_cloud_{len(frames)}.png')
         # Keep the RGB and numbered sheets at the best available quality. Omit the
