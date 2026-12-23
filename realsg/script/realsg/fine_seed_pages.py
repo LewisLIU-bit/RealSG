@@ -770,14 +770,14 @@ def encode(ref, quality, folder):
     return asset(dst)
 
 
-def least_useful(frames, supports, quality):
+def least_useful(frames, supports, quality, protected=1):
     # Recompute marginal loss after every removal; never discard the initial anchor.
     unique, counts = np.unique(np.concatenate([supports[f] for f in frames]), return_counts=True)
     def score(fid):
         hits = counts[np.searchsorted(unique, supports[fid])]
         loss = np.count_nonzero(hits==1) + .5*np.count_nonzero(hits==2)
         return loss*quality[fid], quality[fid], -frames.index(fid)
-    return min(frames[1:], key=score)
+    return min(frames[protected:], key=score)
 
 
 def plan(inventory, parent_id, selection, context, out, maximum):
@@ -874,7 +874,9 @@ def plan(inventory, parent_id, selection, context, out, maximum):
         if len(frames) <= minimum:
             raise ValueError(f'Parent {parent_id} cannot fit the minimum {minimum} seed frame(s) '
                              f'at JPEG 80 ({bound} bytes including reserves, limit {maximum}). No request sent.')
-        remove = least_useful(frames,cells if adaptive else supports,selection['selected_quality'])
+        # Preserve the anchor and both complementary detail views under size pressure.
+        remove = least_useful(frames, cells if adaptive else supports,
+                              selection['selected_quality'], protected=minimum)
         dropped.append(remove)
         frames.remove(remove)
 
