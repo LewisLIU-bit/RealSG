@@ -346,11 +346,12 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--seed-max-mib', type=int, default=48,
+    parser.add_argument('--seed-max-mib', type=int, default=None,
         help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument('--max-frames', type=int, help='Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.')
     parser.add_argument('--input-cache-root', help='Decoded ARKitScenes/ScanNet/MultiScan cache outside the repository; inherited by every scene')
-    parser.add_argument('--scene', nargs=2, action='append', metavar=('INPUT', 'OUTPUT'), required=True)
+    from realsg import queue_batch
+    queue_batch.add_options(parser)
     parser.add_argument('--local-work-root', help='SSD checkpoint root; native Ubuntu runs without root, WSL retains its ext4 bind workflow')
     parser.add_argument('--archive-root', help='Final product collection; completed SSD builds are archived automatically')
     parser.add_argument('--resume', action='store_true', help='Resume frozen runs; new scans start normally')
@@ -359,10 +360,40 @@ def main(argv=None):
     parser.add_argument('--min-free-memory-gb', type=float, default=2.0)
     parser.add_argument('--min-free-gpu-gb', type=float, default=1.0)
     parser.add_argument('--resource-poll-seconds', type=float, default=15.0)
-    parser.add_argument('--queue-mode',choices=['serial','overlap'],default='serial',
+    parser.add_argument('--queue-mode',choices=['serial','overlap'],default=None,
                         help='serial keeps one scene active; overlap prestarts the successor when targets or fine_seeds starts')
     parser.add_argument('--max-active-scenes',type=int,choices=[1,2],help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.arkit_all:
+        try:
+            queue_batch.download_all(args)
+        except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+        return 0
+    if args.batch:
+        if args.max_active_scenes is not None:
+            parser.error('Use --queue-mode with --batch')
+        if ((args.max_frames is not None and args.max_frames < 2)
+                or (args.seed_max_mib is not None and not 1 <= args.seed_max_mib <= 48)
+                or min(args.min_free_memory_gb, args.min_free_gpu_gb) < 0 or args.resource_poll_seconds <= 0):
+            parser.error('Invalid batch budget or resource limits')
+        try:
+            expanded = queue_batch.resolve(args)
+        except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
+            parser.error(str(error))
+        if expanded is None:
+            return 0
+        # Let the regular monitor discover the same explicit native queue paths.
+        if argv is None:
+            os.execv(sys.executable, [sys.executable, '-B', str(Path(__file__).resolve()), *expanded])
+        return main(expanded)
+    if (args.plan_only or args.download_only or args.download or args.data_root is not None
+            or args.arkit_groups is not None or args.batch_seed is not None):
+        parser.error('Batch options require --batch')
+    if args.seed_max_mib is None:
+        args.seed_max_mib = 48
+    if args.queue_mode is None:
+        args.queue_mode = 'serial'
     if args.seed_max_mib < 1:
         parser.error('--seed-max-mib must be a positive integer')
     if args.max_active_scenes is not None:

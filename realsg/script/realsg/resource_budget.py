@@ -45,19 +45,24 @@ def _signal_process_tree(root, sig):
 # budget these phases like segmentation, not like an API-only planner.
 # Fine export retains its parent arrays while a nested DINO worker runs;
 # reserve the combined tree, including its GPU, rather than a PLY writer alone.
-BASE = {'source':(4,2),'normals':(2,0),'superpoints':(3,0),
-        'amg':(5,5),'segmentation':(8,4),'plan':(8,0),'dino_visual':(3,3),
-        'targets':(2,0),'attributes':(8,2),'consensus':(2,0),
-        'coarse_review':(8,2),'semantic_growth':(8,2),'final_object_refinement':(8,2),
-        'fine_seeds':(5,0),'fine_match':(7,6),'fine_review':(7,6),
+BASE = {'source':(5,2),'normals':(2,0),'superpoints':(4,0),
+        'amg':(6,5),'segmentation':(13,4),'plan':(10,0),'dino_visual':(5,3),
+        'targets':(2,0),'attributes':(10,2),'consensus':(10,2),
+        'coarse_review':(10,2),'semantic_growth':(10,2),'final_object_refinement':(10,2),
+        'fine_seeds':(6,0),'fine_match':(9,6),'fine_review':(9,6),
         'fine_point_grow':(2,0),'fine_point_review':(2,0),
-        'fine_partition':(5,1),'fine_consensus':(4,1),'fine_joint':(2,0),
-        'fine_assembly':(4,1),'fine_export':(10,3),'scene_relations':(3,0),'product':(3,0)}
+        'fine_partition':(6,1),'fine_consensus':(5,1),'fine_joint':(3,0),
+        'fine_assembly':(5,1),'fine_export':(12,3),'scene_relations':(4,0),'product':(4,0)}
 
 
 # Only targets is a verified API/image-transport worker. Mixed local/model
 # phases (including semantic_growth, consensus and fine assembly) stay heavy.
 API_STAGES = frozenset({'targets'})
+HEAVY_STAGES = frozenset({
+    'segmentation','plan','dino_visual','attributes','consensus',
+    'coarse_review','semantic_growth','final_object_refinement',
+    'fine_match','fine_review','fine_partition','fine_consensus',
+    'fine_assembly','fine_export'})
 # fine_seeds is a handoff point. Once the elder scene reaches it, a younger
 # scene may start its next stage while the elder waits for the seed response.
 YIELD_STAGES = API_STAGES | frozenset({'fine_seeds'})
@@ -79,6 +84,18 @@ def snapshot():
         if values:gpu=min(values)
     except (OSError,ValueError,subprocess.SubprocessError):pass
     return ram,gpu
+
+
+def memory_pressure():
+    try:
+        values = {}
+        for line in Path('/proc/pressure/memory').read_text().splitlines():
+            name, rest = line.split(None, 1)
+            values[name] = float(next(x.split('=')[1] for x in rest.split()
+                                      if x.startswith('avg10=')))
+        return values.get('some', 0.0), values.get('full', 0.0)
+    except (OSError, StopIteration, ValueError):
+        return 0.0, 0.0
 
 
 def total_capacity():
@@ -112,6 +129,45 @@ def process_ram(pid):
     return sum(rss.get(p,0) for p in chosen)
 
 
+def global_realsg_rss():
+    """RSS of all active RealSG worker trees visible to this user.
+
+    Stage leases can disappear when a worker is interrupted between its
+    checkpoint and broker disconnect. Counting the process trees independently
+    prevents a new heavy stage from being admitted on top of such an orphan.
+    """
+    roots = []
+    for path in Path('/proc').glob('[0-9]*'):
+        try:
+            args = (path / 'cmdline').read_bytes().decode(errors='replace').split('\0')
+        except OSError:
+            continue
+        if any(('run_scene.py' in arg or arg.endswith('/stages/pipeline.py')) for arg in args):
+            try:
+                roots.append(int(path.name))
+            except ValueError:
+                pass
+    if not roots:
+        return 0.0
+    # Reuse one process table so overlapping roots are not double-counted.
+    parents = {}; rss = {}
+    for path in Path('/proc').glob('[0-9]*'):
+        try:
+            parts = (path / 'stat').read_text()
+            parts = parts[parts.rfind(')') + 2:].split()
+            parents[int(path.name)] = int(parts[1])
+            rss[int(path.name)] = int(parts[21]) * os.sysconf('SC_PAGE_SIZE') / GIB
+        except (OSError, ValueError, IndexError):
+            continue
+    chosen = set(roots)
+    changed = True
+    while changed:
+        extra = {pid for pid, parent in parents.items() if parent in chosen} - chosen
+        chosen |= extra
+        changed = bool(extra)
+    return sum(rss.get(pid, 0.0) for pid in chosen)
+
+
 def gpu_by_tree(roots):
     try:
         r=subprocess.run(['nvidia-smi','--query-compute-apps=pid,used_gpu_memory',
@@ -137,14 +193,34 @@ def gpu_by_tree(roots):
 class Budget:
     def __init__(self, reserve_ram=2.,reserve_gpu=1.):
         self.reserve_ram=reserve_ram;self.reserve_gpu=reserve_gpu
-        self.leases={};self.peaks={}
+        self.leases={};self.peaks={};self.capacity_ram=None
+    def set_capacity(self, capacity):
+        self.capacity_ram = capacity[0] if capacity and math.isfinite(capacity[0]) else None
     def request(self,stage,frames):
         scale=max(.5,min(4.,frames/400))
         ram,gpu=estimate(stage,frames)
         learned=self.peaks.get(stage,(0,0))
         return max(ram,learned[0]*scale),max(gpu,learned[1])
-    def decision(self,stage,frames,free,observed=None,gpus=None):
+    def decision(self,stage,frames,free,observed=None,gpus=None,pressure=None):
         observed=observed or {};ram,gpu=self.request(stage,frames)
+        pressure = pressure or (0.0, 0.0)
+        active_rss = observed.get('__global__', sum(observed.values()))
+        if stage in HEAVY_STAGES and (pressure[0] >= 2.0 or pressure[1] >= 0.2):
+            return {'reason':'memory_pressure','required_ram_gb':ram,'required_gpu_gb':gpu,
+                'available_ram_gb':free[0] if free else None,
+                'available_gpu_gb':free[1] if free else None,
+                'reserved_ram_gb':active_rss,'reserved_gpu_gb':0.0,
+                'active_rss_gb':active_rss,'keep_free_ram_gb':self.reserve_ram,
+                'keep_free_gpu_gb':self.reserve_gpu,'active_leases':len(self.leases),
+                'pressure_some_avg10':pressure[0],'pressure_full_avg10':pressure[1]}
+        if self.capacity_ram is not None and stage in HEAVY_STAGES and +                active_rss + ram + max(4.0, self.reserve_ram) > self.capacity_ram:
+            return {'reason':'rss_capacity','required_ram_gb':ram,'required_gpu_gb':gpu,
+                'available_ram_gb':free[0] if free else None,
+                'available_gpu_gb':free[1] if free else None,
+                'reserved_ram_gb':active_rss,'reserved_gpu_gb':0.0,
+                'active_rss_gb':active_rss,'keep_free_ram_gb':self.reserve_ram,
+                'keep_free_gpu_gb':self.reserve_gpu,'active_leases':len(self.leases),
+                'capacity_ram_gb':self.capacity_ram}
         owners={};gpu_owners={}
         active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
         for lease in active_leases:
@@ -165,11 +241,11 @@ class Budget:
             'keep_free_ram_gb':self.reserve_ram,'keep_free_gpu_gb':self.reserve_gpu,
             'active_leases':len(self.leases)}
 
-    def solo_decision(self,stage,frames,free,observed=None,gpus=None):
+    def solo_decision(self,stage,frames,free,observed=None,gpus=None,pressure=None):
         # Estimates gate heavy-worker overlap. Already admitted API workers keep
         # their unconsumed reservation but do not make the compute slot busy.
         # Runtime allocation remains authoritative for the first heavy worker.
-        decision=self.decision(stage,frames,free,observed,gpus)
+        decision=self.decision(stage,frames,free,observed,gpus,pressure)
         active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
         heavy_active=any(x['stage'] not in API_STAGES for x in active_leases)
         if (heavy_active or (stage in API_STAGES and self.leases)
@@ -193,8 +269,8 @@ class Budget:
                     decision['required_ram_gb']>free[0] or
                     bool(gpu and gpu>free[1]))}
 
-    def admit(self,key,stage,frames,pid,free,observed=None,gpus=None,exclusive=False):
-        decision=(self.solo_decision if exclusive else self.decision)(stage,frames,free,observed,gpus)
+    def admit(self,key,stage,frames,pid,free,observed=None,gpus=None,exclusive=False,pressure=None):
+        decision=(self.solo_decision if exclusive else self.decision)(stage,frames,free,observed,gpus,pressure)
         if decision['reason'] is not None:return False
         if exclusive and not decision.get('exclusive'):return False
         ram,gpu=decision['required_ram_gb'],decision['required_gpu_gb']
@@ -318,6 +394,9 @@ class ResourceBroker:
             started=self.started_stage_history.get(index,set())
             completed=self.completed_stage_history.get(index,set())
             return (self.active_scenes=={index}
+                    and not any(lease['stage'] in HEAVY_STAGES
+                                for lease in self.budget.leases.values()
+                                if not lease.get('preempted'))
                     and bool(handoff & (started | completed))
                     and index not in self.handoff_consumed)
 
@@ -330,6 +409,9 @@ class ResourceBroker:
                         and all(stage=='amg' for stage in stages))
             handoff={'targets','fine_seeds'}
             ready=(self.active_scenes=={index}
+                   and not any(lease['stage'] in HEAVY_STAGES
+                               for lease in self.budget.leases.values()
+                               if not lease.get('preempted'))
                    and bool(handoff & (self.started_stage_history.get(index,set())
                                        | self.completed_stage_history.get(index,set())))
                    and index not in self.handoff_consumed)
@@ -382,7 +464,7 @@ class ResourceBroker:
 
     def _run(self):
         import select
-        free=None;observed={};gpus={};next_sample=0
+        free=None;observed={};gpus={};pressure=(0.0,0.0);next_sample=0
         while not self.stop.is_set():
             conn=None
             try:
@@ -410,12 +492,16 @@ class ResourceBroker:
                 except OSError:
                     self._drop(conn)
             if self.clients and time.monotonic()>=next_sample:
-                if self.capacity is None:self.capacity=self.capacity_sampler()
-                try:free=self.sampler()
+                if self.capacity is None:
+                    self.capacity=self.capacity_sampler()
+                    self.budget.set_capacity(self.capacity)
+                try:
+                    free=self.sampler();pressure=memory_pressure()
                 except (OSError,RuntimeError):free=None
                 observed={pid:process_ram(pid) for pid in {r['pid'] for r in self.clients.values()}}
+                observed['__global__'] = global_realsg_rss()
                 gpus=gpu_by_tree(observed);self.budget.observe(observed,gpus);next_sample=time.monotonic()+1
-            self.grant_pending(free,observed,gpus)
+            self.grant_pending(free,observed,gpus,pressure)
 
     def _waiting(self,conn,decision,now):
         req=self.clients[conn]
@@ -443,7 +529,7 @@ class ResourceBroker:
         if fatal and conn in self.clients:self._drop(conn)
         return fatal
 
-    def grant_pending(self,free,observed=None,gpus=None):
+    def grant_pending(self,free,observed=None,gpus=None,pressure=None):
         # Earlier scenes retain priority; blocked younger requests still receive
         # diagnostic heartbeats so silence is never mistaken for useful work.
         ordered=sorted(self.pending,key=lambda conn:self.clients[conn].get('scene_order',0))
@@ -451,14 +537,14 @@ class ResourceBroker:
         for conn in ordered:
             if conn not in self.clients:continue
             req=self.clients[conn]
-            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
+            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             priority=self._priority_wait(req,decision)
             if priority:
                 self._waiting(conn,{**decision,'reason':priority},now)
                 continue
             # Priority handling may have frozen a younger heavy worker. Re-read
             # the admission budget after that handoff before granting the elder.
-            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus)
+            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             if blocker is not None:
                 decision['blocked_reason']=decision['reason']
                 decision['reason']='earlier_scene_priority'
@@ -468,12 +554,12 @@ class ResourceBroker:
                 oldest=min(self.active_scenes,default=req.get('scene_order',0))
             elder_request=req.get('scene_order',0)==oldest
             if blocker is None and not self.allow_heavy_overlap and not elder_request:
-                decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus)
+                decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             if decision['reason'] is not None:
                 self._waiting(conn,decision,now)
                 blocker=blocker or req
                 continue
-            if self.budget.admit(conn,req['stage'],req['frames'],req['pid'],free,observed,gpus,exclusive=decision.get('exclusive',False)):
+            if self.budget.admit(conn,req['stage'],req['frames'],req['pid'],free,observed,gpus,exclusive=decision.get('exclusive',False),pressure=pressure):
                 try:
                     if decision.get('exclusive'):
                         conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],

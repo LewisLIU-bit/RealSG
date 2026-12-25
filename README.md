@@ -239,6 +239,23 @@ Resolve the cause of these errors before continuing; do not delete records or by
 - `Previous paid dispatch has no response receipt; refusing duplicate payment`: a request was recorded as dispatched, but no verifiable response receipt is available. The service may already have charged for it, so execution stops to avoid an uninformed duplicate payment. Inspect response caches or service records before deciding how to retry; `--resume` alone does not necessarily resolve this state.
 - Missing/corrupt caches or mismatched inputs/configuration: locate the affected stage from the error and preserve the original evidence before repair. Do not delete completion markers, alter SHAs, or fabricate success to continue. Rebuilding experiments after algorithm changes uses `prepare_fine_restart.py` as described above; that is separate from ordinary checkpoint recovery.
 
+## ARKitScenes inputs and saved batches
+
+Run from the repository root. Set D to a mounted data directory and P to the existing product directory. The first command reads the Apple metadata and reports counts. The second downloads RGB, low-resolution depth, camera intrinsics, trajectory and confidence for the eligible Training and Validation scans. It skips existing input directories with the required files. Neither command starts a build. Plan several TiB of space. Downloads stop before starting a new scene when less than 64 GiB remains. Repeating the command reuses completed files in the staging directory.
+
+```bash
+python3 run_realsg_queue.py --arkit-all --data-root "$D" --plan-only
+python3 run_realsg_queue.py --arkit-all --data-root "$D" --download-only
+```
+
+For smaller jobs, the queue creates the manifest automatically under DATA_ROOT/cache/batches. A batch name fixes the same selection and output locations across runs. Use a new name for the next batch. Group selection uses three training recordings per visit and filters trajectories. Planning can download metadata and small pose files. The final command starts production and may incur API charges. A running native queue is visible through --watch after input preparation.
+
+```bash
+python3 run_realsg_queue.py --data-root "$D" --batch batch02 --archive-root "$P" --arkit-groups 10 --plan-only
+python3 run_realsg_queue.py --data-root "$D" --batch batch02 --download-only
+python3 run_realsg_queue.py --data-root "$D" --batch batch02
+```
+
 ## SSD workspaces and automatic product archiving
 
 Give the queue both `--local-work-root` (SSD checkpoints) and `--archive-root` (final products). Each `--scene INPUT OUTPUT` uses the final archive scene path as OUTPUT. The queue packages on the SSD, copies each complete product to the archive, then releases its SSD data. Raw inputs and decoded caches remain reusable. Use `--queue-mode overlap` to allow two SSD workspaces; leave enough free disk for both. Repeat the same command to resume unfinished scenes. An interrupted archive copy resumes publication without rebuilding the graph. Different existing products are never overwritten.

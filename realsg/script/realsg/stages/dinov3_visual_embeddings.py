@@ -397,7 +397,7 @@ def main():
         })
         print(json.dumps({"frame_id": frame_id, "regions": len(region_pixel_count),
                           "visible_object_pixels": int(len(pixel_index))}), flush=True)
-        del record, token_rows, unit_tokens, unique, counts, keys
+        del record, token_rows, unit_tokens, unique, counts
 
     policy = {
         "model": MODEL_ID, "weights_sha256": assets["weights"]["sha256"],
