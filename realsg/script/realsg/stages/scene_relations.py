@@ -20,8 +20,15 @@ from realsg.stage_evidence import asset,nested_assets
 def runtime_budget(build,policy):
     elapsed=0.
     for p in (Path(build)/'execution').glob('*.json'):
-        d=read(p)
-        if p.stem!='scene_relations' and d.get('exit_code')==0 and isinstance(d.get('binding'),dict):
+        # Failure markers can be left empty when a worker is interrupted while
+        # publishing the receipt. They do not contribute runtime budget, so a
+        # malformed unrelated marker must not block this stage's resume.
+        try:
+            d=read(p)
+        except (OSError,json.JSONDecodeError):
+            continue
+        if (isinstance(d,dict) and p.stem!='scene_relations'
+                and d.get('exit_code')==0 and isinstance(d.get('binding'),dict)):
             elapsed+=float(d.get('elapsed_s',0))
     return min(policy['max_seconds'],elapsed*policy['runtime_fraction'])
 

@@ -17,6 +17,7 @@ from realsg.stages import target_recognition
 import realsg.fine_seed_pages as fine_seed_pages
 from realsg.fine_mask_review import _request_json_once
 from realsg.stages.fine_mask_hierarchy import phase_binding
+from realsg.stages.scene_relations import runtime_budget
 
 
 class APIConnectionError(Exception):
@@ -120,6 +121,16 @@ class SeedRecoveryTests(unittest.TestCase):
                     {}, 17, None, out, {}, {}, 1000)
             self.assertEqual(result['request_sha'], request['request_sha'])
             self.assertEqual(result['entities'], [])
+
+    def test_empty_unrelated_failure_marker_does_not_break_relation_budget(self):
+        with tempfile.TemporaryDirectory() as td:
+            execution = Path(td) / 'execution'
+            execution.mkdir()
+            atomic_json(execution / 'normals.json', {
+                'exit_code': 0, 'binding': {}, 'elapsed_s': 12.0})
+            (execution / 'targets_failure.json').write_text('')
+            self.assertEqual(runtime_budget(td, {
+                'runtime_fraction': 0.5, 'max_seconds': 100.0}), 6.0)
 
     def test_source_only_seed_and_match_resume(self):
         source = SCRIPT / 'realsg/fine_seed_pages.py'
