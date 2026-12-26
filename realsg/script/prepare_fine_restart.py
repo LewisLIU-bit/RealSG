@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'realsg/script'))
 from realsg.run_lock import acquire_build_lock
 from realsg.stage_evidence import asset
+from realsg.frontend_contract import json_sha
 from realsg.gpt_vision import atomic_json
 
 PHASES=('seeds','match','review','point_grow','point_review','export')
@@ -85,7 +86,7 @@ def retain_scalar_match(build, apply=False):
         return result
 
 
-def prepare(build,phase,apply=False):
+def prepare(build,phase,apply=False,archive_parent=None):
     build=Path(build).resolve(strict=True)
     lock=acquire_build_lock(build)
     try:
@@ -95,19 +96,56 @@ def prepare(build,phase,apply=False):
                 (['fine seeds'] if phase!='seeds' else []),
             'invalidate':[str(p.relative_to(build)) for p in paths],'scene_started':False}
         if not apply:return result
-        base=Path('/home/lewisliu/datasets/research_records/fine_restarts');base.mkdir(exist_ok=True,parents=True)
+        base=(Path(archive_parent).expanduser().resolve() if archive_parent else
+              Path('/home/lewisliu/datasets/research_records/fine_restarts'))
+        base.mkdir(exist_ok=True,parents=True)
         archive=Path(tempfile.mkdtemp(prefix=build.parents[1].name+'_'+phase+'_',dir=base))
         atomic_json(archive/'plan.json',result)
-        moved=[]
+        moved=[];replay_destination=None;replay_staging=None
         try:
             for source in paths:
                 target=archive/source.relative_to(build);target.parent.mkdir(exist_ok=True,parents=True)
                 shutil.move(str(source),str(target));moved.append((source,target))
+            if phase=='seeds':
+                archived_hierarchy=archive/'hierarchy'
+                archived_attempts=archived_hierarchy/'seeds'/'attempts'
+                archived_binding=archived_hierarchy/'seeds'/'prior_binding.json'
+                if not archived_binding.is_file():
+                    archived_binding=archived_hierarchy/'seeds_binding.json'
+                if archived_binding.is_file() and archived_attempts.is_dir():
+                    binding=json.loads(archived_binding.read_text())
+                    if (binding.get('key')!=json_sha(binding.get('inputs'))
+                            or not isinstance(binding.get('inputs'),dict)):
+                        raise ValueError('Archived seed replay binding is invalid')
+                    for item in archived_attempts.rglob('*'):
+                        if item.is_symlink():
+                            raise ValueError('Symbolic seed replay asset; preserving archive without replay')
+                    hierarchy=build/'hierarchy'
+                    replay_destination=hierarchy/'seeds'
+                    if replay_destination.exists() or replay_destination.is_symlink():
+                        raise FileExistsError('Seed replay destination already exists')
+                    replay_staging=Path(tempfile.mkdtemp(prefix='.seeds-replay-',dir=hierarchy))
+                    shutil.copytree(archived_attempts,replay_staging/'attempts')
+                    atomic_json(replay_staging/'prior_binding.json',binding)
+                    replay_staging.rename(replay_destination)
+                    replay_staging=None
+                    request_count=sum(1 for _ in (replay_destination/'attempts').rglob('request.json'))
+                    response_count=sum(1 for _ in (replay_destination/'attempts').rglob('response.json'))
+                    call_count=sum(1 for _ in (replay_destination/'attempts').rglob('calls/*.json'))
+                    result['seed_replay']={'binding_key':binding['key'],
+                        'request_directories':request_count,'completed_responses':response_count,
+                        'call_receipts':call_count,'path':str(replay_destination)}
         except BaseException:
+            if replay_staging is not None and replay_staging.exists():
+                shutil.rmtree(replay_staging)
+            if replay_destination is not None and replay_destination.exists():
+                shutil.rmtree(replay_destination)
             for source,target in reversed(moved):
                 source.parent.mkdir(exist_ok=True,parents=True);shutil.move(str(target),str(source))
             raise
-        result['archive']=str(archive);atomic_json(archive/'prepared.json',result)
+        result['archive']=str(archive)
+        atomic_json(archive/'plan.json',result)
+        atomic_json(archive/'prepared.json',result)
         return result
     finally:lock.close()
 

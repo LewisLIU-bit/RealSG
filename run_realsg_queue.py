@@ -147,6 +147,8 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
     display = PairProgress(REPO, labels, outputs=outputs)
     events = queue.Queue()
     jobs = {}; completed = set(); threads = []; failed = {}; ready = {}
+    scene_retry_counts = {}
+    max_scene_retries = 2
     # Abstract local socket: no queue log, PID file or temporary pathname.
     broker = ResourceBroker(reserve_ram=min_memory_gb, reserve_gpu=min_gpu_gb,
                             allow_heavy_overlap=allow_heavy_overlap)
@@ -184,6 +186,34 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
         finally:
             process.stdout.close()
             events.put((index, None))
+
+    def relaunch_from_checkpoint(index, reason):
+        """Retry a failed scene from its durable checkpoint a bounded number of times."""
+        if stopping['deadline'] is not None:
+            return False
+        attempt = scene_retry_counts.get(index, 0) + 1
+        if attempt > max_scene_retries:
+            return False
+        scene_retry_counts[index] = attempt
+        broker.finish_scene(index)
+        display.consume(labels[index], json.dumps({
+            'status': 'retrying', 'reason': reason, 'attempt': attempt,
+            'max_attempts': max_scene_retries + 1}))
+        try:
+            broker.register_scene(index)
+            process = subprocess.Popen(commands[index], cwd=str(REPO),
+                pass_fds=(workspace[2],) if workspace else (),
+                env={**os.environ, 'REALSG_RESOURCE_BROKER': broker.env_address,
+                     'REALSG_SCENE_ORDER': str(index), 'PYTHONUNBUFFERED': '1'},
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                bufsize=1, start_new_session=True)
+        except (OSError, subprocess.SubprocessError):
+            broker.finish_scene(index)
+            return False
+        jobs[index] = process
+        thread = threading.Thread(target=reader, args=(index, process), daemon=True)
+        thread.start(); threads.append(thread)
+        return True
 
     previous = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
@@ -237,7 +267,8 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
                         continue
                     broker.finish_scene(index)
                     if code:
-                        scene_failed(index, code, 'run')
+                        if not relaunch_from_checkpoint(index, 'checkpoint_resume'):
+                            scene_failed(index, code, 'run')
                     else:
                         ready[index] = (0, {'status': 'complete'})
                 else:

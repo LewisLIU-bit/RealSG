@@ -556,6 +556,10 @@ locked targets. Choose an existing object by its 1-based index, or the string
 For a clearly distinct new object, use the next index and append its metadata
 to new_objects in order: name, description, disposition (indoor or exclude_outdoor)
 and disposition_reason. Only explicitly exterior objects may be excluded.
+Owner integers are one-based indices in the combined object list after appending
+new_objects. If there are K locked_objects and N new_objects, valid integer owners
+are exactly 1 through K+N. The first new object is K+1. Never emit an index larger
+than K+N. If an owner is uncertain, use "deferred" instead of inventing an index.
 Return ONLY JSON, with exact frame strings and integer target numbers. Example:
 {"request_sha":"...","updates":[["000001",3,1],["000003",5,"deferred"]],"new_objects":[]}
 """
@@ -911,10 +915,37 @@ def _has_full_reply(folder):
 
 def request_objects(inventory,parent_id,settings,out,selection,context,maximum,*,prepared=None):
     """Back off only after a recorded, explicit HTTP 413 on the initial request."""
+    # Adaptive seed pages are immutable once a normalized response is sealed.
+    # Reconstructing the contact sheet on resume can change transport metadata
+    # or image bindings even when the paid response is complete. Reuse the
+    # verified response directly and reserve planning for unfinished parents.
+    out=Path(out)
+    request_path=out/'request.json'; response_path=out/'response.json'
+    if request_path.is_file() and response_path.is_file():
+        request_binding=json.loads(request_path.read_text())
+        saved=json.loads(response_path.read_text())
+        request=request_binding.get('request',{})
+        response=saved.get('response')
+        from .frontend_contract import json_sha
+        from .cache_contract import verify_data_assets
+        request_sha=request.get('request_sha')
+        if (not isinstance(request_sha,str)
+                or request_sha!=json_sha({k:v for k,v in request.items() if k!='request_sha'})
+                or saved.get('request_sha') != request_sha
+                or saved.get('response_sha') != json_sha(response)):
+            raise ValueError('Completed seed response cache SHA mismatch')
+        verify_data_assets(request)
+        labels=validate(request,response)
+        observations=[]
+        if (out/'observations.json').is_file():
+            observations=json.loads((out/'observations.json').read_text())
+        return dict(parent_id=int(parent_id),seed_frames=request['seed_frames'],
+                    entities=response['entities'],labels=labels,
+                    deferred=response['deferred'],request_sha=request['request_sha'],
+                    observations=observations)
     if not selection.get('policy',{}).get('adaptive'):
         return _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum)
     from .stage_evidence import nested_assets
-    out=Path(out)
     limits=[maximum]+[n*1024**2 for n in (40,32,24,16,8) if n*1024**2<maximum]
     for cap in limits:
         folder=out if cap==maximum else out/'lower_budget'/str(cap//1024**2)
@@ -953,7 +984,8 @@ def _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum
 
 
 def _resolve_pages(settings, out, pages):
-    from .fine_mask_review import request_json, FineResponseInvalid, MAXIMUM_SEED_CORRECTIONS
+    from .fine_mask_review import (request_json, FineResponseInvalid,
+        MAXIMUM_SEED_CORRECTIONS, MAXIMUM_SEED_PATCH_RETRIES)
     base,images,views = pages
     parent_id = base['parent_id']
     out = Path(out)
@@ -975,7 +1007,7 @@ def _resolve_pages(settings, out, pages):
                 current['correction_number'] = full_retries
                 folder = legacy
                 continue
-            if patch_retries >= MAXIMUM_SEED_CORRECTIONS:
+            if patch_retries >= MAXIMUM_SEED_PATCH_RETRIES:
                 raise ValueError(f'SEED_PATCH_EXHAUSTED: {folder}; {exc}') from exc
             patch_retries += 1
             folder = out/'patches'/str(patch_retries)

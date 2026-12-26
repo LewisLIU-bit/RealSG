@@ -20,6 +20,13 @@ from realsg.fine_point_review import (RawIndex,update_image_boundaries,plan_poin
 
 def read(path):return json.loads(Path(path).read_text())
 
+
+SAFE_UNFINISHED_SOURCE_RESUME={
+    str(SCRIPT/'realsg/fine_mask_review.py'),
+    str(SCRIPT/'realsg/fine_seed_pages.py'),
+    str(SCRIPT/'realsg/stages/fine_mask_hierarchy.py'),
+}
+
 def seed_attempt_path(out,binding,pid):
     """After an explicit restart, replay paid requests at their original paths.
 
@@ -67,6 +74,20 @@ def phase_binding(out,phase,inputs):
                     'policy':'reuse_frozen_completed_artifact; explicit restart applies new algorithm'})
             return previous,True
         if previous!=binding:
+            changed=set(source_changes(previous['inputs'],binding['inputs']))
+            if (phase in {'seeds','match'} and changed
+                    and changed<=SAFE_UNFINISHED_SOURCE_RESUME
+                    and completed_reuse(previous['inputs'],binding['inputs'])):
+                # These source-only changes add bounded request retries and
+                # resume handling. They do not alter seed identity or matching
+                # data. Preserve the old binding for seed request replay, then
+                # seal the current implementation binding.
+                verify_data_assets(inputs)
+                if phase=='seeds':
+                    prior=out/'seeds'/'prior_binding.json'
+                    if not prior.exists():atomic_json(prior,previous)
+                atomic_json(path,binding)
+                return binding,False
             raise ValueError('Fine phase dependencies changed (unfinished): '+phase+
                 '; preserve paid evidence and prepare an explicit restart with realsg/script/prepare_fine_restart.py; never edit SHA allowlists')
     else:

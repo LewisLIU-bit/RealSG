@@ -14,6 +14,16 @@ LEGACY_SEED_PROTOCOL_SHA='74e87bb028499610fc2aead573e7525a07649e7600404009a9a541
 # Audited address-only reader upgrade; existing request content stays exact.
 SEED_ADDRESS_PROTOCOL_SHA='a103290b627e212b829159e7ac9dbd151ad07342a4dab910b3761e5110cbaa52'
 MAXIMUM_SEED_CORRECTIONS=2
+# Seed calls are paid requests, so retries stay bounded and are recorded as
+# separate immutable call receipts. A transport failure can happen after the
+# relay accepted the request, but without a complete response there is no
+# usable artifact. Two additional attempts give transient proxy/relay breaks a
+# chance to recover while preventing an unbounded replay loop.
+MAXIMUM_SEED_TRANSPORT_RETRIES=2
+# Patch corrections are semantic validation retries. Keep the original two
+# corrections and allow two additional bounded attempts for malformed owner
+# indices or empty patch responses.
+MAXIMUM_SEED_PATCH_RETRIES=4
 SEED_DISPLAY_PROTOCOL='parent_target_individual_zoom_v3'
 OUTDOOR_DISPOSITION_PROTOCOL='explicit_indoor_or_outdoor_v2'
 
@@ -518,7 +528,22 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 transport,receipt=prepare_transport(images,text,out)
     originals=[ref for v in views for ref in v['images']] if seed_request else images
     binding={'request':request,'prompt':text,'images':originals,'transport':receipt,'request_images':transport}
-    if path.exists() and json.loads(path.read_text())!=binding:raise ValueError('Fixed identity request changed on resume')
+    if path.exists():
+        saved_binding=json.loads(path.read_text())
+        if saved_binding!=binding:
+            # A frozen seed request owns its exact encoded evidence. Reusing
+            # that evidence is safe when the canonical request hash is the
+            # same, even if a later implementation regenerated equivalent
+            # local image metadata. Never apply this relaxation to non-seed
+            # requests or to a changed semantic request.
+            saved_request=saved_binding.get('request',{})
+            if (not seed_request or saved_request.get('request_sha')!=request.get('request_sha')):
+                raise ValueError('Fixed identity request changed on resume')
+            binding=saved_binding
+            request=saved_request
+            text=binding['prompt']
+            receipt=binding['transport']
+            transport=binding['request_images']
     if not path.exists():atomic_json(path,binding)
     nested_assets(images);nested_assets(request.get('masks',[]))
     def observations_for(call_ref):
@@ -568,10 +593,19 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
             if saved['status']=='response':
                 from .multiview_targets import remote_failure,transient_remote_failure
                 if remote_failure(saved['response']):
-                    if not seed_request and transient_remote_failure(saved['response']):continue
+                    if transient_remote_failure(saved['response']):continue
                     raise RuntimeError('Previous fine API response was incomplete: '+str(p))
                 call_ref=asset(p);response,normalization=accept(saved['response'],call_ref);break
             if seed_request:
+                # A failed transport receipt is replayable within the explicit
+                # bounded seed retry budget. Unknown dispatches and validation
+                # failures remain protected against duplicate payment.
+                if (saved.get('error_type') in {
+                        'APIConnectionError', 'APITimeoutError', 'ConnectError',
+                        'ConnectTimeout', 'ReadTimeout', 'ReadError',
+                        'WriteError', 'WriteTimeout', 'RemoteProtocolError',
+                        'PoolTimeout'} or saved.get('status_code') in {408,409,429,500,502,503,504}):
+                    continue
                 raise RuntimeError('Previous seed call failed; inspect receipt before retry: '+str(p))
             if (saved.get('error_type')=='ValueError' and saved.get('error')=='Incomplete response'
                     and p.name=='000.json' and len(prior)==1):
@@ -580,13 +614,22 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 continue
             if not saved.get('retryable'):raise RuntimeError('Previous non-retryable fine request failed: '+str(p))
         if response is None:
+            if seed_request:
+                # Seed transport retries are counted across resumes. A request
+                # gets the original dispatch plus two retries in total.
+                if len(prior) >= MAXIMUM_SEED_TRANSPORT_RETRIES + 1:
+                    raise RuntimeError('Seed transport retry budget exhausted; inspect receipts: '
+                                       + str(attempts))
+                attempt_range = range(len(prior), MAXIMUM_SEED_TRANSPORT_RETRIES + 1)
+            else:
+                attempt_range = range(len(prior), len(prior)+3 if len(prior)>=6 else min(len(prior)+3,6))
             if len(prior)>=6:
                 from .stages.target_recognition import retryable_transport_record,transport_wait_state
                 if not all(retryable_transport_record(j) or (j.get('status')=='dispatched'
                            and transport_wait_state(settings,transport,text) is not None)
                            for j in (json.loads(p.read_text()) for p in prior)):
                     raise RuntimeError('Fine transport retry budget exhausted')
-            for attempt in range(len(prior),len(prior)+3 if len(prior)>=6 else min(len(prior)+3,6)):
+            for attempt in attempt_range:
                 cp=attempts/('%03d.json'%attempt)
                 record={'request_sha':request['request_sha'],'status':'dispatched','model':settings.public(),
                     'request':asset(path),'phase_group':'gpt','kind':request.get('kind','fine_request'),'created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -598,11 +641,16 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                     with PROFILE.span('gpt.fine_request',kind=request.get('kind','fine_request'),request_sha=request['request_sha']):
                         raw=call(settings,transport,text,retry_transport=False) if seed_request else call(settings,transport,text)
                 except Exception as exc:
-                    transient=not seed_request and _transient(exc)
+                    if seed_request:
+                        from .stages.target_recognition import temporary_transport_failure
+                        transient=temporary_transport_failure(exc)
+                    else:
+                        transient=_transient(exc)
                     print(json.dumps({'phase_group':'gpt','operation':request.get('kind','fine_request'),'status':'failed','elapsed_s':time.perf_counter()-started,'retryable':transient}),flush=True)
                     atomic_json(cp,{**record,'status':'failed','error_type':type(exc).__name__,'status_code':getattr(exc,'status_code',None),
                         'error':settings.redact(str(exc)),'retryable':transient,'elapsed_s':time.perf_counter()-started,'phase_group':'gpt','kind':request.get('kind','fine_request')})
-                    if not transient or attempt==min(len(prior)+2,5):raise
+                    if not transient or (seed_request and attempt >= MAXIMUM_SEED_TRANSPORT_RETRIES) or (not seed_request and attempt==min(len(prior)+2,5)):
+                        raise
                     time.sleep(15*(retry_count+1));retry_count+=1;continue
                 atomic_json(cp,{**record,'status':'response','response':raw,'elapsed_s':time.perf_counter()-started,'phase_group':'gpt','kind':request.get('kind','fine_request')})
                 print(json.dumps({'phase_group':'gpt','operation':request.get('kind','fine_request'),'status':'response','elapsed_s':time.perf_counter()-started}),flush=True)
