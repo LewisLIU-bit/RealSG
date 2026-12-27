@@ -83,6 +83,24 @@ def resources_ready(min_memory_gb, min_gpu_gb):
     return available_memory_gb() >= min_memory_gb and (not gpus or min(gpus) >= min_gpu_gb)
 
 
+def prepare_failed_fine_seeds(build):
+    """Prepare a native fine-seeds restart while preserving reusable replies.
+
+    Called only after the scene worker has exited. A completed seeds receipt is
+    authoritative, so stale failure markers cannot invalidate a successful
+    result. The restart helper archives affected derivatives and restores the
+    prior request receipts for safe replay.
+    """
+    build = Path(build).resolve(strict=True)
+    hierarchy = build / 'hierarchy'
+    failure = build / 'execution/fine_seeds_failure.json'
+    completion = hierarchy / 'seeds_completion.json'
+    if not failure.is_file() or completion.is_file():
+        return None
+    from prepare_fine_restart import prepare
+    return prepare(build, 'seeds', True)
+
+
 def scene_command(input_path, output_path, force_resume=False, *, max_frames=None, seed_max_mib=48):
     if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
@@ -196,6 +214,25 @@ def run_staggered(scenes, *, force_resume=False, min_memory_gb=2.0,
             return False
         scene_retry_counts[index] = attempt
         broker.finish_scene(index)
+        try:
+            if workspace:
+                from realsg.local_workspace import native_scene_paths
+                _, scene_root = native_scene_paths(workspace[0], scenes[index][1])
+            else:
+                scene_root = scenes[index][1]
+            seed_restart = prepare_failed_fine_seeds(
+                Path(scene_root) / 'construction/build')
+        except Exception as error:
+            display.consume(labels[index], json.dumps({
+                'status': 'checkpoint_recovery_failed',
+                'reason': 'fine_seeds_restart', 'error_type': type(error).__name__,
+                'error': str(error), 'attempt': attempt}))
+            return False
+        if seed_restart is not None:
+            display.consume(labels[index], json.dumps({
+                'status': 'fine_seeds_recovered', 'attempt': attempt,
+                'archive': seed_restart.get('archive'),
+                'seed_replay': seed_restart.get('seed_replay')}))
         display.consume(labels[index], json.dumps({
             'status': 'retrying', 'reason': reason, 'attempt': attempt,
             'max_attempts': max_scene_retries + 1}))

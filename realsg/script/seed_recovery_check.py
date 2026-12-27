@@ -8,9 +8,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parent
+REPO = SCRIPT.parents[1]
+sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(SCRIPT))
 
 from prepare_fine_restart import prepare
+from run_realsg_queue import prepare_failed_fine_seeds
 from realsg.frontend_contract import json_sha
 from realsg.gpt_vision import Settings, atomic_json
 from realsg.stages import target_recognition
@@ -217,6 +220,44 @@ class SeedRecoveryTests(unittest.TestCase):
             self.assertEqual(json.loads((replay / 'prior_binding.json').read_text()), binding)
             self.assertTrue((replay / 'attempts' / binding['key'] / '1' / 'response.json').is_file())
             self.assertEqual(result['seed_replay']['completed_responses'], 1)
+
+    def test_queue_retry_prepares_failed_fine_seeds_and_keeps_replay(self):
+        with tempfile.TemporaryDirectory() as td:
+            build = Path(td) / 'scene/construction/build'
+            hierarchy = build / 'hierarchy'
+            execution = build / 'execution'
+            attempts = hierarchy / 'seeds/attempts'
+            execution.mkdir(parents=True)
+            inputs = {'route': 'queue-test', 'data': {'same': True}}
+            binding = {'inputs': inputs, 'key': json_sha(inputs)}
+            parent = attempts / binding['key'] / '7'
+            (parent / 'calls').mkdir(parents=True)
+            atomic_json(hierarchy / 'seeds_binding.json', binding)
+            atomic_json(parent / 'request.json', {'request': {'request_sha': 'q'}})
+            atomic_json(parent / 'response.json', {'request_sha': 'q',
+                'response': {'kept': True}, 'response_sha': json_sha({'kept': True})})
+            atomic_json(parent / 'calls/000.json', {'status': 'response'})
+            atomic_json(execution / 'fine_seeds_failure.json', {'exit_code': 1})
+
+            result = prepare_failed_fine_seeds(build)
+
+            self.assertEqual(result['action'], 'prepared')
+            self.assertEqual(result['seed_replay']['completed_responses'], 1)
+            self.assertTrue((hierarchy / 'seeds/prior_binding.json').is_file())
+            self.assertTrue((hierarchy / 'seeds/attempts' / binding['key']
+                             / '7/response.json').is_file())
+            self.assertFalse((execution / 'fine_seeds_failure.json').exists())
+
+    def test_queue_retry_does_not_reset_completed_seeds_for_stale_failure_marker(self):
+        with tempfile.TemporaryDirectory() as td:
+            build = Path(td) / 'scene/construction/build'
+            hierarchy = build / 'hierarchy'
+            execution = build / 'execution'
+            hierarchy.mkdir(parents=True)
+            execution.mkdir(parents=True)
+            atomic_json(hierarchy / 'seeds_completion.json', {'status': 'complete'})
+            atomic_json(execution / 'fine_seeds_failure.json', {'exit_code': 1})
+            self.assertIsNone(prepare_failed_fine_seeds(build))
 
 
 if __name__ == '__main__':
