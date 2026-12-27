@@ -16,7 +16,7 @@ from realsg.gpt_vision import Settings, atomic_json
 from realsg.stages import target_recognition
 import realsg.fine_seed_pages as fine_seed_pages
 from realsg.fine_mask_review import _request_json_once
-from realsg.resource_budget import Budget
+from realsg.resource_budget import Budget, ResourceBroker
 from realsg.stages.fine_mask_hierarchy import phase_binding
 from realsg.stages.scene_relations import runtime_budget
 
@@ -154,6 +154,24 @@ class SeedRecoveryTests(unittest.TestCase):
             'segmentation', 1000, (6.0, 12.0),
             observed={'__global__': 0.5}, gpus={}, pressure=(0.0, 0.0))
         self.assertEqual(decision['reason'], 'rss_capacity')
+
+    def test_resume_preempted_tolerates_concurrent_lease_removal(self):
+        from types import SimpleNamespace
+        from realsg import resource_budget
+
+        broker = object.__new__(ResourceBroker)
+        first = {'pid': 101, 'preempted': True}
+        second = {'pid': 102, 'preempted': True}
+        broker.budget = SimpleNamespace(leases={'first': first, 'second': second})
+
+        def concurrent_release(pid, _sig):
+            if pid == 101:
+                broker.budget.leases.pop('second', None)
+
+        with patch.object(resource_budget, '_signal_process_tree', concurrent_release):
+            broker._resume_preempted()
+        self.assertFalse(first['preempted'])
+        self.assertFalse(second['preempted'])
 
     def test_source_only_seed_and_match_resume(self):
         source = SCRIPT / 'realsg/fine_seed_pages.py'

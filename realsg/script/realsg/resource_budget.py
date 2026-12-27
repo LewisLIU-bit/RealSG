@@ -378,7 +378,11 @@ class ResourceBroker:
             self.preempted_scene_orders.discard(index)
 
     def _resume_preempted(self):
-        for lease in self.budget.leases.values():
+        # The queue thread may finish a scene while the broker thread drops a
+        # disconnected lease. Iterate over a snapshot so that a concurrent
+        # release cannot invalidate the live dict iterator and kill the whole
+        # coordinator during shutdown/recovery.
+        for lease in list(self.budget.leases.values()):
             if lease.get('preempted'):
                 _signal_process_tree(lease['pid'],signal.SIGCONT)
                 lease['preempted']=False
