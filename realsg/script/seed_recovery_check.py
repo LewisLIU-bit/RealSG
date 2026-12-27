@@ -16,6 +16,7 @@ from realsg.gpt_vision import Settings, atomic_json
 from realsg.stages import target_recognition
 import realsg.fine_seed_pages as fine_seed_pages
 from realsg.fine_mask_review import _request_json_once
+from realsg.resource_budget import Budget
 from realsg.stages.fine_mask_hierarchy import phase_binding
 from realsg.stages.scene_relations import runtime_budget
 
@@ -131,6 +132,28 @@ class SeedRecoveryTests(unittest.TestCase):
             (execution / 'targets_failure.json').write_text('')
             self.assertEqual(runtime_budget(td, {
                 'runtime_fraction': 0.5, 'max_seconds': 100.0}), 6.0)
+
+    def test_first_heavy_worker_can_try_when_ram_estimate_exceeds_capacity(self):
+        budget = Budget(reserve_ram=2.0, reserve_gpu=1.0)
+        budget.set_capacity((8.0, 16.0))
+        decision = budget.solo_decision(
+            'segmentation', 1000, (6.0, 12.0),
+            observed={'__global__': 0.5}, gpus={}, pressure=(0.0, 0.0))
+        self.assertIsNone(decision['reason'])
+        self.assertTrue(decision['exclusive'])
+        self.assertTrue(decision['estimate_exceeds_available'])
+
+    def test_over_capacity_attempt_waits_while_another_lease_is_active(self):
+        budget = Budget(reserve_ram=2.0, reserve_gpu=1.0)
+        budget.set_capacity((8.0, 16.0))
+        budget.leases['active'] = {
+            'stage': 'fine_match', 'frames': 200, 'pid': 42,
+            'ram': 2.0, 'gpu': 1.0, 'peak_ram': 0.0,
+            'peak_gpu': 0.0, 'exclusive': False}
+        decision = budget.solo_decision(
+            'segmentation', 1000, (6.0, 12.0),
+            observed={'__global__': 0.5}, gpus={}, pressure=(0.0, 0.0))
+        self.assertEqual(decision['reason'], 'rss_capacity')
 
     def test_source_only_seed_and_match_resume(self):
         source = SCRIPT / 'realsg/fine_seed_pages.py'

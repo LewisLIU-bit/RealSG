@@ -248,8 +248,11 @@ class Budget:
         decision=self.decision(stage,frames,free,observed,gpus,pressure)
         active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
         heavy_active=any(x['stage'] not in API_STAGES for x in active_leases)
+        solo_over_capacity=(decision['reason']=='rss_capacity' and not active_leases
+                            and stage in HEAVY_STAGES)
         if (heavy_active or (stage in API_STAGES and self.leases)
-                or decision['reason'] not in {'insufficient_ram','insufficient_vram'}):
+                or (decision['reason'] not in {'insufficient_ram','insufficient_vram'}
+                    and not solo_over_capacity)):
             return decision
         if free is None or not math.isfinite(free[0]) or free[0]<=0:
             return {**decision,'reason':'memory_telemetry_unavailable'}
@@ -553,7 +556,8 @@ class ResourceBroker:
             with self.lock:
                 oldest=min(self.active_scenes,default=req.get('scene_order',0))
             elder_request=req.get('scene_order',0)==oldest
-            if blocker is None and not self.allow_heavy_overlap and not elder_request:
+            if (blocker is None and not self.allow_heavy_overlap
+                    and req['stage'] in HEAVY_STAGES):
                 decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             if decision['reason'] is not None:
                 self._waiting(conn,decision,now)
