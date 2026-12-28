@@ -195,6 +195,7 @@ def recover_local_export(out):
 
 def export_partition(out,coarse,inventory,tables,drafts):
     from realsg.fine_outdoor import prepare_exclusion_domain,final_path
+    from realsg.fine_review_receipts import iter_review_observations
     coarse,inventory,tables,drafts=prepare_exclusion_domain(out,coarse,inventory,tables,drafts)
     from realsg.entity_incidence import build_measurement_support,load_measurement_support
     from realsg.fine_export import export_fine_level
@@ -212,8 +213,8 @@ def export_partition(out,coarse,inventory,tables,drafts):
              if (out/'outdoor_exclusion.json').exists() else None)
     for pid in {str(m['parent_id']) for m in metadata.values()}:
         observations=list(tables[pid]['observations'])
-        observations += [o for r in review_obs.values() if int(pid) in r['parent_ids'] for o in r['observations']]
-        observations += [o for r in point_obs.values() if int(pid) in r['parent_ids'] for o in r['observations']]
+        observations += [o for _,o in iter_review_observations(review_obs,pid)]
+        observations += [o for _,o in iter_review_observations(point_obs,pid)]
         observations=list({o['observation_id']:o for o in observations}.values())
         if mapping is not None:
             from realsg.stages.final_object_refinement import remap_source_observation_rows

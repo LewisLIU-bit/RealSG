@@ -470,7 +470,8 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             observations["assembly_" + str(index)] = review["observations"]
         if has_hierarchy:
             observations.update({"fine_" + k: v for k,v in load_json(hierarchy_root / "observations.json").items()})
-            for k,v in load_json(hierarchy_root / "review/reviews.json").items():
+            from .fine_review_receipts import iter_review_receipts
+            for k,v in iter_review_receipts(load_json(hierarchy_root / "review/reviews.json")):
                 observations["review_"+k]=v["observations"]
         if has_hierarchy and (hierarchy_root/'joint/reviews.json').exists():
             for k,v in load_json(hierarchy_root/'joint/reviews.json').items():observations['review_joint_'+k]=v['observations']
@@ -515,7 +516,8 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
         if has_hierarchy:
             observations.update({"fine_" + k:v for k,v in load_json(hierarchy_root / "observations.json").items()})
             # Review of rejected/deferred candidates is still an actual paid observation.
-            for pid,entry in load_json(hierarchy_root / "review/reviews.json").items():
+            from .fine_review_receipts import iter_review_receipts
+            for pid,entry in iter_review_receipts(load_json(hierarchy_root / "review/reviews.json")):
                 observations["review_" + pid] = entry["observations"]
         if has_hierarchy and (hierarchy_root/'joint/reviews.json').exists():
             for k,v in load_json(hierarchy_root/'joint/reviews.json').items():observations['review_joint_'+k]=v['observations']
