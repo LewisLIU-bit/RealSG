@@ -439,6 +439,23 @@ def _transient(exc):
     return bool(getattr(exc,'retryable',False)) or status in {429,500,502,503,504} or any(x in text for x in ('rate_limit','upstream_error','connection error','timed out','gateway_queue_full'))
 
 MAXIMUM_REVIEW_CORRECTIONS=2
+MAXIMUM_REVIEW_RESTART_CORRECTIONS=2
+MAXIMUM_REVIEW_TOTAL_CORRECTIONS=(MAXIMUM_REVIEW_CORRECTIONS+
+                                 MAXIMUM_REVIEW_RESTART_CORRECTIONS)
+
+
+def review_correction_limit(out):
+    """Allow two fresh corrections after replaying a prior failed review."""
+    corrections = Path(out) / 'corrections'
+    previous = []
+    if corrections.is_dir():
+        for child in corrections.iterdir():
+            if child.is_dir() and child.name.isdigit():
+                previous.append(int(child.name))
+    if not previous:
+        return MAXIMUM_REVIEW_CORRECTIONS
+    return min(MAXIMUM_REVIEW_TOTAL_CORRECTIONS,
+               max(previous) + MAXIMUM_REVIEW_RESTART_CORRECTIONS)
 
 
 def request_json(settings,request,prompt,images,views,out,validator,normalizer=None):
@@ -449,7 +466,8 @@ def request_json(settings,request,prompt,images,views,out,validator,normalizer=N
     if request.get('kind')!='fine_mask_review':
         return _request_json_once(settings,request,prompt,images,views,out,validator,normalizer)
     out=Path(out);history=[];failure=None
-    accepted=[n for n in range(MAXIMUM_REVIEW_CORRECTIONS+1)
+    correction_limit=review_correction_limit(out)
+    accepted=[n for n in range(correction_limit+1)
               if ((out if n==0 else out/'corrections'/str(n))/'response.json').is_file()]
     start=max(accepted) if accepted else 0
     correction_prompt=prompt+'\nCORRECTION: use ONLY the images sent in this request. '+(
@@ -460,7 +478,7 @@ def request_json(settings,request,prompt,images,views,out,validator,normalizer=N
         for n in range(start):
             folder=out if n==0 else out/'corrections'/str(n)
             if (folder/'observations.json').is_file():history.extend(json.loads((folder/'observations.json').read_text()))
-    for attempt in range(start,MAXIMUM_REVIEW_CORRECTIONS+1):
+    for attempt in range(start,correction_limit+1):
         folder=out if attempt==0 else out/'corrections'/str(attempt)
         current=dict(request)
         if attempt:
@@ -476,7 +494,7 @@ def request_json(settings,request,prompt,images,views,out,validator,normalizer=N
             return req,res,history
         except FineResponseInvalid as exc:
             history.extend(exc.observations);failure=exc
-            if attempt==MAXIMUM_REVIEW_CORRECTIONS:
+            if attempt==correction_limit:
                 raise ValueError('REVIEW_CORRECTION_EXHAUSTED: '+str(out)+'; '+str(exc)) from exc
 
 

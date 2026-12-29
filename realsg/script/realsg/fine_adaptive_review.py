@@ -6,11 +6,39 @@ import numpy as np
 from .gpt_vision import atomic_json
 from .fine_review_plan import check_joint_review_budget,record_dispatch
 from .runtime_profile import timed
+from .fine_mask_inventory import is_excluded_fine_identity
 
 POLICY={'round_frame_limits':[12,8],'maximum_requests':16,'minimum_region_points':24,
         'minimum_region_fraction':.002,'point_region_size_m':.08,
         'maximum_point_witnesses':48,'maximum_point_batches':4,
         'second_round_correction_fraction':.1}
+
+
+def point_review_identity_context(table):
+    """Return the current parent's reviewable entities and seed labels."""
+    entities=[e for e in table['entities'] if not is_excluded_fine_identity(e)]
+    eligible={e['entity_id'] for e in entities}
+    labels={key:entity for key,entity in table['labels'].items() if entity in eligible}
+    return entities,labels
+
+
+def point_review_plan_matches_parent(plan,pid):
+    """Reject a persisted plan whose identities belong to another parent."""
+    pid=int(pid); prefix=f'p{pid}:'
+    if int(plan.get('parent_id',-1))!=pid:
+        return False
+    if any(not str(entity.get('entity_id','')).startswith(prefix)
+           for entity in plan.get('entities',[])):
+        return False
+    if any(not str(entity).startswith(prefix)
+           for entity in plan.get('seed_labels',{}).values()):
+        return False
+    for point in plan.get('points',[]):
+        if int(point.get('parent_id',-1))!=pid:
+            return False
+        if any(not str(entity).startswith(prefix) for entity in point.get('candidates',[])):
+            return False
+    return True
 
 def allowance(inventory,tables,ledger,request):
     seeds={f for t in tables.values() for f in t['seed_frames']}
@@ -93,7 +121,8 @@ def point_witnesses(points,rows,reason,owner,runner,locked):
 def review_joint_points(out,coarse,inventory,tables,settings):
     from .fine_mask_inventory import write_npz,parent_frames
     from .fine_point_review import (RawIndex,build_point_batches,render_point_batch,POINT_PROMPT,
-        validate_point_review,apply_point_review,apply_point_outdoor_review,completed_point_review)
+        validate_point_review,apply_point_review,apply_point_outdoor_review,apply_point_mirror_review,
+        completed_point_review)
     from .fine_mask_review import request_json
     from .fine_joint_association import complete_parent_points
     from .fine_point_growth import missing_identity_seed_rows
@@ -164,6 +193,10 @@ def review_joint_points(out,coarse,inventory,tables,settings):
         if ((batch_count>=POLICY['maximum_point_batches'] and not mandatory_parent)
                 or (reviewed_count>=POLICY['maximum_point_witnesses'] and not mandatory_parent)):break
         continue_points=True;p=str(pid);table=tables[p]
+        # The selection loop above visits every parent before any candidate is
+        # dispatched. Rebuild this context here so a candidate never inherits
+        # the last parent's entity table or seed labels.
+        eligible_entities,eligible_seed_labels=point_review_identity_context(table)
         if not len(targets):continue
         with PROFILE.span('local.fine_point_raw_evidence',parent_id=pid):evidence=index.candidates(targets,parent_frames(inventory,pid))
         # RGB-frontmost raw witnesses only; hidden pixels never authorize a guess.
@@ -183,7 +216,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
         def allowed_ids(row):
             result=[]
             for key,entity in metadata.items():
-                if int(entity['parent_id']) != pid:
+                if int(entity['parent_id']) != pid or is_excluded_fine_identity(entity):
                     continue
                 denied=vetoes.get(int(key))
                 if denied is not None:
@@ -195,7 +228,13 @@ def review_joint_points(out,coarse,inventory,tables,settings):
         parent_plans=[]
         # Bounded local cover. Persist the exact plan before any dispatch for resume.
         saved_plan=folder/('parent_'+p+'_plan.json');reserved=ledger
-        if saved_plan.exists():parent_plans=json.loads(saved_plan.read_text())
+        if saved_plan.exists():
+            parent_plans=json.loads(saved_plan.read_text())
+            if any(not point_review_plan_matches_parent(batch,pid) for batch in parent_plans):
+                bound=any((folder/p).rglob('request.json'))
+                if bound:
+                    raise ValueError('Persisted point review plan has identities from another parent; prepare an explicit point_review restart')
+                parent_plans=[]
         else:
             while pending and (mandatory_parent or batch_count+len(parent_plans)<POLICY['maximum_point_batches']):
                 candidates=sorted({o['frame_id'] for row in pending for o in choices[row]})
@@ -223,7 +262,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                         point['root_identity_candidates']=list(point['candidates'])
                     pts.append(point)
                 plan={'points':pts,'parent_id':int(pid),'reference_frames':table['seed_frames'],
-                    'entities':table['entities'],'seed_labels':table['labels']}
+                    'entities':eligible_entities,'seed_labels':eligible_seed_labels}
                 if table.get('separate_pairs'):plan['separate_pairs']=table['separate_pairs']
                 batch=build_point_batches(inventory,plan,maximum_points=24)[0]
                 batch['adaptive_round']=2 if (mandatory_parent and ledger.get('round_frames',{}).get('2')) else 1
@@ -264,7 +303,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                         point['root_candidate']=True;point['root_identity_candidates']=list(point['candidates'])
                     pts.append(point)
                 batch=build_point_batches(inventory,{'points':pts,'parent_id':int(pid),
-                    'reference_frames':table['seed_frames'],'entities':table['entities'],'seed_labels':table['labels'],
+                    'reference_frames':table['seed_frames'],'entities':eligible_entities,'seed_labels':eligible_seed_labels,
                     **({'separate_pairs':table['separate_pairs']} if table.get('separate_pairs') else {})},maximum_points=24)[0]
                 batch['adaptive_round']=2;batch['mandatory_root_review']=bool(set(selected)&required)
                 if not allowance(inventory,tables,reserved,batch)['accepted']:
@@ -291,7 +330,7 @@ def review_joint_points(out,coarse,inventory,tables,settings):
                       'root_candidate':True,'root_identity_candidates':allowed_ids(r)}
                      for r in selected]
                 plan={'points':pts,'parent_id':int(pid),'reference_frames':table['seed_frames'],
-                      'entities':table['entities'],'seed_labels':table['labels']}
+                      'entities':eligible_entities,'seed_labels':eligible_seed_labels}
                 if table.get('separate_pairs'):plan['separate_pairs']=table['separate_pairs']
                 batch=build_point_batches(inventory,plan,maximum_points=24)[0]
                 batch.update(adaptive_round=1,mandatory_root_review=True)
@@ -326,14 +365,17 @@ def review_joint_points(out,coarse,inventory,tables,settings):
             before={point['source_row']:int(owner[point['source_row']]) for point in req['points']}
             applied=apply_point_review(owner,original_lock,origin,req,res,metadata)
             changed=int(np.count_nonzero(owner[applied]!=np.array([before[r] for r in applied])))
-            continue_points=second_round_useful(changed,len(applied),bool(res.get('outdoor_points')))
+            continue_points=second_round_useful(changed,len(applied),
+                bool(res.get('outdoor_points') or res.get('mirror_points')))
             locked[applied]=owner[applied];reviewed_count+=len(applied);affected.add(pid)
             apply_point_outdoor_review(tables,req,res)
+            apply_point_mirror_review(tables,req,res)
             from .fine_mask_review import validate_identity_merges
             merge_groups+=validate_identity_merges(req,res)
             reviews[p+'_'+str(n)]={'parent_ids':[int(pid)],'observations':obs};plans.append(batch);batch_count+=1
     for pid in sorted(affected):
-        rows=np.flatnonzero(coarse_owner==pid);ids=[int(k) for k,v in metadata.items() if v['parent_id']==pid]
+        rows=np.flatnonzero(coarse_owner==pid);ids=[int(k) for k,v in metadata.items()
+            if v['parent_id']==pid and not is_excluded_fine_identity(v)]
         with PROFILE.span('local.fine_point_review_regrowth',parent_id=pid):
             owner[rows],detail=complete_parent_points(points,normals,colors,rows,locked[rows],ids,vetoes=vetoes)
         audits[str(pid)]['regrowth']=detail

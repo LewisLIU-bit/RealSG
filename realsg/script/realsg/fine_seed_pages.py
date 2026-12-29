@@ -17,6 +17,8 @@ from .stage_evidence import asset
 PROTOCOL = 'object_contact_sheets_surface_evidence'
 QUALITIES = (None, 95, 90, 85, 80)
 COLORS = [(0, 232, 255), (255, 97, 194), (255, 190, 36), (128, 248, 95)]
+MAXIMUM_SEED_PATCH_RESTART_RETRIES = 2
+MAXIMUM_SEED_PATCH_RETRIES = 6
 
 
 @lru_cache(maxsize=4)
@@ -573,6 +575,35 @@ def _valid_object(obj):
             and obj['name'].lower() not in {'remain', 'unresolved', 'mixed', 'uncertain', 'unknown'})
 
 
+def _canonical_patch_object(obj):
+    """Accept the ordered four-field representation requested for patch replies.
+
+    Patch prompts describe new-object metadata as four ordered values. Some
+    valid model replies use that representation while older replies use the
+    named-object form accepted by the original parser.
+    """
+    fields = ('name', 'description', 'disposition', 'disposition_reason')
+    if isinstance(obj, list) and len(obj) == len(fields):
+        obj = dict(zip(fields, obj))
+    if not _valid_object(obj):
+        raise ValueError('Invalid new seed object')
+    return obj
+
+
+def _seed_patch_retry_limit(out):
+    """Allow two fresh semantic corrections after replaying prior receipts."""
+    patches = Path(out) / 'patches'
+    previous = []
+    if patches.is_dir():
+        for child in patches.iterdir():
+            if child.is_dir() and child.name.isdigit():
+                previous.append(int(child.name))
+    if not previous:
+        return 4
+    return min(MAXIMUM_SEED_PATCH_RETRIES,
+               max(previous) + MAXIMUM_SEED_PATCH_RESTART_RETRIES)
+
+
 def _pending_targets(request, claims):
     """Detect conflicting owners even across a missing link in a must-agree chain."""
     address = {(m['frame_id'], m['mask_uid']): (m['frame_id'], m['display_label'])
@@ -647,9 +678,8 @@ def _merge_patch(request, response, *, partial=False):
     patch = deepcopy(request['seed_patch'])
     pending = set(map(tuple, patch['pending']))
     objects = patch['objects']
-    for obj in response['new_objects']:
-        if not _valid_object(obj):
-            raise ValueError('Invalid new seed object')
+    for raw_obj in response['new_objects']:
+        obj = _canonical_patch_object(raw_obj)
         objects.append({**obj, 'masks':[]})
     for row in response['updates']:
         if (not isinstance(row,list) or len(row)!=3 or not isinstance(row[0],str)
@@ -985,10 +1015,11 @@ def _request_at_limit(inventory,parent_id,settings,out,selection,context,maximum
 
 def _resolve_pages(settings, out, pages):
     from .fine_mask_review import (request_json, FineResponseInvalid,
-        MAXIMUM_SEED_CORRECTIONS, MAXIMUM_SEED_PATCH_RETRIES)
+        MAXIMUM_SEED_CORRECTIONS)
     base,images,views = pages
     parent_id = base['parent_id']
     out = Path(out)
+    patch_retry_limit = _seed_patch_retry_limit(out)
     history, current, folder = [], base, out
     # Old full replies are replay-only. Never start another full correction.
     full_retries = patch_retries = 0
@@ -1007,7 +1038,7 @@ def _resolve_pages(settings, out, pages):
                 current['correction_number'] = full_retries
                 folder = legacy
                 continue
-            if patch_retries >= MAXIMUM_SEED_PATCH_RETRIES:
+            if patch_retries >= patch_retry_limit:
                 raise ValueError(f'SEED_PATCH_EXHAUSTED: {folder}; {exc}') from exc
             patch_retries += 1
             folder = out/'patches'/str(patch_retries)

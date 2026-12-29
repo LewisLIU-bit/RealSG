@@ -58,6 +58,20 @@ def _collect_call_paths(value):
     return paths
 
 
+def _completed_stage_summaries(execution):
+    """Load successful stage receipts while ignoring historical failure markers."""
+    summaries=[]
+    for path in sorted(Path(execution).glob('*.json')):
+        if path.name.endswith('_failure.json'):
+            continue
+        value=load_json(path)
+        if isinstance(value,dict) and value.get('exit_code')==0 and isinstance(value.get('binding'),dict):
+            binding=value['binding']
+            summaries.append({'name':path.stem,'worker':binding.get('worker'),
+                'elapsed_s':value.get('elapsed_s'),'finished_utc':value.get('finished_utc')})
+    return summaries
+
+
 def _split_seed_sheets(row, images, cache):
     """A numbered sheet is a separate canvas, not an overlay on a camera crop."""
     ref = row.get("request")
@@ -408,7 +422,11 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             # Compact audit omits intermediate directory paths; paid visual evidence is preserved below.
             exclusion=load_json(exclusion_file)
             exclusion_ref=product.json('construction/final/outdoor_exclusion.json',
-                {k:exclusion.get(k,[]) if k=='excluded_points' else exclusion[k] for k in ('status','excluded_entity_ids','excluded_entities','excluded_masks','excluded_points','removed_source_points','retained_source_points','removed_coarse_parent_ids','original_paid_evidence_unchanged','all_final_layers_share_retained_domain')},'outdoor_exclusion')
+                {k:exclusion.get(k,[]) if k in {'excluded_points','mirror_points','removed_point_exclusions'} else exclusion[k]
+                 for k in ('status','excluded_entity_ids','excluded_entities','excluded_masks','excluded_points',
+                           'mirror_points','removed_point_exclusions','removed_source_points','retained_source_points',
+                           'removed_coarse_parent_ids','original_paid_evidence_unchanged','all_final_layers_share_retained_domain')},
+                'typed_point_exclusion')
         if exclusion_file.exists():product.mapping[str(exclusion_file.resolve())]=exclusion_ref
         # Preserve only final visible support; earlier pools remain work caches.
         support_root = final / "final_support"
@@ -888,13 +906,7 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             product.json("construction/configuration/preprocessing_reuse.json",
                          load_json(build / "preprocessing_reuse.json"), "build_configuration")
         product.json("construction/raw/capture_manifest.json", rebase(capture), "capture_manifest")
-        stages = []
-        for path in sorted((build / "execution").glob("*.json")):
-            value = load_json(path)
-            if value.get("exit_code") == 0 and isinstance(value.get("binding"), dict):
-                binding = value["binding"]
-                stages.append({"name": path.stem, "worker": binding.get("worker"),
-                               "elapsed_s": value.get("elapsed_s"), "finished_utc": value.get("finished_utc")})
+        stages = _completed_stage_summaries(build / "execution")
         # Viewer paths point at the real published folder, not staging.
         config, instructions = _retarget_visualization(native, viewer_output, graph, primary, point_count, object_count)
         config["publish_directory"] = str(viewer_output)

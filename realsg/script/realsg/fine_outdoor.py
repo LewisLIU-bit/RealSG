@@ -1,4 +1,4 @@
-"""Explicit GPT outdoor tracks -> one physically retained final source domain.
+"""Typed point/identity exclusions -> one physically retained final source domain.
 
 All inputs and paid replies stay immutable. Source row compaction is materialized
 in a derived directory; exclusions are never inferred from names or point counts.
@@ -12,9 +12,10 @@ from .frontend_contract import json_sha
 from .gpt_vision import atomic_json
 from .stage_evidence import asset,nested_assets
 
-POLICY={'schema':'gpt_confirmed_outdoor_source_exclusion_v1',
-        'allowed_disposition':'exclude_outdoor','geometry_boundary_veto':False,
-        'raw_capture_immutable':True,'excluded_tracks_are_final_nodes':False}
+POLICY={'schema':'typed_source_point_exclusion_v2',
+        'identity_disposition':'exclude_outdoor','point_exclusion_kinds':['outdoor','mirror_reflection'],
+        'geometry_boundary_veto':False,'raw_capture_immutable':True,
+        'excluded_tracks_are_final_nodes':False}
 
 
 def read(p):return json.loads(Path(p).read_text())
@@ -66,6 +67,37 @@ def plan_exclusion(fine,coarse,metadata,tables):
     return keep,remap,retained,excluded
 
 
+def point_exclusion_plan(owner,inventory,tables):
+    """Validate typed point exclusions and return their shared retained domain."""
+    owner=np.asarray(owner);keep=np.ones(len(owner),bool);by_frame={};typed=[];seen_rows=set()
+    for pid,table in tables.items():
+        for kind,field in (('outdoor','outdoor_points'),('mirror_reflection','mirror_points')):
+            for key,evidence in table.get(field,{}).items():
+                row=evidence.get('source_row');frames=evidence.get('evidence_frame_ids',[])
+                observed=evidence.get('observed_frame_ids',[])
+                if (not isinstance(row,int) or isinstance(row,bool) or str(row)!=key or row<0 or row>=len(owner)
+                    or owner[row]!=int(pid) or evidence.get('parent_id')!=int(pid)
+                    or not isinstance(evidence.get('disposition_reason'),str) or not evidence['disposition_reason'].strip()
+                    or not isinstance(frames,list) or not frames or not all(isinstance(f,str) for f in frames)
+                    or not isinstance(observed,list) or not set(frames)<=set(observed)):
+                    raise ValueError('Invalid typed source point exclusion evidence')
+                if row in seen_rows:raise ValueError('Source point has multiple exclusion dispositions')
+                seen_rows.add(row)
+                if kind=='mirror_reflection':
+                    surface=evidence.get('mirror_surface_frame_ids',[])
+                    if (not isinstance(surface,list) or not surface or not all(isinstance(f,str) for f in surface)
+                            or not set(surface)<=set(frames) or not set(surface)<=set(observed)):
+                        raise ValueError('Mirror point lacks displayed mirror-surface evidence')
+                for fid in frames:
+                    if fid not in inventory['frames']:raise ValueError('Point exclusion cites unknown frame')
+                    by_frame.setdefault(fid,[]).append(row)
+                keep[row]=False;typed.append({'exclusion_type':kind,**evidence})
+    for fid,rows in by_frame.items():
+        with np.load(inventory['frames'][fid]['raw_index']['path'],allow_pickle=False) as data:
+            if not np.isin(rows,data['source_rows']).all():raise ValueError('Excluded point lacks raw observation')
+    return keep,typed
+
+
 def _filter_graph(graph,owner,points):
     from .frontend_export import _fit_node_geometry
     graph=copy.deepcopy(graph);ids={str(int(i)) for i in np.unique(owner) if i>0}
@@ -80,7 +112,7 @@ def _filter_graph(graph,owner,points):
             a=graph['object_nodes']['nodes'][str(edge['source_id'])]['position']
             b=graph['object_nodes']['nodes'][str(edge['target_id'])]['position']
             delta=np.asarray(b)-a;dist=float(np.linalg.norm(delta));edge.update(distance=dist,direction=(delta/max(dist,1e-12)).tolist())
-    graph.setdefault('pipeline_provenance',{})['outdoor_exclusion']=POLICY
+    graph.setdefault('pipeline_provenance',{})['typed_point_exclusion']=POLICY
     return graph
 
 
@@ -110,7 +142,7 @@ def _filtered_native(original,out,source,keep,remap,coarse_owner):
                 old=int(np.count_nonzero(original_owner==int(k)))
                 if old!=int(np.count_nonzero(labels==int(k))):
                     value['visual']={'valid':False,'values':[],'feature_space_id':None,
-                        'source_observations':[],'reason':'Outdoor support removed; old crop embedding invalidated'}
+                        'source_observations':[],'reason':'Excluded source-point support changed; old crop embedding invalidated'}
                     graph['object_nodes']['nodes'][k]['visual_embedding']=[]
         atomic_json(out/filename,data)
     atomic_json(out/'topology_map.json',graph)
@@ -124,7 +156,7 @@ def _filtered_native(original,out,source,keep,remap,coarse_owner):
             proposal=copy.deepcopy(proposal);raw=remap[z[proposal['indices_key']]];raw=raw[raw>=0]
             supports[proposal['indices_key']]=raw;proposal['raw_point_count']=len(raw);proposals.append(proposal)
     for k in ids:supports['native_'+k]=np.flatnonzero(labels==int(k))
-    provenance.update(proposals=proposals,outdoor_exclusion=POLICY)
+    provenance.update(proposals=proposals,typed_point_exclusion=POLICY)
     write_npz(out/'supports.npz',**supports);atomic_json(out/'frontend_provenance.json',provenance)
     manifest=read(original/'semantic_manifest.json');manifest.update(source_row_count=len(labels),
         owner_partition_sha256=json_sha(coarse_owner.astype(np.int64).tolist()),source_manifest_sha256=asset(out.parent/'final_source_manifest.json')['sha256'])
@@ -150,13 +182,14 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
         tables=read(identity_root/'seed_tables.json');drafts=read(identity_root/'assignments.json')
     outdoor_masks={k:v for t in tables.values() for k,v in t.get('outdoor_masks',{}).items()}
     outdoor_points=[e for t in tables.values() for e in t.get('outdoor_points',{}).values()]
-    if not excluded_entity_ids(tables) and not outdoor_masks and not outdoor_points:return coarse,inventory,tables,drafts
+    mirror_points=[e for t in tables.values() for e in t.get('mirror_points',{}).values()]
+    if not excluded_entity_ids(tables) and not outdoor_masks and not outdoor_points and not mirror_points:
+        return coarse,inventory,tables,drafts
     receipt=read(identity_root/'mask_assignment_receipt.json')
     with np.load(out/'completed_point_owner.npz') as z:state={k:z[k].copy() for k in z.files}
     owner=np.load(coarse/'final_owner.npy');keep,remap,metadata,excluded=plan_exclusion(state['owner'],owner,receipt['metadata'],tables)
-    # A typed exterior track can have no exclusive voxel after cross-view
-    # collision resolution. Its explicit measured support still must disappear
-    # from every derived layer, including points temporarily owned by another ID.
+    # Typed identity and point exclusions apply across every derived layer,
+    # including points temporarily owned by another Fine identity.
     withheld=set(receipt.get('withheld_point_masks',[]))
     for m in inventory['masks']:
         key=mask_key(m)
@@ -167,23 +200,8 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     for key,evidence in outdoor_masks.items():
         if key not in records_by_key or mask_key(evidence)!=key or not evidence.get('disposition_reason') or not evidence.get('evidence_frame_ids'):raise ValueError('Invalid exterior mask exclusion evidence')
         keep[rows_of(records_by_key[key])]=False
-    point_evidence_by_frame={}
-    for pid,table in tables.items():
-        for key,evidence in table.get('outdoor_points',{}).items():
-            row=evidence.get('source_row');frames=evidence.get('evidence_frame_ids',[])
-            if (not isinstance(row,int) or str(row)!=key or row<0 or row>=len(owner)
-                or owner[row]!=int(pid) or evidence.get('parent_id')!=int(pid)
-                or not isinstance(evidence.get('disposition_reason'),str) or not evidence['disposition_reason'].strip()
-                or not isinstance(frames,list) or not frames or not set(frames)<=set(evidence.get('observed_frame_ids',[]))):
-                raise ValueError('Invalid exterior source point exclusion evidence')
-            for fid in frames:
-                if fid not in inventory['frames']:raise ValueError('Outdoor point cites unknown frame')
-                point_evidence_by_frame.setdefault(fid,[]).append(row)
-            keep[row]=False
-    # Verify each frame once, even when GPT excludes many source points from it.
-    for fid,rows in point_evidence_by_frame.items():
-        with np.load(inventory['frames'][fid]['raw_index']['path'],allow_pickle=False) as data:
-            if not np.isin(rows,data['source_rows']).all():raise ValueError('Outdoor point lacks raw observation')
+    point_keep,typed_point_evidence=point_exclusion_plan(owner,inventory,tables)
+    keep &= point_keep
     remap[:]=-1;remap[keep]=np.arange(keep.sum())
     metadata={k:v for k,v in metadata.items() if np.any(state['owner'][keep]==int(k))}
     binding={'policy':POLICY,'coarse':asset(coarse/'final_owner.npy'),'points':asset(out/'completed_point_owner.npz'),
@@ -270,7 +288,8 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     inv.pop('inventory_sha',None);inv['inventory_sha']=json_sha(inv);validate_inventory(inv,compact_owner)
     kept_tables={};kept_drafts={}
     for p in map(str,pids):
-        t=copy.deepcopy(tables[p]);t.pop('outdoor_points',None);t['entities']=[e for e in t['entities'] if e['entity_id'] in retained_entities]
+        t=copy.deepcopy(tables[p]);t.pop('outdoor_points',None);t.pop('mirror_points',None)
+        t['entities']=[e for e in t['entities'] if e['entity_id'] in retained_entities]
         t['labels']={k:v for k,v in t['labels'].items() if k in keys and v not in excluded};kept_tables[p]=t
         d=copy.deepcopy(drafts[p]);d['labels']={k:v for k,v in d['labels'].items() if k in keys and v not in excluded}
         for field in ('seed_keys','review_keys','weak_keys','withheld_point_masks'):
@@ -301,6 +320,8 @@ def prepare_exclusion_domain(out,coarse,inventory,tables,drafts):
     assets=[asset(p) for folder in (derived,target,objects) for p in sorted(folder.rglob('*')) if p.is_file()]
     atomic_json(marker,{'status':'complete','binding':binding,'excluded_entity_ids':sorted(excluded),
         'excluded_masks':outdoor_masks,'excluded_points':outdoor_points,
+        'outdoor_points':outdoor_points,'mirror_points':mirror_points,
+        'removed_point_exclusions':typed_point_evidence,
         'excluded_entities':[copy.deepcopy(e) for t in tables.values() for e in t['entities'] if e['entity_id'] in excluded],
         'removed_source_points':int((~keep).sum()),'retained_source_points':int(keep.sum()),
         'removed_coarse_parent_ids':sorted(set(inventory['parent_ids'])-set(pids)),

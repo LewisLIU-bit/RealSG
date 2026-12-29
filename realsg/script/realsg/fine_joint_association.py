@@ -10,7 +10,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.special import softmax
 from scipy.sparse import diags
-from .fine_mask_inventory import mask_key,rows_of,raw_rows_of,write_npz
+from .fine_mask_inventory import mask_key,rows_of,raw_rows_of,write_npz,is_excluded_fine_identity
 from .fine_match_evidence import score_identity_views,measure_mask_links
 from .frontend_contract import json_sha
 from .stage_evidence import asset,nested_assets
@@ -741,7 +741,7 @@ class ParentEvidence:
         radius = p['bridge_radius_m']
         eligible = {k for k in extra if k not in withheld and len(self.supports[self.index[k]]) >= minimum}
         result = {}
-        indoor = {e['entity_id'] for e in self.table['entities'] if e.get('disposition') != 'exclude_outdoor'}
+        indoor = {e['entity_id'] for e in self.table['entities'] if not is_excluded_fine_identity(e)}
         def group(i):
             f = self.records[i]['frame_id']
             return self.groups.get(f,f)
@@ -1070,10 +1070,11 @@ def point_vetoes(points, coarse, inventory, tables, metadata, policy=POLICY):
     numeric = {v['entity_id']:int(k) for k,v in metadata.items()}
     vetoes = {}
     for pid, table in tables.items():
-        entities = [e['entity_id'] for e in table['entities']]
+        entities = [e['entity_id'] for e in table['entities'] if not is_excluded_fine_identity(e)]
         if len(entities) < 2:
             continue
-        seed = table['labels']
+        eligible=set(entities)
+        seed = {k:e for k,e in table['labels'].items() if e in eligible}
         masks = [m for m in inventory['masks'] if str(m['parent_id']) == pid and mask_key(m) in seed]
         support = [rows_of(m) for m in masks]
         index = {mask_key(m):i for i,m in enumerate(masks)}
@@ -1089,7 +1090,7 @@ def point_vetoes(points, coarse, inventory, tables, metadata, policy=POLICY):
         # on an indoor surface near a window. Outdoor evidence is not an
         # admissible reason to discard indoor geometry.
         for code,tree in trees.items():
-            if metadata[str(numeric[entities[code]])].get('disposition') == 'exclude_outdoor':
+            if is_excluded_fine_identity(metadata[str(numeric[entities[code]])]):
                 continue
             near = np.minimum(near, tree.query(points[rows], distance_upper_bound=policy['hard_point_near_m'])[0])
         valid = np.isfinite(near)
@@ -1352,13 +1353,15 @@ def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
     for batch in json.loads((out/'review/plan.json').read_text()):
         for m in batch['masks']:
             k=mask_key(m);protected[k]=receipt['labels'][k]
-    state=restore_nested_mask_roots(state,receipt,inventory['masks'],protected,coarse_owner)
+    state=restore_nested_mask_roots(state,receipt,inventory['masks'],protected,coarse_owner,
+                                    allow_contested_roots=True)
     root_review_rows=state.audit.get('missing_identity_root_review_rows',{})
     result=state.owner.copy();origin=state.origin.copy();audits={}
     root_review={int(k):np.asarray(v,np.int64) for k,v in state.audit.get('missing_identity_root_review_rows',{}).items()}
     reasons=np.zeros(len(result),np.uint8);runners=np.zeros(len(result),np.int32)
     for n,pid in enumerate(inventory['parent_ids']):
-        rows=np.flatnonzero(coarse_owner==pid);fixed=[int(k) for k,v in receipt['metadata'].items() if v['parent_id']==pid]
+        rows=np.flatnonzero(coarse_owner==pid);fixed=[int(k) for k,v in receipt['metadata'].items()
+            if v['parent_id']==pid and not is_excluded_fine_identity(v)]
         cp=out/'point_growth'/(str(pid)+'.json');arrays=cp.with_suffix('.npz')
         key={'phase_key':binding['key'],'parent_id':pid,'receipt_sha':receipt['receipt_sha']}
         if cp.exists():

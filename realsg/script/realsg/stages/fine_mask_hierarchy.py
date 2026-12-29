@@ -5,7 +5,8 @@ import argparse,json,sys,time,os,re,shutil
 from pathlib import Path
 import numpy as np
 SCRIPT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(SCRIPT))
-from realsg.fine_mask_inventory import ROUTE,POLICY,build_parent_inventory,mask_key,write_npz,rows_of
+from realsg.fine_mask_inventory import (ROUTE,POLICY,build_parent_inventory,mask_key,
+    write_npz,rows_of,is_excluded_fine_identity)
 from realsg.fine_mask_assignment import assign_parent,review_budget,reconcile_source_claims,validate_assignment_draft
 from realsg.fine_mask_review import request_fixed_identities,build_review_batches,render_frames,request_json,REVIEW_PROMPT,validate_review,apply_review
 from realsg.stage_evidence import asset,nested_assets
@@ -19,6 +20,47 @@ from realsg.fine_point_review import (RawIndex,update_image_boundaries,plan_poin
 
 
 def read(path):return json.loads(Path(path).read_text())
+
+
+def apply_manual_identity_corrections(out,inventory,tables,drafts):
+    """Apply explicitly reviewed non-instance corrections without rewriting GPT evidence."""
+    path=Path(out)/'review/manual_identity_corrections.json'
+    if not path.is_file():return []
+    correction=read(path)
+    if set(correction)!={'schema','corrections'} or correction['schema']!='fine_identity_corrections_v1':
+        raise ValueError('Invalid fine identity correction file')
+    if not isinstance(correction['corrections'],list):raise ValueError('Invalid fine identity corrections')
+    records={mask_key(m):m for m in inventory['masks']};applied=[];seen=set()
+    for item in correction['corrections']:
+        required={'action','parent_id','entity_id','mask_keys','evidence_frame_ids','reason'}
+        if set(item)!=required or item['action']!='exclude_non_object':
+            raise ValueError('Invalid manual non-object correction fields')
+        pid=str(int(item['parent_id']));eid=item['entity_id'];token=(pid,eid)
+        if token in seen or pid not in tables or pid not in drafts:
+            raise ValueError('Duplicate or unknown manual identity correction')
+        seen.add(token)
+        table=tables[pid];draft=drafts[pid]
+        entity=next((e for e in table['entities'] if e['entity_id']==eid),None)
+        if entity is None or not isinstance(item['reason'],str) or not item['reason'].strip():
+            raise ValueError('Manual correction lacks an existing identity or evidence')
+        keys=item['mask_keys'];frames=item['evidence_frame_ids']
+        if (not isinstance(keys,list) or not keys or len(keys)!=len(set(keys))
+                or not isinstance(frames,list) or not frames or len(frames)!=len(set(frames))):
+            raise ValueError('Manual correction requires unique mask and frame evidence')
+        assigned={k for k,v in draft['labels'].items() if v==eid}
+        if set(keys)!=assigned or any(k not in records or int(records[k]['parent_id'])!=int(pid) for k in keys):
+            raise ValueError('Manual correction mask evidence does not cover the fixed identity')
+        measured_frames={records[k]['frame_id'] for k in keys}
+        if set(frames)!=measured_frames:
+            raise ValueError('Manual correction frame evidence does not match its masks')
+        if entity.get('disposition') not in {'indoor','exclude_non_object'}:
+            raise ValueError('Manual non-object correction conflicts with another disposition')
+        entity.update(disposition='exclude_non_object',disposition_reason=item['reason'],
+                      evidence_frame_ids=sorted(frames))
+        draft['withheld_point_masks']=sorted(set(draft.get('withheld_point_masks',[]))|set(keys))
+        applied.append({'parent_id':int(pid),'entity_id':eid,'mask_keys':sorted(keys),
+                        'evidence_frame_ids':sorted(frames),'action':'exclude_non_object'})
+    return applied
 
 
 SAFE_UNFINISHED_SOURCE_RESUME={
@@ -282,7 +324,9 @@ def export_partition(out,coarse,inventory,tables,drafts):
         'point_owner_provenance':asset(final_path(out,'completed_point_owner.npz')),
         'mask_assignment_receipt':asset(final_path(out,'mask_assignment_receipt.json'))})
     if (out/'outdoor_exclusion.json').exists():
-        graph=read(out/'hierarchy.json');graph['outdoor_exclusion']=asset(out/'outdoor_exclusion.json')
+        graph=read(out/'hierarchy.json')
+        graph['outdoor_exclusion']=asset(out/'outdoor_exclusion.json')
+        graph['typed_point_exclusion']=asset(out/'outdoor_exclusion.json')
         atomic_json(out/'hierarchy.json',graph)
     atomic_json(out/'completion.json',{'status':'complete','fine_nodes':len(metadata),'route':ROUTE,
         **({'reconciled_coarse':asset(out/'reconciled/completion.json')} if derive_coarse else {}),
@@ -459,7 +503,7 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
         # Only completed review can authorize an empty hypothesis to disappear.
         # Full evidence is checked once more during final identity materialization.
         local_metadata={k:v for k,v in metadata.items() if v['parent_id']==int(pid)
-                        and (np.any(owner[rows]==int(k)) or v.get('disposition')=='exclude_outdoor')}
+                        and (np.any(owner[rows]==int(k)) or is_excluded_fine_identity(v))}
         validate_completed_owner(owner[rows],reviewed_lock[rows],coarse_owner[rows],local_metadata)
         audit={'budget':joint_budget(inventory,pid,mask_frames[pid],used_frames),'rounds':round_audits,
                'reviewed_points':sum(v['reviewed_points'] for v in parent_reviews.values()),'remaining_points':0}
@@ -590,6 +634,8 @@ def main():
               'point_review':['inventory.json','seed_tables.json','mask_assignment_receipt.json','point_growth_draft.npz','point_grow_completion.json','review/plan.json','review/ledger.json','review/audit.json','review/disposition_tables.json'],
               'export':['inventory.json','seed_tables.json','assignments.json','review/reviews.json',
                         'mask_assignment_receipt.json','completed_point_owner.npz','point_growth_audit.json','point_review/audit.json','point_review/reviews.json','review/disposition_tables.json','point_review/disposition_tables.json']}.get(phase,[])
+    if phase=='review' and (out/'review/manual_identity_corrections.json').is_file():
+        previous.append('review/manual_identity_corrections.json')
     if phase=='export' and (out/'point_review/identity_finalization.json').exists():
         previous+=['point_review/identity_finalization.json']+[
             'reviewed/'+name for name in ('inventory.json','seed_tables.json',
@@ -730,6 +776,8 @@ def main():
                 for pid,draft in drafts.items():
                     records=[m for m in inventory['masks'] if int(m['parent_id'])==int(pid)]
                     reconcile_source_claims(records,draft)
+            manual_corrections=apply_manual_identity_corrections(out,inventory,tables,drafts)
+            if manual_corrections:reviews['manual_identity_corrections']=manual_corrections
             freeze_mask_assignments(inventory,tables,drafts)
             atomic_json(out/'review/disposition_tables.json',tables)
             atomic_json(out/'assignments.json',drafts);atomic_json(out/'review/reviews.json',reviews)

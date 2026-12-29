@@ -11,7 +11,7 @@ from scipy.sparse import coo_matrix, csr_matrix, hstack, vstack
 from scipy.sparse.csgraph import dijkstra
 from .frontend_contract import json_sha
 from realsg.execution_tuning import query_workers
-from .fine_mask_inventory import mask_key, rows_of
+from .fine_mask_inventory import mask_key, rows_of, is_excluded_fine_identity, is_non_object_identity
 from .fine_mask_assignment import validate_assignment_draft, reconcile_source_claims, boundary_conflict_rows
 
 POLICY={'schema':'fixed_instance_point_growth_v1','neighbors':12,'radius_m':.03,
@@ -47,9 +47,15 @@ def freeze_mask_assignments(inventory,tables,drafts):
         for e in sorted(table['entities'],key=lambda x:x['entity_id']):
             count+=1;metadata[str(count)]={**e,'parent_id':int(pid)}
         excluded=set(draft.get('withheld_point_masks',[]))
+        non_object_ids={e['entity_id'] for e in table['entities']
+                        if e.get('disposition')=='exclude_non_object'}
+        excluded.update(k for k,eid in draft['labels'].items() if eid in non_object_ids)
+        draft['withheld_point_masks']=sorted(excluded)
         if not set(draft.get('spatial_rejections',{})) <= excluded:
             raise ValueError('Spatial rejection missing from withheld masks')
-        if not excluded<=set(draft['labels'])-set(table['labels']):
+        allowed_withheld=(set(draft['labels'])-set(table['labels']))|{
+            k for k,eid in draft['labels'].items() if eid in non_object_ids}
+        if not excluded<=allowed_withheld:
             raise ValueError('Invalid withheld point mask')
         withheld.update(excluded)
         labels.update(draft['labels'])
@@ -75,6 +81,8 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
     coarse=np.asarray(coarse_owner);n=len(coarse);groups=frame_groups or {}
     metadata=receipt['metadata'];numeric={v['entity_id']:int(k) for k,v in metadata.items()}
     seed_keys=set(original_seed_keys)
+    excluded_eids={v['entity_id'] for v in metadata.values() if is_excluded_fine_identity(v)}
+    seed_keys={k for k in seed_keys if receipt['labels'].get(k) not in excluded_eids}
     seed_owner=None
     if seed_keys:
         low=np.full(n,len(metadata)+1,np.int32);high=np.zeros(n,np.int32)
@@ -86,6 +94,7 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
         seed_owner=np.where(low==high,high,0)
     vetoes=vetoes or {}
     denied_count=0
+    excluded_values={int(k) for k,v in metadata.items() if is_excluded_fine_identity(v)}
     grouped={};withheld=set(receipt.get('withheld_point_masks',[]));deferred=[];usable=[];blocked=0
     for m in records:
         key=mask_key(m);eid=receipt['labels'][key];value=numeric[eid]
@@ -96,6 +105,8 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
         # provenance in the original immutable support files.
         if key in withheld:
             deferred.append(sr);continue
+        if eid in excluded_eids:
+            continue
         usable.append(m)
         if seed_owner is not None and key not in seed_keys:
             anchors=seed_owner[sr];allowed=(anchors==0)|(anchors==value)
@@ -142,6 +153,7 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
     # A majority cannot erase the sole measured support of another fixed ID.
     # Reopen those collided source rows for explicit point decisions.
     for value in sorted(map(int,metadata)):
+        if value in excluded_values:continue
         if np.any(owner==value):continue
         parts=[r for (v,g),values in grouped.items() if v==value for r in values]
         if not parts:raise ValueError('Fixed identity has no actual mask support')
@@ -152,7 +164,9 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
            'raw_boundary_review_points':len(raw_boundary),
            'voted_collision_points':int(chosen.sum()),'collision_review_points':int(unresolved.sum()),
            'independent_group_counts':{str(v):len({g for k,g in grouped if k==v}) for v in sorted(map(int,metadata))},
-           'missing_locked_identity_ids':[v for v in sorted(map(int,metadata)) if not np.any(owner==v)],
+           'missing_locked_identity_ids':[v for v in sorted(map(int,metadata))
+                                          if v not in excluded_values and not np.any(owner==v)],
+           'excluded_fine_identity_ids':sorted(excluded_values),
            'raw_mask_labels_preserved':True}
     if seed_owner is not None:audit['blocked_seed_conflict_votes']=blocked
     if deferred:
@@ -161,12 +175,15 @@ def build_locked_support(receipt,records,coarse_owner,frame_groups=None,*,origin
     return SeedState(owner,origin,np.flatnonzero(unresolved),audit)
 
 
-def missing_identity_seed_rows(receipt,records,coarse_owner,owner,seed_labels):
-    """Find exact-raw, pure seed supports for fixed IDs erased by voxel fusion.
+def missing_identity_seed_rows(receipt,records,coarse_owner,owner,seed_labels,*,
+                               allow_contested=False):
+    """Find measured seed roots for fixed IDs erased by voxel fusion.
 
-    The helper never assigns a row. It returns candidate rows only when the
-    original GPT-labeled seed masks are the sole identity claim for every raw
-    measurement in a frame/source pair. Cross-ID candidate rows are removed.
+    The default returns only raw measurements exclusively claimed by an
+    identity. ``allow_contested`` also returns source rows from that identity's
+    GPT-labeled seed mask when another mask claims the same raw measurement.
+    Those rows are candidates only. Callers must route them through mandatory
+    point-level review before any identity receives a lock.
     """
     coarse=np.asarray(coarse_owner);owner=np.asarray(owner);metadata=receipt['metadata']
     numeric={v['entity_id']:int(k) for k,v in metadata.items()}
@@ -190,9 +207,10 @@ def missing_identity_seed_rows(receipt,records,coarse_owner,owner,seed_labels):
     proposals={}
     for key,meta in metadata.items():
         value=int(key);eid=meta['entity_id']
-        if meta.get('disposition')=='exclude_outdoor' or np.any(owner==value):continue
+        if is_excluded_fine_identity(meta) or np.any(owner==value):continue
         rows=[row for token,row in pairs_by_identity.get(value,[])
-              if int(token[0][0])==int(meta['parent_id']) and raw_claims[token]=={eid}]
+              if int(token[0][0])==int(meta['parent_id'])
+              and (eid in raw_claims[token] if allow_contested else raw_claims[token]=={eid})]
         rows=np.unique(np.asarray(rows,np.int64)) if rows else np.array([],np.int64)
         rows=rows[(rows>=0)&(rows<len(owner))&(coarse[rows]==int(meta['parent_id']))&(owner[rows]==0)]
         if len(rows):proposals[str(value)]=rows
@@ -203,13 +221,14 @@ def missing_identity_seed_rows(receipt,records,coarse_owner,owner,seed_labels):
             for key,rows in proposals.items() if np.any(hits and np.asarray([hits[int(row)]==1 for row in rows],bool))}
 
 
-def restore_nested_mask_roots(state,receipt,records,protected_labels,coarse_owner):
+def restore_nested_mask_roots(state,receipt,records,protected_labels,coarse_owner,*,
+                              allow_contested_roots=False):
     """Recover only uncontested measured leaf roots inside explicit body masks."""
     from .fine_mask_inventory import raw_rows_of
     coarse=np.asarray(coarse_owner);metadata=receipt['metadata']
     numeric={v['entity_id']:int(k) for k,v in metadata.items()}
     missing=[v for v in sorted(map(int,metadata)) if not np.any(state.owner==v)
-             and metadata[str(v)].get('disposition')!='exclude_outdoor']
+             and not is_excluded_fine_identity(metadata[str(v)])]
     if not missing:return state
     withheld=set(receipt.get('withheld_point_masks',[]))
     protected_labels={k:v for k,v in protected_labels.items() if k not in withheld}
@@ -284,13 +303,15 @@ def restore_nested_mask_roots(state,receipt,records,protected_labels,coarse_owne
     # collide after 1cm fusion. The point-review phase adjudicates these rows
     # from their original RGB-D observations before they can seed growth.
     seed_labels={key:value for key,value in receipt['labels'].items() if key in protected_labels}
-    root_review_rows=missing_identity_seed_rows(receipt,records,coarse,owner,seed_labels)
+    root_review_rows=missing_identity_seed_rows(receipt,records,coarse,owner,seed_labels,
+        allow_contested=allow_contested_roots)
     # A fixed ID whose measured support vanished in 1 cm fusion can still be
     # recovered from its original, uniquely claimed RGB-D samples. Keep those
     # source rows ownerless here and require point-level review before growth.
     unresolved=[v for v in missing_after if str(v) not in root_review_rows]
     if unresolved:raise ValueError('Fixed identities have no uncontested measured roots or pure point-review roots: '+str(unresolved))
     audit={**state.audit,'nested_explicit_mask_root_recovery':recovered,
+           'contested_root_candidates_require_point_review':bool(allow_contested_roots),
            'missing_identity_root_review_rows':{k:v.tolist() for k,v in root_review_rows.items()},
            'missing_locked_identity_ids':[v for v in sorted(map(int,metadata)) if not np.any(owner==v)]}
     return SeedState(owner,origin,state.conflict_rows[owner[state.conflict_rows]==0],audit)
@@ -420,9 +441,12 @@ def validate_completed_owner(owner,locked_owner,coarse_owner,metadata,review_row
     # Explicit outdoor tracks are deletion evidence, never required output nodes.
     # Their measured mask support is removed during final domain compaction even
     # if voxel collisions leave no exclusive source point for the track.
-    optional={int(k) for k,v in metadata.items() if v.get('disposition')=='exclude_outdoor'
+    optional={int(k) for k,v in metadata.items() if is_excluded_fine_identity(v)
               and v.get('disposition_reason') and v.get('evidence_frame_ids')}
     present=set(map(int,np.unique(owner[owner>0])))
+    if any(v.get('disposition')=='exclude_non_object' and int(k) in present
+           for k,v in metadata.items()):
+        raise ValueError('Excluded non-object received Fine point ownership')
     if not ids-optional<=present or not present<=ids:raise ValueError('Empty or additional fixed identity')
     supported=set(map(int,np.unique(locked[locked>0])))
     if not ids-optional<=supported or not supported<=ids:

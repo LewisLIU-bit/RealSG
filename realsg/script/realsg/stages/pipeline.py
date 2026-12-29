@@ -1025,6 +1025,8 @@ def main():
                          ['inventory.json','seed_tables.json','assignments.json','review/reviews.json','mask_assignment_receipt.json',
                           'completed_point_owner.npz','point_growth_audit.json','point_review/audit.json','point_review/reviews.json','review/disposition_tables.json','point_review/disposition_tables.json'])]
         for phase,outputs,inputs in specs:
+            if phase=='review' and (out/'hierarchy/review/manual_identity_corrections.json').is_file():
+                inputs=[*inputs,'review/manual_identity_corrections.json']
             if phase=='export' and (out/'hierarchy/point_review/identity_finalization.json').exists():
                 inputs=[*inputs,'point_review/identity_finalization.json',*[
                     'reviewed/'+name for name in ('inventory.json','seed_tables.json',

@@ -9,11 +9,21 @@ from .stage_evidence import asset
 from .gpt_vision import atomic_json
 
 ROUTE = 'fixed_identity_segmast3r'
+EXCLUDED_FINE_DISPOSITIONS = frozenset({'exclude_outdoor', 'exclude_non_object'})
 POLICY = {'schema':'fine_fixed_identity_point_v3','seed_views':VIEW_POLICY['maximum_views'],'review_batch_frames':5,
           'appearance_min':0.02,'winner_gap':0.005,'spatial_weight':0.20,
           'spatial_conflict_fraction':0.10,'top_views':2,
           'review_frame_fraction_strict':0.25,'mask_page_size':8,
           'mask_hierarchy':'original_leaf_masks_exact_support_v1'}
+
+def is_non_object_identity(identity):
+    """Whether an identity is a reviewed non-instance omitted from Fine output."""
+    return isinstance(identity, dict) and identity.get('disposition')=='exclude_non_object'
+
+
+def is_excluded_fine_identity(identity):
+    """Whether an identity is retained for audit but omitted from Fine output."""
+    return isinstance(identity, dict) and identity.get('disposition') in EXCLUDED_FINE_DISPOSITIONS
 
 def write_npz(path, **arrays):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)

@@ -17,7 +17,8 @@ names and assignments are hypotheses: correct a requested point when the supplie
 evidence supports another existing same-parent identity. Do not reserve a point just
 to keep every identity nonempty. An identity left with zero points after completed
 review will be retired by the code; its measured points remain with their reviewed
-owners. Explicit exterior-depth exclusion below is the only POINT deletion exception.
+owners. Typed exterior-depth and clear mirror-reflection exclusions below are the only
+POINT deletion exceptions.
 Numbered colored dots are actual raw RGB-D observations
 of the listed source points, not synthetic SAM masks. Use natural images, camera layout,
 depths, known mask context, and all complementary seed views. Display groups can cross
@@ -28,16 +29,18 @@ from the actual target evidence, even when an earlier seed label was wrong.
 rgb_frontmost=false means the projected
 RGB pixel may be occluded: do NOT treat that pixel's foreground color as this point's
 object. An additional original-depth grayscale image marks the real depth-pixel sample;
-use complementary visible views and fixed references to resolve it. Return ONLY JSON:
-{"request_sha":"...","assignments":[{"point_id":"...","entity_id":"p17:e01",
-"evidence_frame_ids":["..."]}]}.
+use complementary visible views and fixed references to resolve it. Return ONLY JSON
+with request_sha and assignments. Every assignment must contain exactly point_id,
+entity_id and evidence_frame_ids. evidence_frame_ids must be a nonempty list of frames
+actually shown for that point. Add outdoor_points or mirror_points only with clear
+direct evidence.
 Every cited frame must show that point or be an explicitly supplied reference.
-Some requested points may be marked ROOT_CANDIDATE. Their original pure seed mask
-measured this fused source voxel, but no exclusive seed voxel survived fusion.
-Compare that seed identity against every listed existing same-parent identity.
-Assign the point to the best supported existing identity; do not trust a possibly
-incorrect name and do not guess from proximity. A confirmed point becomes a fixed
-lock before same-parent geometric growth.
+Some requested points may be marked ROOT_CANDIDATE. Their original GPT-labeled
+seed mask measured this fused source voxel, but overlapping masks or 1cm fusion
+prevented an exclusive seed lock. Compare that seed identity against every listed
+existing same-parent identity. Assign the point to the best supported existing
+identity; do not trust a possibly incorrect name and do not guess from proximity.
+A confirmed point becomes a fixed lock before same-parent geometric growth.
 OUTDOOR EXCEPTION: the entities may include internal exclude_outdoor tracks; these
 never become final objects. Clear exterior depth seen THROUGH a window/opening must
 not be absorbed into indoor plants, sills, curtains or window leaves, even if tiny.
@@ -47,7 +50,18 @@ once to a same-parent candidate. Exclusion overrides only that measured source p
 at final export, across coarse/fine/RGB and support indices. Cite at least one actual
 observation of that requested point; a reference alone cannot authorize deletion.
 Only clearly exterior surfaces qualify. Keep real indoor small contents/window
-components and ambiguous points. Never exclude an entire mixed identity or parent.'''+IDENTITY_MERGE_PROMPT
+components and ambiguous points. Never exclude an entire mixed identity or parent.
+MIRROR-REFLECTION EXCEPTION: an RGB-D point that is clearly a reflected copy seen
+inside a mirror is not a physical point in the scanned scene. Add it to optional
+mirror_points with point_id, a concise disposition_reason, evidence_frame_ids and
+mirror_surface_frame_ids. Cite a direct observation of the requested point that
+shows the mirror surface and reflected content. mirror_surface_frame_ids must name
+one or more direct point-observation frames, not reference-only frames. Do not exclude the mirror plane,
+its frame, or any real object in front of it. A shiny surface alone, uncertain
+reflection, or object merely near a mirror is insufficient. Still return the
+required provisional assignment; an accepted mirror_points entry overrides it
+and removes only that measured source point from final geometry. The mirror_points
+rows use {point_id,disposition_reason,evidence_frame_ids,mirror_surface_frame_ids}.'''+IDENTITY_MERGE_PROMPT
 
 
 class RawIndex:
@@ -292,6 +306,30 @@ def build_point_batches(inventory,plan,maximum_points=24):
     return batches
 
 
+def canonicalize_point_response(request,response):
+    """Normalize harmless GPT formatting drift before strict validation.
+
+    The point itself and its identity remain model-selected. Missing evidence
+    citations are filled only from the direct observations already attached to
+    that requested point. Extra explanatory fields are discarded because the
+    public point schema is intentionally exact.
+    """
+    if not isinstance(response,dict) or not isinstance(response.get('assignments'),list):
+        return response
+    expected={p['point_id']:p for p in request.get('points',[])}
+    assignments=[]
+    for row in response['assignments']:
+        if not isinstance(row,dict) or row.get('point_id') not in expected:
+            assignments.append(row);continue
+        point=expected[row['point_id']]
+        evidence=row.get('evidence_frame_ids')
+        if evidence is None:
+            evidence=sorted({o['frame_id'] for o in point.get('observations',[])})
+        assignments.append({'point_id':row['point_id'],'entity_id':row.get('entity_id'),
+                            'evidence_frame_ids':evidence})
+    return {**response,'assignments':assignments}
+
+
 def split_point_batch_for_transport(batch):
     """Split an unpaid point task when its evidence set exceeds the relay cap.
 
@@ -321,7 +359,7 @@ def split_point_batch_for_transport(batch):
 
 
 def validate_point_review(request,response):
-    if not {'request_sha','assignments'}<=set(response) or set(response)-{'request_sha','assignments','outdoor_points','identity_merges'} or response['request_sha']!=request['request_sha']:
+    if not {'request_sha','assignments'}<=set(response) or set(response)-{'request_sha','assignments','outdoor_points','mirror_points','identity_merges'} or response['request_sha']!=request['request_sha']:
         raise ValueError('Point review binding/schema mismatch')
     from .fine_mask_review import validate_identity_merges
     validate_identity_merges(request,response)
@@ -351,6 +389,20 @@ def validate_point_review(request,response):
         if (not isinstance(evidence['disposition_reason'],str) or not evidence['disposition_reason'].strip()
             or not isinstance(frames,list) or not frames or not set(frames)<=shown):
             raise ValueError('Outdoor point lacks actual displayed observation')
+    mirrored=response.get('mirror_points',[]);seen_mirror=set()
+    if not isinstance(mirrored,list):raise ValueError('Invalid mirror point evidence')
+    for evidence in mirrored:
+        if set(evidence)!={'point_id','disposition_reason','evidence_frame_ids','mirror_surface_frame_ids'}:
+            raise ValueError('Invalid mirror point fields')
+        key=evidence['point_id'];point=expected.get(key)
+        if point is None or key in seen_mirror:raise ValueError('Mirror point duplicate/unrequested')
+        seen_mirror.add(key)
+        direct={o['frame_id'] for o in point['observations']}
+        frames=evidence['evidence_frame_ids'];surface=evidence['mirror_surface_frame_ids']
+        if (not isinstance(evidence['disposition_reason'],str) or not evidence['disposition_reason'].strip()
+            or not isinstance(frames,list) or not frames or not set(frames)<=direct
+            or not isinstance(surface,list) or not surface or not set(surface)<=direct or not set(surface)<=set(frames)):
+            raise ValueError('Mirror point lacks direct mirror-surface evidence')
     return found
 
 
@@ -364,6 +416,20 @@ def apply_point_outdoor_review(tables,request,response):
         updates.append((pid,str(point['source_row']),{**evidence,'parent_id':int(pid),
             'source_row':int(point['source_row']),'observed_frame_ids':sorted({o['frame_id'] for o in point['observations']})}))
     for pid,row,evidence in updates:tables[pid].setdefault('outdoor_points',{})[row]=evidence
+
+
+def apply_point_mirror_review(tables,request,response):
+    """Record typed reflection artifacts for final source-domain compaction."""
+    validate_point_review(request,response)
+    points={p['point_id']:p for p in request['points']};updates=[]
+    for evidence in response.get('mirror_points',[]):
+        point=points[evidence['point_id']];pid=str(point['parent_id'])
+        if pid not in tables or int(pid)!=int(request['parent_id']):
+            raise ValueError('Mirror point foreign parent')
+        updates.append((pid,str(point['source_row']),{**evidence,'parent_id':int(pid),
+            'source_row':int(point['source_row']),
+            'observed_frame_ids':sorted({o['frame_id'] for o in point['observations']})}))
+    for pid,row,evidence in updates:tables[pid].setdefault('mirror_points',{})[row]=evidence
 
 
 
@@ -386,6 +452,20 @@ def apply_point_review(owner,locked_owner,origin,request,response,metadata):
 
 POINT_CORRECTION_BATCH_SIZE=24
 MAXIMUM_POINT_CORRECTIONS=2
+MAXIMUM_POINT_RESTART_CORRECTIONS=2
+MAXIMUM_POINT_TOTAL_CORRECTIONS=(MAXIMUM_POINT_CORRECTIONS+
+                                 MAXIMUM_POINT_RESTART_CORRECTIONS)
+
+
+def point_correction_limit(out):
+    """Allow two fresh correction rounds after replaying prior receipts."""
+    corrections=Path(out)/'corrections';previous=[]
+    if corrections.is_dir():
+        for child in corrections.iterdir():
+            if child.is_dir() and child.name.isdigit():previous.append(int(child.name))
+    if not previous:return MAXIMUM_POINT_CORRECTIONS
+    return min(MAXIMUM_POINT_TOTAL_CORRECTIONS,
+               max(previous)+MAXIMUM_POINT_RESTART_CORRECTIONS)
 
 
 
@@ -415,18 +495,19 @@ def partition_point_reply(request,response):
     '''Retain individually validated assignments; conflicting rows need GPT.'''
     from .fine_mask_review import validate_identity_merges
     expected={p['point_id']:p for p in request['points']}
-    empty={'assignments':{},'outdoor_points':{},'identity_merges':[]}
+    empty={'assignments':{},'outdoor_points':{},'mirror_points':{},'identity_merges':[]}
     if (not isinstance(response,dict)
             or not {'request_sha','assignments'}<=set(response)
-            or set(response)-{'request_sha','assignments','outdoor_points','identity_merges'}
+            or set(response)-{'request_sha','assignments','outdoor_points','mirror_points','identity_merges'}
             or response['request_sha']!=request['request_sha']
             or not isinstance(response['assignments'],list)
-            or not isinstance(response.get('outdoor_points',[]),list)):
+            or not isinstance(response.get('outdoor_points',[]),list)
+            or not isinstance(response.get('mirror_points',[]),list)):
         return empty,list(expected),'Invalid reply binding/schema; all tasks require correction'
     try:merges=validate_identity_merges(request,response)
     except (ValueError,KeyError,TypeError):
         return empty,list(expected),'Invalid identity merge; all tasks require correction'
-    groups={};outdoor={};extra=[]
+    groups={};outdoor={};mirror={};extra=[]
     for row in response['assignments']:
         if (not isinstance(row,dict) or not isinstance(row.get('point_id'),str)
                 or row['point_id'] not in expected):
@@ -437,26 +518,36 @@ def partition_point_reply(request,response):
                 or row['point_id'] not in expected):
             extra.append('unrequested outdoor point');continue
         outdoor.setdefault(row['point_id'],[]).append(row)
-    kept={};excluded={};pending=[]
+    for row in response.get('mirror_points',[]):
+        if (not isinstance(row,dict) or not isinstance(row.get('point_id'),str)
+                or row['point_id'] not in expected):
+            extra.append('unrequested mirror point');continue
+        mirror.setdefault(row['point_id'],[]).append(row)
+    kept={};excluded={};mirrored={};pending=[]
     for key,point in expected.items():
         rows=groups.get(key,[]);ext=outdoor.get(key,[])
         if not rows or any(row!=rows[0] for row in rows):
             pending.append(key);continue
-        if ext and any(row!=ext[0] for row in ext):
+        reflected=mirror.get(key,[])
+        if (ext and any(row!=ext[0] for row in ext)) or (
+                reflected and any(row!=reflected[0] for row in reflected)):
             pending.append(key);continue
         tiny={**request,'points':[point]}
         reply={'request_sha':request['request_sha'],'assignments':[rows[0]]}
         if ext:reply['outdoor_points']=[ext[0]]
+        if reflected:reply['mirror_points']=[reflected[0]]
         try:validate_point_review(tiny,reply)
         except (ValueError,KeyError,TypeError):
             pending.append(key);continue
         kept[key]=rows[0]
         if ext:excluded[key]=ext[0]
+        if reflected:mirrored[key]=reflected[0]
     message={'pending_point_ids':pending,'retained_assignments':len(kept),
              'identical_duplicates_removed':sum(max(0,len(rows)-1) for rows in groups.values()
                  if rows and all(row==rows[0] for row in rows)),
              'unrequested_rows':len(extra)}
-    return {'assignments':kept,'outdoor_points':excluded,'identity_merges':merges},pending,json.dumps(message)
+    return {'assignments':kept,'outdoor_points':excluded,'mirror_points':mirrored,
+            'identity_merges':merges},pending,json.dumps(message)
 
 
 def _point_recovery_result(folder,request):
@@ -483,7 +574,8 @@ def request_point_review(settings,request,prompt,images,views,out):
     from .gpt_vision import atomic_json
     out=Path(out)
     try:
-        return _request_json_once(settings,request,prompt,images,views,out,validate_point_review)
+        return _request_json_once(settings,request,prompt,images,views,out,
+                                  validate_point_review,canonicalize_point_response)
     except FineResponseInvalid as exc:
         failure=exc
     original=failure.request
@@ -504,7 +596,8 @@ identities and displayed evidence. Before returning, check that assignment IDs
 equal the requested point IDs with no duplicates. Historical identity frame IDs
 are not evidence unless those frames are actually displayed in this request.
 '''
-    for round_id in range(1,MAXIMUM_POINT_CORRECTIONS+1):
+    correction_limit=point_correction_limit(out)
+    for round_id in range(1,correction_limit+1):
         if not pending:break
         size=POINT_CORRECTION_BATCH_SIZE if round_id==1 else 8
         current_pending=list(pending);pending=[]
@@ -524,7 +617,7 @@ are not evidence unless those frames are actually displayed in this request.
                     raise ValueError('Point correction task changed on resume')
             try:
                 req,res,obs=_request_json_once(settings,current,correction_prompt,images,views,
-                                                folder,validate_point_review)
+                                                folder,validate_point_review,canonicalize_point_response)
                 part,remaining,detail=partition_point_reply(req,res)
                 call_ref=json.loads((folder/'response.json').read_text())['call']
             except FineResponseInvalid as exc:
@@ -535,6 +628,7 @@ are not evidence unless those frames are actually displayed in this request.
             components.append({'request':asset(folder/'request.json'),'call':call_ref})
             state['assignments'].update(part['assignments'])
             state['outdoor_points'].update(part['outdoor_points'])
+            state['mirror_points'].update(part['mirror_points'])
             merges.extend(part['identity_merges'])
             pending.extend(remaining)
         previous_call=components[-1]['call']
@@ -543,7 +637,7 @@ are not evidence unless those frames are actually displayed in this request.
                                'previous_round':round_id})
     if pending:
         atomic_json(out/'correction_exhausted.json',{'request_sha':original['request_sha'],
-            'pending_point_ids':pending,'components':components,'maximum_rounds':MAXIMUM_POINT_CORRECTIONS})
+            'pending_point_ids':pending,'components':components,'maximum_rounds':correction_limit})
         raise ValueError('POINT_REVIEW_CORRECTION_EXHAUSTED: '+str(out)+
                          '; pending points: '+','.join(pending))
     response={'request_sha':original['request_sha'],
@@ -551,6 +645,9 @@ are not evidence unless those frames are actually displayed in this request.
     if state['outdoor_points']:
         response['outdoor_points']=[state['outdoor_points'][p['point_id']]
             for p in original['points'] if p['point_id'] in state['outdoor_points']]
+    if state['mirror_points']:
+        response['mirror_points']=[state['mirror_points'][p['point_id']]
+            for p in original['points'] if p['point_id'] in state['mirror_points']]
     accepted_merges=resolve_merge_decisions(merges)
     if accepted_merges:response['identity_merges']=accepted_merges
     validate_point_review(original,response)
@@ -611,6 +708,21 @@ def retire_reviewed_empty_identities(receipt,tables,records,owner,locked,coarse_
     reviewed=set(map(int,reviewed_rows));retired={};by_entity={}
     for identity,meta in metadata.items():
         value=int(identity)
+        if meta.get('disposition')=='exclude_non_object':
+            if value in present:
+                raise ValueError('Excluded non-object received reviewed Fine points: '+str(identity))
+            retired[str(identity)]={
+                'entity_id':meta['entity_id'],'parent_id':int(meta['parent_id']),
+                'name':meta.get('name',''),'reason':'manual_non_instance_exclusion',
+                'disposition_reason':meta.get('disposition_reason',''),
+                'evidence_frame_ids':list(meta.get('evidence_frame_ids',[])),
+                'reviewed_source_rows':[],'measured_support_points':0,
+                'support_owner_point_counts':{},
+                'seed_mask_keys':sorted(k for k,e in tables[str(meta['parent_id'])].get('labels',{}).items()
+                                        if e==meta['entity_id']),
+                'support_mask_keys':sorted(k for k,e in receipt.get('labels',{}).items()
+                                           if e==meta['entity_id'])}
+            continue
         if value in present or meta.get('disposition')=='exclude_outdoor':continue
         if not by_entity:
             for m in records:by_entity.setdefault(receipt['labels'][mask_key(m)],[]).append(m)
