@@ -109,14 +109,21 @@ def decode(generator, points, shape, granularity, limit):
 
 
 def probes(saliency, limit, *, gap):
+    # A suppression circle touches only 2r+1 rows. First argmax in each
+    # dimension preserves minMaxLoc's row-major tie breaking on these maps.
     points = []
+    peaks = saliency.max(axis=1)
     for _ in range(limit):
-        _, peak, _, (x, y) = cv2.minMaxLoc(saliency)
+        y = int(peaks.argmax())
+        peak = float(peaks[y])
         if peak <= 0 or (gap and peak < 1.9):
             break
+        x = int(saliency[y].argmax())
         points.append((x+.5, y+.5))
         radius = max(6, min(16, round(.7*peak))) if gap else 7
         cv2.circle(saliency, (x, y), radius, 0, -1)
+        band = slice(max(y-radius, 0), y+radius+1)
+        peaks[band] = saliency[band].max(axis=1)
     return np.asarray(points).reshape(-1, 2)
 
 
@@ -185,6 +192,15 @@ def generate_frame(generator, image, recipe, batch, retry, prepare=None, *, raw=
         generator.predictor.set_image(image)
         if prepare is not None:
             batch = prepare(generator, image)
+        if (getattr(generator, 'prompt_graph', None) is not None
+                and not generator.prompt_graph.bind(generator.predictor, image.shape[:2])):
+            generator.prompt_graph = None
+            generator.graph_trial = dict(status='fallback', reason='frame_layout')
+        if getattr(generator, 'probe_graph', False):
+            from realsg.frontends.adaptive_decode import probe_graph
+            generator.probe_graph = False
+            generator.graph_trial = probe_graph(generator, image.shape[:2])
+            print(json.dumps(dict(event='amg_prompt_graph', **generator.graph_trial)), flush=True)
         while True:
             generator.points_per_batch = batch
             try:
@@ -193,6 +209,11 @@ def generate_frame(generator, image, recipe, batch, retry, prepare=None, *, raw=
             except (torch.cuda.OutOfMemoryError, MemoryError):
                 if batch == 1 and not getattr(generator, 'binary_masks', False):
                     raise
+            if getattr(generator, 'prompt_graph', None) is not None:
+                generator.prompt_graph = None
+                generator.graph_trial = dict(status='fallback', reason='out_of_memory')
+                torch.cuda.empty_cache()
+                continue
             # Leave the exception scope before clearing any retained tensors.
             gc.collect()
             torch.cuda.empty_cache()
@@ -275,6 +296,8 @@ def generate_base(frames, out, policy, streams, calibrate=False):
             model = build(policy['config'], policy['checkpoint'], device='cuda', apply_postprocessing=True)
         local_generator = factory(model=model, points_per_batch=batch, **GENERATOR)
         local_generator.binary_masks = policy['binary_masks']
+        local_generator.probe_graph = (automatic() and len(frames) >= 12
+                                       and os.environ.get('REALSG_AMG_GRAPH', 'auto') != '0')
         return local_generator
 
     def run_frame(local_generator, index, image, read_time, *, do_calibrate=False,
@@ -329,6 +352,11 @@ def generate_base(frames, out, policy, streams, calibrate=False):
     def current_parallel_plan():
         if not policy.get('dual_decode', True) or streams.plan['decoder_slots'] < 2:
             return {'workers': 1, 'reason': 'single_predictor'}
+        if (getattr(generator, 'prompt_graph', None) is not None and dual_generators is None
+                and len(frames) - first[0] <= 24):
+            # A second predictor repeats two whole frames and captures a new
+            # graph. Short jobs would need over 10% dual speedup to break even.
+            return {'workers': 1, 'reason': 'short_graph_run'}
         if model is None or measured_peak is None or dual_disabled:
             return {'workers': 1, 'reason': 'not_ready'}
         try:
@@ -392,6 +420,16 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         # Copy after the serial embedding has been released, then synchronize
         # the copy before either non-default stream uses its parameters.
         second = factory(model=deepcopy(model), points_per_batch=policy['points_per_batch'], **GENERATOR)
+        if getattr(generator, 'prompt_graph', None) is not None:
+            # Capture before either worker starts. CUDA capture requires a
+            # quiet device and a private graph for each predictor.
+            second.binary_masks = True
+            with torch.inference_mode(), torch.autocast('cuda', dtype=torch.bfloat16):
+                try:
+                    second.predictor.set_image(specs[1][1])
+                    second.graph_trial = adaptive_decode.probe_graph(second, specs[1][1].shape[:2])
+                finally:
+                    second.predictor.reset_predictor()
         torch.cuda.synchronize()
         dual_generators = [generator, second]
         dual_streams = [torch.cuda.Stream(), torch.cuda.Stream()]
@@ -519,6 +557,7 @@ def generate_base(frames, out, policy, streams, calibrate=False):
         for cuda_stream in dual_streams:
             cuda_stream.synchronize()
     return rows, dict(workers=max((event['workers'] for event in parallel_events), default=1),
+                      prompt_graph=getattr(generator, 'graph_trial', None) if first is not None else None,
                       events=parallel_events, disabled=dual_disabled, calibration=calibration)
 
 def choose_batch(frames):

@@ -13,20 +13,138 @@ def headroom():
     return cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
 
 
+class _PromptGraph:
+    """One predictor's fixed-width M2M calls. Never share buffers across streams."""
+    def __init__(self, predictor, width, shape):
+        from copy import copy
+        self.width, self.shape = width, tuple(shape)
+        self.xy = torch.ones((width, 1, 2), device=predictor.device, dtype=torch.float32)
+        self.labels = torch.ones((width, 1), device=predictor.device, dtype=torch.int)
+        self.gra = torch.full((width, 1), .45, device=predictor.device, dtype=torch.float32)
+        # The predictor resets its feature dictionary after each frame. Capture
+        # private tensors and explicitly refresh them before the first replay.
+        static = copy(predictor)
+        self.features = tuple(t.clone() for t in self._inputs(predictor))
+        static._features = dict(image_embed=self.features[0], high_res_feats=list(self.features[1:]))
+
+        def predict():
+            # MaskDecoderGra always returns its granularity mask. The initial
+            # multimask choice only affects unused scores and CPU-side indexing.
+            _, _, low = static._predict(self.xy, self.labels, multimask_output=False,
+                                        return_logits=True, gra=self.gra, granularity=None)
+            logits, quality, _ = static._predict(self.xy, self.labels, mask_input=low,
+                multimask_output=False, return_logits=True, gra=self.gra, granularity=None)
+            return logits, quality
+
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(stream):
+            for _ in range(3):
+                predict()
+        torch.cuda.current_stream().wait_stream(stream)
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.graph, stream=stream):
+            self.output = predict()
+
+    @staticmethod
+    def _inputs(predictor):
+        feats = predictor._features
+        return (feats['image_embed'], *feats['high_res_feats'])
+
+    def bind(self, predictor, shape):
+        current = self._inputs(predictor)
+        if (tuple(shape) != self.shape or len(current) != len(self.features)
+                or any(a.shape != b.shape or a.dtype != b.dtype or a.device != b.device
+                       for a, b in zip(self.features, current))):
+            return False
+        for dst, src in zip(self.features, current):
+            dst.copy_(src)
+        return True
+
+    def replay(self, coords, granularity):
+        self.xy.copy_(coords[:, None, :])
+        self.gra.fill_(granularity)
+        self.graph.replay()
+        return self.output
+
+
+def _refine(generator, coords, shape, granularity):
+    graph = getattr(generator, 'prompt_graph', None)
+    if (graph is not None and len(coords) == graph.width == generator.points_per_batch
+            and tuple(shape) == graph.shape):
+        try:
+            return graph.replay(coords, granularity)
+        except torch.cuda.OutOfMemoryError:
+            raise  # Retry the whole frame after releasing graph memory.
+        except RuntimeError:
+            generator.prompt_graph = None
+            generator.graph_trial = dict(status='fallback', reason='replay_error')
+    predictor = generator.predictor
+    labels = torch.ones(len(coords), dtype=torch.int, device=predictor.device)
+    masks, _, low = predictor._predict(coords[:, None, :], labels[:, None],
+        multimask_output=generator.multimask_output, return_logits=True, gra=granularity, granularity=None)
+    repeats = masks.shape[1]
+    del masks
+    return generator.refine_with_m2m(coords.repeat_interleave(repeats, dim=0),
+        labels.repeat_interleave(repeats), low.flatten(0, 1), generator.points_per_batch, gra=granularity)
+
+
+def probe_graph(generator, shape):
+    """Only capture on the serial setup thread, after the frame is encoded."""
+    from sam2.utils.amg import build_point_grid
+    predictor = generator.predictor
+    width = generator.points_per_batch
+    generator.prompt_graph = None
+    if (not generator.binary_masks or width < 4 or not generator.use_m2m
+            or type(predictor.model.sam_mask_decoder).__name__ != 'MaskDecoderGra'
+            or headroom() < 2*GIB + 32*width*shape[0]*shape[1]):
+        return dict(status='skipped')
+    grid = build_point_grid(32)*shape[::-1]
+    original = generator.pred_iou_thresh
+    try:
+        graph = _PromptGraph(predictor, width, shape)
+        # Warm both paths before timing, including the mask filtering kernels.
+        binary_batch(generator, grid[:width], shape, .45)
+        generator.prompt_graph = graph
+        binary_batch(generator, grid[:width], shape, .45)
+        if generator.prompt_graph is None:
+            return dict(status='fallback', reason='warmup_error')
+
+        def trial(candidate):
+            generator.prompt_graph = candidate
+            results = []
+            torch.cuda.synchronize()
+            start = time.perf_counter()
+            for n, gra in enumerate((.45, .65, .85, .20)):
+                generator.pred_iou_thresh = .65 if gra < .5 else .50
+                positions = grid[np.linspace(n, len(grid)-1-n, width, dtype=int)]
+                results.append(binary_batch(generator, positions, shape, gra))
+            torch.cuda.synchronize()
+            return results, time.perf_counter()-start
+        ref, serial = trial(None)
+        alt, replay = trial(graph)
+        if generator.prompt_graph is None:
+            return dict(status='fallback', reason='replay_error')
+        equal = any(len(row[0]) for row in ref) and all(
+            torch.equal(a, b) for x, y in zip(ref, alt) for a, b in zip(x, y))
+        status = 'changed' if not equal else ('enabled' if replay < .95*serial else 'slower')
+        if status != 'enabled':
+            generator.prompt_graph = None
+        return dict(status=status, width=width, serial_s=serial, replay_s=replay)
+    except (MemoryError, RuntimeError) as error:
+        generator.prompt_graph = None
+        return dict(status='fallback', reason=type(error).__name__)
+    finally:
+        generator.pred_iou_thresh = original
+
+
 def binary_batch(generator, points, shape, granularity):
     """Match the pinned full-image M2M path up to, but not including, RLE conversion."""
     from sam2.utils.amg import batched_mask_to_box, calculate_stability_score
     predictor = generator.predictor
     points = torch.as_tensor(points, dtype=torch.float32, device=predictor.device)
     coords = predictor._transforms.transform_coords(points, normalize=True, orig_hw=shape)
-    labels = torch.ones(len(coords), dtype=torch.int, device=predictor.device)
-    masks, _, low = predictor._predict(coords[:, None, :], labels[:, None],
-        multimask_output=generator.multimask_output, return_logits=True, gra=granularity, granularity=None)
-    repeats = masks.shape[1]
-    del masks
-    logits, quality = generator.refine_with_m2m(coords.repeat_interleave(repeats, dim=0),
-        labels.repeat_interleave(repeats), low.flatten(0, 1), generator.points_per_batch, gra=granularity)
-    del low
+    logits, quality = _refine(generator, coords, shape, granularity)
     quality = quality.squeeze(1)
     keep = quality > generator.pred_iou_thresh
     logits, quality = logits.squeeze(1)[keep], quality[keep]

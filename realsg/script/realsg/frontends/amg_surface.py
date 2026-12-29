@@ -30,7 +30,7 @@ def _resize(mask, shape):
 
 def _close(shape, pixels):
     image = np.zeros(shape, np.uint8)
-    image.flat[pixels] = 1
+    image.reshape(-1)[pixels] = 1
     return cv2.morphologyEx(image, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)).astype(bool)
 
 
@@ -195,9 +195,17 @@ class SurfaceViews:
             visible = _close(shape, destination)
             eligible = [(i, target, areas[i]) for i, target in targets.items()
                         if _count(visible & target) >= .50*areas[i]]
-            # Sample one reference mask at a time, not a K x H x W float volume.
-            for mask in self.reference_masks(other):
-                hit = mask[source]
+            if not eligible:
+                continue
+            # Convert once per camera instead of widening int32 indices on
+            # every mask. Validate before using take's unbuffered output path.
+            indices = np.asarray(source, dtype=np.intp)
+            hit = np.empty(indices.shape, dtype=bool)
+            planes = self.reference_masks(other)
+            if indices.size and (indices.min() < 0 or indices.max() >= planes.shape[1]):
+                raise ValueError('AMG reference projection outside mask grid')
+            for mask in planes:
+                np.take(mask, indices, out=hit, mode='clip')
                 if _count(hit) <= 55:
                     continue
                 region = _close(shape, destination[hit])
@@ -209,6 +217,7 @@ class SurfaceViews:
                     count = _count(part)
                     if max(.075*area, 52) <= count <= .86*area and count > .42*size:
                         pools[i].append((other, part, visible, count))
+            del planes
         guides = []
         for i in targets:
             for positive, negative, sources in _consensus(pools[i], targets[i], areas[i]):
