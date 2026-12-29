@@ -309,6 +309,7 @@ class ResourceBroker:
         self.started_stage_history={};self.completed_stage_history={};self.handoff_consumed=set()
         self.preempted_scene_orders=set()
         self.allow_heavy_overlap=bool(allow_heavy_overlap)
+        self.parallel_seeds = os.environ.get('REALSG_SEED_WORKERS') in ('2', '3')
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
     @property
     def env_address(self):return '@'+self.address[1:]
@@ -434,6 +435,10 @@ class ResourceBroker:
         with self.lock:
             oldest=min(self.active_scenes,default=order)
         if order>oldest:
+            # Only the oldest scan can own multiple in-flight seed requests.
+            # A younger compute lease may be terminated during handoff.
+            if req['stage']=='fine_seeds' and getattr(self, 'parallel_seeds', False):
+                return 'earlier_scene_priority'
             older_leases=[lease for conn,lease in self.budget.leases.items()
                           if self.clients.get(conn,{}).get('scene_order',0)==oldest
                           and not lease.get('preempted')]

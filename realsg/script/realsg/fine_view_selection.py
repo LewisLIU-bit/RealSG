@@ -1,6 +1,7 @@
 """Deterministic, parent-local coverage and complementary-view selection."""
 from __future__ import annotations
 from functools import lru_cache
+from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.sparse import csr_matrix
@@ -82,9 +83,49 @@ def _detail_cells(byframe, fids, union, cell):
     return result
 
 
+def _read_geometry(path, include_colors):
+    with np.load(path, allow_pickle=False) as data:
+        points = data['points']
+        colors = data['colors'] if include_colors and 'colors' in data.files else None
+    points.setflags(write=False)
+    if colors is not None:
+        colors.setflags(write=False)
+    return points, colors
+
+
 @lru_cache(maxsize=1)
-def _geometry(path):
-    with np.load(path,allow_pickle=False) as data:return data['points'].copy()
+def _geometry(path, revision, include_colors):
+    # Also verify on a cache miss if the file changed after inventory validation.
+    if include_colors:
+        from .graph_contract import sha256_file
+        if sha256_file(path) != revision[0]:
+            raise ValueError('Seed geometry digest mismatch')
+    return _read_geometry(path, include_colors)
+
+
+def seed_geometry(inventory, *, colors=False):
+    """Share immutable coordinates and RGB between selection and contact sheets."""
+    from .execution_tuning import GIB, automatic, hardware
+    ref = inventory['source_geometry']
+    path = Path(ref['path'])
+    stat = path.stat()
+    revision = (ref.get('sha256'), stat.st_dev, stat.st_ino, stat.st_size,
+                stat.st_mtime_ns, stat.st_ctime_ns)
+    # Each source row contains three float32 coordinates and three uint8 colors.
+    size = 15 * inventory.get('source_row_count', 0)
+    if not automatic():
+        result = _read_geometry(path, True) if colors else _geometry(path, revision, False)
+    elif (not ref.get('sha256') or not 0 < size <= 256 * 1024**2
+          or hardware()['available_bytes'] < 4 * GIB + 2 * size):
+        _geometry.cache_clear()
+        result = _read_geometry(path, colors)
+    else:
+        result = _geometry(path, revision, True)
+        if sum(x.nbytes for x in result if x is not None) > 256 * 1024**2:
+            _geometry.cache_clear()
+    if colors and result[1] is None:
+        raise ValueError('Seed contact sheet requires source colors')
+    return result
 
 
 def _region_count(parts):
@@ -120,7 +161,7 @@ def select_views(inventory,parent_id,maximum=None,*,adaptive=True):
     poses=[np.loadtxt(inventory['frames'][f]['pose']['path']) for f in fids]
     for pose in poses:
         if pose.shape!=(4,4) or not np.isfinite(pose).all():raise ValueError('Invalid seed camera pose')
-    geom=inventory.get('source_geometry');xyz=_geometry(geom['path'])[union] if geom else None
+    geom=inventory.get('source_geometry');xyz=seed_geometry(inventory)[0][union] if geom else None
     if xyz is not None:
         lo=np.min(xyz,axis=0);span=np.maximum(np.ptp(xyz,axis=0),1e-6)
         cell=np.minimum((POLICY['local_bins_per_axis']*(xyz-lo)/span).astype(int),POLICY['local_bins_per_axis']-1)

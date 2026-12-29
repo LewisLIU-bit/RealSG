@@ -544,8 +544,71 @@ def run_point_review(out,coarse,inventory,tables,settings,binding):
         'identity_finalization':identity_audit})
 
 
+def _seed_slots(limit, info):
+    from realsg.execution_tuning import GIB
+    # Reserve 4 GiB for rendering and allow 1 GiB per additional request
+    # for base64, client buffers and response processing.
+    extra = max(0, (info['available_bytes'] - 4 * GIB) // GIB)
+    return min(limit, info['cpu_slots'], 1 + extra)
+
+
+def _parallel_seed_tables(inventory, settings, out, binding, workers):
+    """One local producer, bounded independent requests, ordered output."""
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    from realsg.execution_tuning import hardware
+    from realsg.fine_mask_review import prepare_joint_seed
+    from realsg.progress import report
+
+    parents = inventory['parent_ids']
+    if len({int(p) for p in parents}) != len(parents):
+        raise ValueError('Duplicate fine seed parent')
+    budget = binding['inputs']['seed_max_mib']
+    tables, active = {}, {}
+
+    def store(pid, table):
+        if table['parent_id'] != int(pid):
+            raise ValueError('Fine seed result belongs to a different parent')
+        tables[str(pid)] = table
+        report(len(tables), len(parents), 'parents', 'fine_seeds')
+
+    def drain(until):
+        while active:
+            done = [job for job in active if job.done()]
+            if not done:
+                if len(active) <= until:
+                    return
+                done, _ = wait(active, return_when=FIRST_COMPLETED)
+            for job in done:
+                store(active.pop(job), job.result())
+
+    report(0, len(parents), 'parents', 'fine_seeds')
+    with ThreadPoolExecutor(max_workers=workers, thread_name_prefix='seed-parent') as pool:
+        for pid in parents:
+            folder = seed_attempt_path(out, binding, pid)
+            # Inspect existing attempts in sequence. A dispatched call without
+            # a response must stop recovery before any later parent is sent.
+            if folder.exists() or int(pid) in inventory.get('maskless_parent_ids', []):
+                drain(0)
+                store(pid, request_fixed_identities(inventory, pid, settings, folder,
+                                                     seed_max_mib=budget, adaptive=True))
+                continue
+            # Keep one rendered parent ready when the network slots are full,
+            # but avoid this extra work on a constrained host.
+            slots = _seed_slots(workers, hardware())
+            drain(slots if slots > 1 else 0)
+            prepared = prepare_joint_seed(inventory, pid, folder, budget)
+            # Recheck failures and memory after rendering. No backlog of
+            # queued paid calls. On failure the context joins in-flight work.
+            drain(_seed_slots(workers, hardware()) - 1)
+            job = pool.submit(request_fixed_identities, inventory, pid, settings, folder,
+                              seed_max_mib=budget, adaptive=True, prepared=prepared)
+            active[job] = pid
+        drain(0)
+    return {str(pid): tables[str(pid)] for pid in parents}
+
+
 def build_seed_tables(inventory, settings, out, binding):
-    """Overlap one local parent with the current serial request and its corrections."""
+    """Keep serial replay and legacy requests, optionally overlap new parents."""
     from concurrent.futures import ThreadPoolExecutor
     from realsg.fine_mask_review import prepare_joint_seed
     from realsg.execution_tuning import automatic, hardware, GIB
@@ -555,6 +618,11 @@ def build_seed_tables(inventory, settings, out, binding):
     adaptive = 'seed_selection' in inputs
     parents = inventory['parent_ids']
     lookahead = adaptive and budget is not None and automatic() and not (out/'seeds/prior_binding.json').exists()
+    workers = int(os.environ.get('REALSG_SEED_WORKERS', '1'))
+    if workers not in (1, 2, 3):
+        raise ValueError('REALSG_SEED_WORKERS must be 1, 2 or 3')
+    if lookahead and workers > 1 and len(parents) > 1:
+        return _parallel_seed_tables(inventory, settings, out, binding, workers)
     tables, pending = {}, None
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix='seed-prepare') as pool:
         for n, pid in enumerate(parents):
@@ -644,6 +712,7 @@ def main():
     inputs['upstream']=[asset(out/p) for p in previous]
     # Resume and review must reopen exactly the same descriptor namespace.
     pool_batch, pair_batch, reuse_tokens = 16, 1, False
+    descriptor_path = None
     cache = None
     prior = None
     if phase in ('match', 'review'):
@@ -672,6 +741,7 @@ def main():
             pool_batch = frozen.get('pool_batch', 16)
             pair_batch = frozen.get('pair_batch', 1)
             reuse_tokens = frozen.get('reuse_tokens', False)
+            descriptor_path = frozen.get('descriptor_path')
             if type(pool_batch) is not int or pool_batch not in POOL_WIDTHS:
                 raise ValueError('Unsupported frozen mask pooling batch')
         elif phase == 'match' and prior:
@@ -681,7 +751,8 @@ def main():
             nested_assets(inventory); nested_assets(tables)
             pool_batch = options.get('pool_batch', 16)
             reuse_tokens = options.get('reuse_tokens', False)
-            backend = SegMASt3RAdapter(pool_batch, 1, reuse_tokens)
+            descriptor_path = options.get('descriptor_path')
+            backend = SegMASt3RAdapter(pool_batch, 1, reuse_tokens, descriptor_path)
             cache = PairFeatureCache(out/'pair_features', inventory, backend)
             cache.import_completed_pairs(prior)
             probes = cache.probes(tables, 4)
@@ -693,7 +764,7 @@ def main():
                 if available:
                     expected = cache.get_many(previous_pairs)
                     reuse_tokens = reuse_tokens if options else True
-                    backend.configure_pairs(1, reuse_tokens)
+                    backend.configure_pairs(1, reuse_tokens, descriptor_path)
                     for req, old in zip(probes, expected):
                         actual = backend.infer_mask_features(*req)
                         if not all(np.array_equal(x, old[k], equal_nan=True) for x,k in zip(actual, ('desc_a','desc_b'))):
@@ -708,10 +779,13 @@ def main():
                 nested_assets(inventory); nested_assets(tables)
                 backend = SegMASt3RAdapter(pool_batch)
                 cache = PairFeatureCache(out/'pair_features', inventory, backend)
-                probes = cache.probes(tables, max(4, plan['max_pairs']))
+                probes = cache.probes(tables, max(4, min(8, plan['max_pairs'])))
                 if probes:
                     pair_batch, reuse_tokens = backend.calibrate(probes, plan['max_pairs'], plan['pool_masks'])
                     pool_batch = backend.pool_batch
+                    descriptor_path = backend.binding.get('descriptor_path')
+        if descriptor_path is not None:
+            inputs['descriptor_path'] = descriptor_path
         if pool_batch != 16:
             inputs['pool_batch'] = pool_batch
         if reuse_tokens or pair_batch != 1:
@@ -736,7 +810,7 @@ def main():
         if cache is None:
             inventory=read(out/'inventory.json');tables=read(out/'seed_tables.json');nested_assets(inventory);nested_assets(tables)
             if phase == 'match' or (phase == 'review' and joint):
-                backend = SegMASt3RAdapter(pool_batch, pair_batch, reuse_tokens)
+                backend = SegMASt3RAdapter(pool_batch, pair_batch, reuse_tokens, descriptor_path)
                 cache = PairFeatureCache(out/'pair_features', inventory, backend)
         if prior and cache is not None:
             cache.import_completed_pairs(prior)

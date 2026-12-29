@@ -395,7 +395,7 @@ def verify_appearance(folder, inventory, table, pair_cache):
     return path
 
 
-def _prefetch_width(info, free_vram, frame_bytes, decode_s, pair_s):
+def _prefetch_width(info, free_vram, frame_bytes, decode_s, pair_s, *, local=False):
     """CPU producers needed to feed one measured GPU consumer."""
     from math import ceil
     from .execution_tuning import GIB
@@ -404,8 +404,13 @@ def _prefetch_width(info, free_vram, frame_bytes, decode_s, pair_s):
     if free_vram < 2*GIB or frame_bytes <= 0 or pair_s <= 0 or decode_s <= 0:
         return 0
     room = max(0, info['available_bytes'] - 4*GIB)
-    limit = min(8, max(0, info['cpu_slots']-1), room//(2*frame_bytes+64*1024**2))
-    return min(limit, ceil(decode_s/pair_s))
+    # Keep two CPU slots and scratch for the RGB readers when available.
+    rgb = local and info['cpu_slots'] >= 4 and room >= 512*1024**2
+    if rgb:
+        room -= 256*1024**2
+    limit = min(4 if local else 8, max(0, info['cpu_slots']-1-2*int(rgb)),
+                room//(2*frame_bytes+64*1024**2))
+    return min(limit, 4 if local else ceil(decode_s/pair_s))
 
 
 def _read_mask_planes(path, shape, indices):
@@ -434,6 +439,8 @@ class _MaskPrefetch:
         self.backend = cache.backend
         self.pending = {}
         self.pool = None
+        self.rgb_pool = None
+        self.rgb_enabled = False
         self.width = self.peak = self.loaded = self.fallbacks = 0
         self.decode_times = []
         self.candidates = iter(())
@@ -444,10 +451,53 @@ class _MaskPrefetch:
         self.limit = max(getattr(self.backend, 'frame_costs', {}).values(), default=0)
 
     def close(self):
+        self._close_rgb()
         if self.pool is not None:
             self.pool.shutdown(wait=True, cancel_futures=True)
             self.pool = None
         self.pending.clear()
+
+    def _close_rgb(self):
+        if self.rgb_pool is not None:
+            self.rgb_pool.shutdown(wait=True, cancel_futures=True)
+            self.rgb_pool = None
+            self.backend.rgb_pending.clear()
+
+    def _prepare_rgb(self, pairs):
+        """Only PIL and resize run off-thread. Cache and CUDA remain on the caller."""
+        from concurrent.futures import ThreadPoolExecutor
+        from .segmast3r_adapter import read_rgb
+        backend = self.backend
+        size = backend.binding['preprocess']['resolution']
+        wanted = {}
+        for pair in pairs:
+            if pair in backend.probe_features:
+                continue
+            missing = {}
+            for fid in pair:
+                rgb = self.cache.inventory['frames'][fid]['rgb']
+                key = (fid, rgb['sha256'])
+                if key not in backend.tokens and key not in backend.token_index:
+                    missing[key] = rgb['path']
+            # Resume can contain whole pages of completed work. Never decode
+            # their RGB just to read a receipt. Its digest is checked by get_many.
+            if missing and (all(k in backend.rgb_pending or k in wanted for k in missing)
+                            or not self.cache.has_receipt(*pair)):
+                wanted.update(missing)
+        pending = backend.rgb_pending
+        for key in list(pending):
+            if key not in wanted:
+                pending.pop(key).cancel()
+        try:
+            for key, path in wanted.items():
+                if key not in pending:
+                    if self.rgb_pool is None:
+                        self.rgb_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix='match-rgb')
+                    pending[key] = self.rgb_pool.submit(read_rgb, path, size)
+        except (MemoryError, RuntimeError):
+            backend.rgb_fallbacks += 1
+            self._close_rgb()
+            self.rgb_enabled = False
 
     def _resize(self):
         import torch
@@ -460,12 +510,16 @@ class _MaskPrefetch:
         free, total = torch.cuda.mem_get_info()
         info = hardware()
         timings = self.backend.timings
-        # Bootstrap with one decoder. GPU timing starts after prepared masks
-        # are handed off. Median smooths occasional frame and encoder misses.
+        # Legacy plans size their window from decode and inference timings.
         decode = median(self.decode_times) if self.decode_times else 1.
         calibrated = bool(timings) and len(self.decode_times) >= 3
         pair = median(t['seconds']/t['pairs'] for t in timings[-32:]) if calibrated else decode
-        selected = _prefetch_width(info, free, self.limit, decode, pair)
+        local = getattr(self.backend, 'descriptor_only', False)
+        selected = _prefetch_width(info, free, self.limit, decode, pair, local=local)
+        self.rgb_enabled = (local and info['cpu_slots'] >= 4 and info['available_bytes'] >= 4608*1024**2
+                            and not self.backend.rgb_fallbacks)
+        if not self.rgb_enabled:
+            self._close_rgb()
         if selected != self.width:
             # Resize only the in-flight window. Running jobs finish in order.
             self.width = selected
@@ -535,6 +589,8 @@ class _MaskPrefetch:
         if not self.width:
             self.close()
             return
+        if self.rgb_enabled and self.backend.descriptor_only and not self.backend.rgb_fallbacks:
+            self._prepare_rgb(page[offset:offset+len(keys)+2])
         self._fill(offset)
         for fid in dict.fromkeys(fid for pair in keys for fid in pair):
             item = self._source(fid)

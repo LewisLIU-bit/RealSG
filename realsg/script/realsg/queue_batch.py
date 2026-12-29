@@ -288,6 +288,8 @@ def resolve(args):
         print(f"Inputs ready for {len(todo)} scans. No builds started.")
         return None
     expanded = []
+    if getattr(args, 'seed_workers', 1) != 1:
+        expanded.extend(['--seed-workers', str(args.seed_workers)])
     for key, value in settings.items():
         if key != 'data_root':
             expanded.extend(['--'+key.replace('_','-'), str(value)])

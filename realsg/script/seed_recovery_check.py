@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
 import sys
 import tempfile
 import unittest
@@ -21,6 +23,7 @@ import realsg.fine_seed_pages as fine_seed_pages
 from realsg.fine_mask_review import _request_json_once
 from realsg.resource_budget import Budget, ResourceBroker
 from realsg.stages.fine_mask_hierarchy import phase_binding
+from realsg.stages import fine_mask_hierarchy as hierarchy
 from realsg.stages.scene_relations import runtime_budget
 
 
@@ -103,6 +106,48 @@ class SeedRecoveryTests(unittest.TestCase):
             statuses = [json.loads(p.read_text())['status']
                         for p in sorted((out / 'calls').glob('*.json'))]
             self.assertEqual(statuses, ['failed', 'response'])
+
+    def test_parallel_seed_receipts_resume_without_another_call(self):
+        from realsg import fine_mask_review
+        inv = {'parent_ids': [7, 12], 'inventory_sha': 'scan'}
+        binding = {'key': 'test', 'inputs': {'seed_max_mib': 48, 'seed_selection': {}}}
+        context = {'name': 'test', 'description': 'fixture'}
+        selection = {'policy': {'adaptive': True}}
+        barrier = threading.Barrier(2, timeout=4)
+
+        def plan(inv, pid, sel, ctx, folder, limit):
+            q = dict(seed_request(pid), inventory_sha=inv['inventory_sha'], coarse_parent=ctx)
+            q['seed_transport']['configured_maximum_body_bytes'] = limit
+            return q, [], []
+
+        def send(*args, **kwargs):
+            barrier.wait()
+            return completed_response()
+
+        def normalize(q, reply):
+            return {'request_sha': q['request_sha'], 'entities': [], 'deferred': [], 'assignments': []}
+
+        with (tempfile.TemporaryDirectory() as tmp,
+              patch.dict(os.environ, REALSG_EXECUTION='auto', REALSG_SEED_WORKERS='2'),
+              patch('realsg.execution_tuning.hardware', return_value={'cpu_slots': 4, 'available_bytes': 9 * 1024**3}),
+              patch.object(fine_mask_review, '_seed_semantics', return_value=context),
+              patch('realsg.fine_view_selection.select_views', return_value=([], selection)),
+              patch.object(fine_seed_pages, 'plan', side_effect=plan),
+              patch.object(fine_seed_pages, 'normalize', side_effect=normalize),
+              patch.object(fine_seed_pages, 'validate', return_value={}),
+              patch.object(target_recognition, 'call', side_effect=send) as remote):
+            out = Path(tmp)
+            first = hierarchy.build_seed_tables(inv, self.settings, out, binding)
+            self.assertEqual(remote.call_count, 2)
+            remote.side_effect = AssertionError('duplicate GPT call')
+            self.assertEqual(hierarchy.build_seed_tables(inv, self.settings, out, binding), first)
+            self.assertEqual(remote.call_count, 2)
+            for pid, table in first.items():
+                folder = out / 'seeds/attempts/test' / pid
+                saved = json.loads((folder / 'request.json').read_text())['request']
+                self.assertEqual(saved['parent_id'], int(pid))
+                self.assertEqual(saved['request_sha'], table['request_sha'])
+                self.assertEqual(len(list((folder / 'calls').glob('*.json'))), 1)
 
     def test_completed_adaptive_seed_response_is_reused(self):
         with tempfile.TemporaryDirectory() as td:
@@ -258,6 +303,184 @@ class SeedRecoveryTests(unittest.TestCase):
             atomic_json(hierarchy / 'seeds_completion.json', {'status': 'complete'})
             atomic_json(execution / 'fine_seeds_failure.json', {'exit_code': 1})
             self.assertIsNone(prepare_failed_fine_seeds(build))
+
+
+class SeedSchedulingTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.out = Path(tmp.name)
+        self.binding = {'inputs': {'seed_max_mib': 48, 'seed_selection': {}}, 'key': 'test'}
+        self.inventory = {'parent_ids': [9, 5, 12, 14]}
+        for p in (patch.dict(os.environ, REALSG_EXECUTION='auto', REALSG_SEED_WORKERS='2'),
+                  patch('realsg.execution_tuning.hardware', return_value={
+                      'cpu_slots': 8, 'available_bytes': 12 * 1024**3}),
+                  patch('realsg.fine_mask_review.prepare_joint_seed',
+                        side_effect=lambda inv, pid, folder, budget: pid)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_seeds(self, request):
+        with patch.object(hierarchy, 'request_fixed_identities', side_effect=request):
+            return hierarchy.build_seed_tables(self.inventory, None, self.out, self.binding)
+
+    def test_bounded_requests_can_finish_out_of_order(self):
+        gate = threading.Event()
+        lock = threading.Lock()
+        active = set()
+        seen = []
+
+        def request(inv, pid, settings, folder, **kwargs):
+            self.assertEqual(kwargs['prepared'], pid)
+            self.assertEqual(folder, self.out / 'seeds/attempts/test' / str(pid))
+            with lock:
+                active.add(pid)
+                self.assertLessEqual(len(active), 2)
+            if pid == 9:
+                self.assertTrue(gate.wait(3))
+            with lock:
+                active.remove(pid)
+                seen.append(pid)
+            if pid == 5:
+                gate.set()
+            return {'parent_id': pid}
+
+        tables = self.run_seeds(request)
+        self.assertEqual(seen[0], 5)
+        self.assertCountEqual(seen, self.inventory['parent_ids'])
+        self.assertEqual(list(tables), ['9', '5', '12', '14'])
+
+    def test_failure_drains_started_work_and_does_not_queue_more(self):
+        gate = threading.Barrier(2, timeout=3)
+        seen = []
+        def request(inv, pid, settings, folder, **kwargs):
+            seen.append(pid)
+            gate.wait()
+            raise ValueError('invalid response')
+        with self.assertRaisesRegex(ValueError, 'invalid response'):
+            self.run_seeds(request)
+        self.assertCountEqual(seen, [9, 5])
+
+    def test_bound_request_checked_before_later_dispatch(self):
+        folder = self.out / 'seeds/attempts/test/9'
+        folder.mkdir(parents=True)
+        (folder / 'request.json').write_text('{}')
+        seen = []
+        def request(inv, pid, settings, folder, **kwargs):
+            self.assertIsNone(kwargs.get('prepared'))
+            seen.append(pid)
+            raise RuntimeError('Unknown seed dispatch')
+        with self.assertRaisesRegex(RuntimeError, 'Unknown seed dispatch'):
+            self.run_seeds(request)
+        self.assertEqual(seen, [9])
+
+    def test_low_memory_and_cpu_limits(self):
+        for gib, cpus, expected in [(2, 8, 1), (5, 8, 2), (12, 8, 3), (12, 1, 1)]:
+            self.assertEqual(hierarchy._seed_slots(3, {'cpu_slots': cpus,
+                             'available_bytes': gib * 1024**3}), expected)
+
+    def test_maskless_parent_preserves_coarse_evidence(self):
+        from realsg import fine_mask_review
+        semantics = {'name': 'wall', 'description': 'white wall', 'evidence_refs': ['rgb']}
+        inv = {'maskless_parent_ids': [7], 'masks': [], 'coarse_semantics': {'path': 'coarse'}}
+        with patch.object(fine_mask_review, '_seed_semantics', return_value=semantics):
+            table = fine_mask_review.request_fixed_identities(inv, 7, None, self.out)
+        self.assertEqual(table['parent_preservation']['coarse_semantics'], inv['coarse_semantics'])
+
+    def test_prevent_duplicate_and_foreign_parents(self):
+        with self.assertRaisesRegex(ValueError, 'different parent'):
+            self.run_seeds(lambda *a, **kw: {'parent_id': 101})
+        self.inventory['parent_ids'] = [9, 9]
+        with self.assertRaisesRegex(ValueError, 'Duplicate'):
+            self.run_seeds(lambda *a, **kw: self.fail('unexpected dispatch'))
+
+    def test_serial_default_and_fixed_mode(self):
+        for workers, mode in [('1', 'auto'), ('3', 'fixed')]:
+            with patch.dict(os.environ, REALSG_SEED_WORKERS=workers, REALSG_EXECUTION=mode):
+                def request(inv, pid, *args, **kwargs):
+                    self.assertIs(threading.current_thread(), threading.main_thread())
+                    return {'parent_id': pid}
+                self.assertEqual(list(self.run_seeds(request)), ['9', '5', '12', '14'])
+
+    def test_overlap_protects_younger_seed_requests(self):
+        broker = ResourceBroker()
+        try:
+            broker.register_scene(0)
+            broker.register_scene(1)
+            req = {'scene_order': 1, 'stage': 'fine_seeds'}
+            self.assertEqual(broker._priority_wait(req), 'earlier_scene_priority')
+            broker.finish_scene(0)
+            self.assertIsNone(broker._priority_wait(req))
+        finally:
+            broker.close()
+
+    def test_queue_option_propagates_and_restores_environment(self):
+        import run_realsg_queue as queue
+        with patch.object(queue, 'dispatch_queue', side_effect=lambda *_: os.environ['REALSG_SEED_WORKERS']):
+            self.assertEqual(queue.main(['--seed-workers', '3', '--scene', 'input', 'output']), '3')
+            self.assertEqual(queue.main(['--scene', 'input', 'output']), '1')
+        self.assertEqual(os.environ['REALSG_SEED_WORKERS'], '2')
+
+
+class SeedGeometryTests(unittest.TestCase):
+    def setUp(self):
+        import numpy as np
+        from realsg.fine_view_selection import _geometry
+        from realsg.stage_evidence import asset
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.addCleanup(_geometry.cache_clear)
+        _geometry.cache_clear()
+        self.path = Path(directory.name) / 'source.npz'
+        self.points = np.arange(36, dtype=np.float32).reshape(12, 3)
+        self.rgb = self.points.astype(np.uint8)
+        np.savez_compressed(self.path, points=self.points, colors=self.rgb)
+        self.inventory = dict(source_geometry=asset(self.path), source_row_count=len(self.points))
+        env = patch.dict(os.environ, REALSG_EXECUTION='auto')
+        env.start()
+        self.addCleanup(env.stop)
+        hw = patch('realsg.execution_tuning.hardware', return_value={'available_bytes': 10*1024**3})
+        self.hardware = hw.start()
+        self.addCleanup(hw.stop)
+
+    def test_selector_and_sheet_reuse_readonly_data(self):
+        import numpy as np
+        from realsg.fine_view_selection import seed_geometry
+        selected = seed_geometry(self.inventory)[0]
+        points, colors = seed_geometry(self.inventory, colors=True)
+        self.assertIs(selected, points)
+        np.testing.assert_array_equal(points, self.points)
+        np.testing.assert_array_equal(colors, self.rgb)
+        for array in (points, colors):
+            with self.assertRaises(ValueError):
+                array[0, 0] = 3
+
+    def test_replaced_file_cannot_reuse_stale_geometry(self):
+        import numpy as np
+        from realsg.fine_view_selection import seed_geometry
+        from realsg.stage_evidence import asset
+        seed_geometry(self.inventory)
+        other = self.path.with_name('other.npz')
+        np.savez_compressed(other, points=self.points + 1, colors=self.rgb)
+        other.replace(self.path)
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            seed_geometry(self.inventory)
+        self.inventory['source_geometry'] = asset(self.path)
+        np.testing.assert_array_equal(seed_geometry(self.inventory)[0], self.points + 1)
+
+    def test_memory_pressure_evicts_cached_scene(self):
+        from realsg.fine_view_selection import _geometry, seed_geometry
+        original = seed_geometry(self.inventory)[0]
+        self.hardware.return_value = {'available_bytes': 4*1024**3}
+        self.assertIsNot(original, seed_geometry(self.inventory, colors=True)[0])
+        self.assertEqual(_geometry.cache_info().currsize, 0)
+
+    def test_fixed_mode_has_no_shared_rgb(self):
+        from realsg.fine_view_selection import seed_geometry
+        with patch.dict(os.environ, REALSG_EXECUTION='fixed'):
+            self.assertIsNone(seed_geometry(self.inventory)[1])
+            self.assertIsNot(seed_geometry(self.inventory, colors=True)[1],
+                             seed_geometry(self.inventory, colors=True)[1])
 
 
 if __name__ == '__main__':

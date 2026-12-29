@@ -742,7 +742,7 @@ def request_fixed_identities(inventory,parent_id,settings,out,*,seed_max_mib=Non
         table={'parent_id':int(parent_id),'seed_frames':[],'entities':[{
             'entity_id':'p'+str(int(parent_id))+':e1','name':entry['name'],'description':entry['description']}],
             'labels':{},'observations':[],'parent_preservation':{
-                'reason':'no_original_amg_support','coarse_semantics':ref,
+                'reason':'no_original_amg_support','coarse_semantics':inventory['coarse_semantics'],
                 'evidence_refs':entry['evidence_refs']}}
         table['request_sha']=json_sha(table)
         return table

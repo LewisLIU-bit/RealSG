@@ -56,6 +56,8 @@ def main(argv=None):
     ap.add_argument("--input", required=True, help="Calibrated RGB-D, ARKitScenes RAW folder, ScanNet .sens/folder, or MultiScan RAW folder")
     ap.add_argument("--input-cache-root", help="Persistent decoded-native-input cache outside the repository; default REALSG_INPUT_CACHE_ROOT or ~/datasets/realsg_input_cache")
     ap.add_argument("--output", required=True, help="Fresh product directory")
+    ap.add_argument('--seed-workers', type=int, choices=(1, 2, 3),
+                    help='Maximum concurrent GPT parents for automatic fine_seeds (default 1)')
     ap.add_argument('--seed-max-mib', type=int, default=48,
         help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     ap.add_argument("--max-frames", type=int,
@@ -321,6 +323,8 @@ def main(argv=None):
     from realsg.proxy_env import child_environment
     env = {**child_environment(), "PYTHONPATH": str(SCRIPT), "PYTHONUNBUFFERED": "1",
            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+    if args.seed_workers is not None:
+        env['REALSG_SEED_WORKERS'] = str(args.seed_workers)
     return_code = run_pipeline(command, env)
     if return_code:
         raise subprocess.CalledProcessError(return_code, command)

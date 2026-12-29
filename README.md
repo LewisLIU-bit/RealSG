@@ -154,6 +154,8 @@ bash run_realsg.sh --input /data/scan --output /data/product --seed-max-mib 8
 python -B run_realsg_queue.py --queue-mode serial --seed-max-mib 8 --scene /data/scan_a /data/product_a --scene /data/scan_b /data/product_b
 ```
 
+Add **`--seed-workers 2`** to the queue or single-scan command to overlap independent GPT seed requests in automatic mode. The default is 1 and the maximum is 3. Each parent keeps its own evidence, request size limit and ordered corrections. Use 1 for a serial relay. This is a scheduling option and can be changed on resume. See [seed scheduling](docs/PIPELINE.md) for memory and replay behavior.
+
 Each retained view sends the native-resolution RGB frame and numbered sheets showing parent support, locations and enlarged individual targets. Overlapping masks have separate tiles. GPT groups fragments across views by physical object. Each target must appear exactly once, either on a supported object or explicitly deferred to `fine_match`. Small masks are not automatically discarded.
 
 After the initial grouping, `fine_seeds` uses at most two incremental corrections per parent. Each correction keeps the same images and asks only for missing, repeated or conflicting targets. A partial correction can shrink the next request; locked assignments and explicit deferrals cannot be overwritten. If the initial reply cannot be trusted (for example, a mismatched request hash), all targets remain pending. Every merged result must still pass full coverage, identity and measured-support checks. Existing paid full corrections are replayed on resume, not regenerated.

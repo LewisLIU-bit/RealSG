@@ -837,9 +837,9 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     records = [m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]
     overlap = seed_raw_overlap(records)
     from .fine_mask_inventory import rows_of
-    with np.load(inventory['source_geometry']['path'], allow_pickle=False) as source:
-        points, colors = source['points'], source['colors']
-        pairs = surface_pairs(records, points, rows_of)
+    from .fine_view_selection import seed_geometry
+    points, colors = seed_geometry(inventory, colors=True)
+    pairs = surface_pairs(records, points, rows_of)
     ownership = parent_evidence(inventory,records)
     views, supports, encoded = {}, {}, {}
     for fid in frames:

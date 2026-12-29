@@ -17,6 +17,28 @@ REPO=Path(__file__).resolve().parents[1]/'thirdparty/segmast3r'
 CHECKPOINT=installed_path('segmast3r_checkpoint', '/home/lewisliu/models/segmast3r/segmast3r_spp.ckpt')
 REFERENCE_MASK_PIXELS = 256 * 192
 GPU_MASK_CACHE_VERSION = 'nearest_mask_cache_v1'
+DESCRIPTOR_PATH = 'scalar_decoder_local_features_v1'
+
+
+def read_rgb(path, size):
+    import cv2
+    from PIL import Image
+    with Image.open(path) as source:
+        return cv2.resize(np.asarray(source.convert('RGB')), (size, size), interpolation=cv2.INTER_LINEAR)
+
+
+def _local_features(head, sides, size):
+    """Only the frozen CatMLP local branch contributes to unnormalized desc24."""
+    import torch
+    first, last = zip(*sides)
+    def stack(parts):
+        return (parts[0] if len(parts) == 1 else torch.cat(parts)).float()
+    features = head.head_local_features(torch.cat((stack(first), stack(last)), dim=-1))
+    patch = head.patch_size
+    grid = size // patch
+    features = features.transpose(1, 2).reshape(len(sides), -1, grid, grid)
+    # Keep the confidence channel through the original MLP and pixel shuffle.
+    return torch.nn.functional.pixel_shuffle(features, patch)[:, :24].contiguous()
 
 MODEL_PYTHON=installed_path('segmast3r_python', Path(__file__).resolve().parents[2]/'.runtime/segmast3r/bin/python')
 
@@ -43,11 +65,13 @@ def scalar_restart_options(inputs):
             or batch != 1 or type(reuse) is not bool or 'prior_match' in inputs
             or inputs.get('association_mode') != 'joint_camera_metric'):
         raise ValueError('Expected a single-generation scalar joint match')
-    return {k: inputs[k] for k in ('pool_batch', 'pair_batch', 'reuse_tokens') if k in inputs}
+    if 'descriptor_path' in inputs and (inputs['descriptor_path'] != DESCRIPTOR_PATH or not reuse):
+        raise ValueError('Invalid descriptor path for scalar restart')
+    return {k: inputs[k] for k in ('pool_batch', 'pair_batch', 'reuse_tokens', 'descriptor_path') if k in inputs}
 
 
 class SegMASt3RAdapter:
-    def __init__(self, pool_batch=16, pair_batch=1, reuse_tokens=False):
+    def __init__(self, pool_batch=16, pair_batch=1, reuse_tokens=False, descriptor_path=None):
         self.pool_batch = pool_batch
         self.binding=model_binding(self.pool_batch);self.model=None;self.timings=[];self.load_seconds=0.
 
@@ -74,11 +98,20 @@ class SegMASt3RAdapter:
         self.probe_features = {}
         self.pool_probe = None
         self.token_index = {}
-        self.configure_pairs(pair_batch, reuse_tokens)
+        self.rgb_pending = {}
+        self.rgb_hits = self.rgb_fallbacks = 0
+        self.configure_pairs(pair_batch, reuse_tokens, descriptor_path)
 
-    def configure_pairs(self, batch, reuse):
+    def configure_pairs(self, batch, reuse, descriptor_path=None):
         if type(batch) is not int or batch not in PAIR_WIDTHS or type(reuse) is not bool:
             raise ValueError('Unsupported frozen SegMASt3R execution plan')
+        if descriptor_path is not None and (descriptor_path != DESCRIPTOR_PATH or batch > 4 or not reuse):
+            raise ValueError('Unsupported frozen descriptor path')
+        self.descriptor_only = descriptor_path is not None
+        if self.descriptor_only:
+            self.binding['descriptor_path'] = descriptor_path
+        else:
+            self.binding.pop('descriptor_path', None)
         self.pair_batch = batch
         self.release_tokens()
         self.reuse_tokens = reuse
@@ -272,6 +305,7 @@ class SegMASt3RAdapter:
 
     def execution_report(self):
         return dict(pair_batch=self.pair_batch, pool_batch=self.pool_batch, shared_cache_limit=self.cache_limit,
+                    descriptor_only=self.descriptor_only, rgb_prefetched=self.rgb_hits, rgb_fallbacks=self.rgb_fallbacks,
                     shared_limit_peak=self.limit_peak, shared_payload_peak=self.cache_peak,
                     mask_working_set=self.mask_working_set, mask_evictions=self.mask_evictions,
                     dense_hits=self.dense_hits, packed_hits=self.packed_hits, mask_promotions=self.mask_promotions,
@@ -375,36 +409,45 @@ class SegMASt3RAdapter:
         if self.reuse_tokens and self.cache_limit:
             # Check cold misses (including one-sided hits) and warm reloads separately.
             try:
-                cold, _ = measure(1)
+                cold, full_cold = measure(1)
                 warm, elapsed = measure(1)
                 cache_valid = equal = matches(cold) and matches(warm)
-                trials.append(dict(batch=1, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
+                trials.append(dict(batch=1, cache=True, seconds=elapsed, cold_s=full_cold,
+                                   status='equal' if equal else 'changed'))
                 if equal and elapsed < .95*best:
                     choice, best = (1, True), elapsed
             except (cuda.OutOfMemoryError, MemoryError):
                 trials.append(dict(batch=1, cache=True, status='out_of_memory'))
-        for batch in PAIR_WIDTHS[1:]:
-            if batch > ceiling or len(requests) % batch or not cache_valid:
-                break
-            try:
-                current = cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
-                if current < GIB + batch*scalar*5//4 or self.guard_host() < 3*GIB + batch*64*1024**2:
-                    trials.append(dict(batch=batch, cache=True, status='headroom'))
+        # Full decoder batches can change the attention output. Test only
+        # scalar decoding + the frozen descriptor branch for new bindings.
+        path = None
+        if cache_valid and self._supports_local_features():
+            # Pair grouping also saves work on encoder misses. Require a warm
+            # gain over the full head, then compare cold + warm for each width.
+            full_warm = best
+            best_total = full_cold + full_warm
+            for batch in (1, 2, 4):
+                if batch > ceiling or len(requests) % batch:
                     break
-                result, elapsed = measure(batch)
-                equal = matches(result)
-                if equal and elapsed < .95*best:
-                    # A cold batch also needs room for uncached images and encoding.
-                    self.configure_pairs(1, True)
-                    cold, _ = measure(batch)
-                    equal = matches(cold)
-            except (cuda.OutOfMemoryError, MemoryError):
-                trials.append(dict(batch=batch, cache=True, status='out_of_memory'))
-                break
-            trials.append(dict(batch=batch, cache=True, seconds=elapsed, status='equal' if equal else 'changed'))
-            if equal and elapsed < .95*best:
-                choice, best = (batch, True), elapsed
-        self.configure_pairs(*choice)
+                try:
+                    current = cuda.mem_get_info()[0] + cuda.memory_reserved() - cuda.memory_allocated()
+                    if current < GIB + batch*scalar*5//4 or self.guard_host() < 3*GIB + batch*64*1024**2:
+                        trials.append(dict(batch=batch, status='headroom'))
+                        break
+                    self.configure_pairs(batch, True, DESCRIPTOR_PATH)
+                    cold, cold_s = measure(batch)
+                    warm, elapsed = measure(batch)
+                    equal = matches(cold) and matches(warm)
+                except (cuda.OutOfMemoryError, MemoryError):
+                    trials.append(dict(batch=batch, descriptor_only=True, status='out_of_memory'))
+                    break
+                trials.append(dict(batch=batch, cache=True, descriptor_only=True, cold_s=cold_s,
+                                   seconds=elapsed, status='equal' if equal else 'changed'))
+                if (equal and elapsed < .95*full_warm and elapsed <= best
+                        and cold_s + elapsed < .95*best_total):
+                    choice, best, path = (batch, True), elapsed, DESCRIPTOR_PATH
+                    best_total = cold_s + elapsed
+        self.configure_pairs(*choice, path)
         # Reuse validated scalar samples in production, never publish probes as scores.
         self.probe_features = {(req[0]['frame_id'], req[1]['frame_id']): value
                                for req, value in zip(requests, reference)}
@@ -420,7 +463,7 @@ class SegMASt3RAdapter:
         cuda.empty_cache()
         print(json.dumps(dict(event='fine_match_calibration', pair_batch=choice[0], pool_batch=self.pool_batch,
                               post_load_headroom=headroom, scalar_workspace=scalar, pair_ceiling=ceiling,
-                              reuse_tokens=choice[1], trials=trials)), flush=True)
+                              reuse_tokens=choice[1], descriptor_path=path, trials=trials)), flush=True)
         return choice
 
     def _load(self):
@@ -480,6 +523,17 @@ class SegMASt3RAdapter:
     def infer_mask_features(self, frame_a, frame_b, masks_a, masks_b):
         return self.run_pairs([(frame_a, frame_b, masks_a, masks_b)])[0]
 
+    def _supports_local_features(self):
+        if self.binding['preprocess']['resolution'] != 512:
+            return False
+        for side in (1, 2):
+            head = getattr(self.model.encoder, f'downstream_head{side}', None)
+            if (type(head).__name__ != 'Cat_MLP_LocalFeatures_DPT_Pts3d'
+                    or head.training or head.local_feat_dim != 24 or head.patch_size != 16
+                    or not head.two_confs or not callable(head.head_local_features)):
+                return False
+        return True
+
     def run_pairs(self, requests):
         """Only fall back from a calibrated batch to its scalar reference."""
         import torch
@@ -490,28 +544,39 @@ class SegMASt3RAdapter:
         if len(requests) == 1 and headroom < 512*1024**2:
             raise RuntimeError('Insufficient free VRAM for scalar matching; checkpoints retained')
         needed = GIB + len(requests)*self.pair_workspace*5//4
-        if len(requests) == 1 or (free >= 3*GIB and headroom >= needed):
+        supported = not self.descriptor_only or self._supports_local_features()
+        if supported and (len(requests) == 1 or (free >= 3*GIB and headroom >= needed)):
             try:
                 return self.infer_pairs(requests)
             except (cuda.OutOfMemoryError, MemoryError):
-                if len(requests) == 1:
+                if len(requests) == 1 and not self.descriptor_only:
                     raise
         # Leave the exception scope first: its traceback may still own CUDA tensors.
         # GPU pressure alone should not discard valid CPU frame features.
         self.guard_host()
         cuda.empty_cache()
         self.fallbacks += 1
+        # Keep the frozen receipt namespace. Only the live execution changes.
+        self.descriptor_only = False
         self.pair_batch = 1
         print(json.dumps(dict(event='fine_match_scalar_fallback', pairs=len(requests))), flush=True)
         return [self.run_pairs([req])[0] for req in requests]
 
     def _encode(self, frames, size):
         """Only pre-cross-attention tokens are independent of the other image."""
-        import torch, cv2
-        from PIL import Image
+        import torch
         def image(frame):
-            with Image.open(frame['rgb']['path']) as source:
-                im = cv2.resize(np.asarray(source.convert('RGB')), (size, size), interpolation=cv2.INTER_LINEAR)
+            key = (frame['frame_id'], frame['rgb']['sha256'])
+            job = self.rgb_pending.pop(key, None)
+            im = None
+            if job is not None:
+                try:
+                    im = job.result()
+                    self.rgb_hits += 1
+                except (OSError, RuntimeError, MemoryError):
+                    self.rgb_fallbacks += 1
+            if im is None:
+                im = read_rgb(frame['rgb']['path'], size)
             return torch.from_numpy(im).permute(2, 0, 1).float().unsqueeze(0).cuda()/255.
 
         keys = [(f['frame_id'], f['rgb']['sha256']) for f in frames]
@@ -555,7 +620,8 @@ class SegMASt3RAdapter:
         torch.cuda.reset_peak_memory_stats()
         with torch.inference_mode():
             encoder = self.model.encoder
-            shape = torch.tensor([[size, size]]*count, device='cuda')
+            # Partial misses and tails still use the scalar reference.
+            local = self.descriptor_only and count == self.pair_batch
             with torch.autocast('cuda', dtype=torch.bfloat16):
                 # Canonical pairs are not a symmetrized batch; never interleave them.
                 encoded = self._encode([f for req in requests for f in req[:2]], size)
@@ -563,11 +629,25 @@ class SegMASt3RAdapter:
                     if count == 1:
                         return encoded[side][part]
                     return torch.cat([v[part] for v in encoded[side::2]], dim=0)
-                dec_a, dec_b = encoder._decoder(stack(0, 0), stack(0, 1), stack(1, 0), stack(1, 1))
+                if local:
+                    # Multi-pair decoding changes the first block numerically.
+                    sides = ([], [])
+                    for i in range(0, len(encoded), 2):
+                        decoded = encoder._decoder(*encoded[i], *encoded[i+1])
+                        for dest, layers in zip(sides, decoded, strict=True):
+                            dest.append((layers[0], layers[-1]))
+                        del layers
+                else:
+                    dec_a, dec_b = encoder._decoder(stack(0, 0), stack(0, 1), stack(1, 0), stack(1, 1))
             with torch.autocast('cuda', enabled=False):
-                ha = encoder._downstream_head(1, [x.float() for x in dec_a], shape)['desc']
-                hb = encoder._downstream_head(2, [x.float() for x in dec_b], shape)['desc']
-            left, right = (h.permute(0, 3, 1, 2).float() for h in (ha, hb))
+                if local:
+                    left = _local_features(encoder.downstream_head1, sides[0], size)
+                    right = _local_features(encoder.downstream_head2, sides[1], size)
+                else:
+                    shape = torch.tensor([[size, size]]*count, device='cuda')
+                    ha = encoder._downstream_head(1, [x.float() for x in dec_a], shape)['desc']
+                    hb = encoder._downstream_head(2, [x.float() for x in dec_b], shape)['desc']
+                    left, right = (h.permute(0, 3, 1, 2).float() for h in (ha, hb))
             if self.pool_probe is not None:
                 ma, mb = requests[0][2:]
                 feature, masks = (left, ma) if len(ma) >= len(mb) else (right, mb)

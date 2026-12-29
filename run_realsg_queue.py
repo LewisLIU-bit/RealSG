@@ -414,6 +414,8 @@ def main(argv=None):
         from realsg.queue_status import main as watch_main
         return watch_main(arguments)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--seed-workers', type=int, choices=(1, 2, 3), default=1,
+                        help='Maximum concurrent GPT parents for automatic fine_seeds (default 1)')
     parser.add_argument('--seed-max-mib', type=int, default=None,
         help='Total request budget in MiB for new fine_seeds (default and maximum 48). Keep native size; JPEG quality floor 80, then drop redundant views.')
     parser.add_argument('--max-frames', type=int, help='Override the per-scene cap (default 1000, minimum argument 2). Adaptive coverage keeps at least 600 frames when available and allowed by the cap. Frozen runs keep their frames.')
@@ -483,11 +485,18 @@ def main(argv=None):
         parser.error('Each scene must have a distinct output directory')
     if bool(args.local_work_root) != bool(args.archive_root):
         parser.error('--local-work-root and --archive-root must be used together')
+    previous_workers = os.environ.get('REALSG_SEED_WORKERS')
+    os.environ['REALSG_SEED_WORKERS'] = str(args.seed_workers)
     try:
         with api_key_session(args.ask_api_key):
             return dispatch_queue(args, scenes)
     except ValueError as error:
         parser.error(str(error))
+    finally:
+        if previous_workers is None:
+            os.environ.pop('REALSG_SEED_WORKERS', None)
+        else:
+            os.environ['REALSG_SEED_WORKERS'] = previous_workers
 
 
 def dispatch_queue(args, scenes):
