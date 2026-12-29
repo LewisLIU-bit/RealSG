@@ -1,6 +1,7 @@
 """Joint complementary-view fixed identities and batched exact-once mask review."""
 from __future__ import annotations
 import json,time,datetime
+from dataclasses import replace
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
@@ -498,6 +499,20 @@ def request_json(settings,request,prompt,images,views,out,validator,normalizer=N
                 raise ValueError('REVIEW_CORRECTION_EXHAUSTED: '+str(out)+'; '+str(exc)) from exc
 
 
+def _seed_output_retry(settings, raw):
+    """Only an explicit output cap permits a larger, separately recorded answer."""
+    if (getattr(settings, 'protocol', None) != 'responses' or not isinstance(raw, dict)
+            or raw.get('status') != 'incomplete' or raw.get('error') is not None):
+        return None
+    details = raw.get('incomplete_details')
+    if not isinstance(details, dict) or details.get('reason') != 'max_output_tokens':
+        return None
+    limit = settings.max_output_tokens
+    if limit >= 32768:
+        return None
+    return replace(settings, max_output_tokens=min(32768, limit * 2))
+
+
 def _request_json_once(settings,request,prompt,images,views,out,validator,normalizer=None):
     """Paid receipts are immutable. Unknown dispatch is never silently reissued."""
     from .stages.target_recognition import call,extract
@@ -600,6 +615,9 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
     else:
         attempts=out/'calls';attempts.mkdir(exist_ok=True);call_ref=None;response=None
         prior=sorted(attempts.glob('*.json'));retry_count=0
+        dispatch_settings = settings
+        if seed_request and [p.name for p in prior] != [f'{i:03d}.json' for i in range(len(prior))]:
+            raise ValueError('Noncontiguous seed call receipts')
         for p in prior:
             saved=json.loads(p.read_text())
             if saved['request_sha']!=request['request_sha']:raise ValueError('Call request mismatch')
@@ -611,6 +629,13 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
             if saved['status']=='response':
                 from .multiview_targets import remote_failure,transient_remote_failure
                 if remote_failure(saved['response']):
+                    if seed_request:
+                        larger = _seed_output_retry(dispatch_settings, saved['response'])
+                        if larger is not None:
+                            if saved.get('model') != dispatch_settings.public() or saved.get('request') != asset(path):
+                                raise ValueError('Truncated seed call does not match frozen request')
+                            dispatch_settings = larger
+                            continue
                     if transient_remote_failure(saved['response']):continue
                     raise RuntimeError('Previous fine API response was incomplete: '+str(p))
                 call_ref=asset(p);response,normalization=accept(saved['response'],call_ref);break
@@ -633,7 +658,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
             if not saved.get('retryable'):raise RuntimeError('Previous non-retryable fine request failed: '+str(p))
         if response is None:
             if seed_request:
-                # Seed transport retries are counted across resumes. A request
+                # Transport and output-limit retries share a budget across resumes. A request
                 # gets the original dispatch plus two retries in total.
                 if len(prior) >= MAXIMUM_SEED_TRANSPORT_RETRIES + 1:
                     raise RuntimeError('Seed transport retry budget exhausted; inspect receipts: '
@@ -649,7 +674,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                     raise RuntimeError('Fine transport retry budget exhausted')
             for attempt in attempt_range:
                 cp=attempts/('%03d.json'%attempt)
-                record={'request_sha':request['request_sha'],'status':'dispatched','model':settings.public(),
+                record={'request_sha':request['request_sha'],'status':'dispatched','model':dispatch_settings.public(),
                     'request':asset(path),'phase_group':'gpt','kind':request.get('kind','fine_request'),'created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat()}
                 atomic_json(cp,record)
                 print(json.dumps({'phase_group':'gpt','operation':request.get('kind','fine_request'),'status':'running','attempt':attempt}),flush=True)
@@ -657,7 +682,7 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 try:
                     from .runtime_profile import PROFILE
                     with PROFILE.span('gpt.fine_request',kind=request.get('kind','fine_request'),request_sha=request['request_sha']):
-                        raw=call(settings,transport,text,retry_transport=False) if seed_request else call(settings,transport,text)
+                        raw=call(dispatch_settings,transport,text,retry_transport=False) if seed_request else call(settings,transport,text)
                 except Exception as exc:
                     if seed_request:
                         from .stages.target_recognition import temporary_transport_failure
@@ -675,6 +700,11 @@ def _request_json_once(settings,request,prompt,images,views,out,validator,normal
                 from .multiview_targets import remote_failure,transient_remote_failure
                 failure=remote_failure(raw)
                 if failure:
+                    if seed_request and attempt < MAXIMUM_SEED_TRANSPORT_RETRIES:
+                        larger = _seed_output_retry(dispatch_settings, raw)
+                        if larger is not None:
+                            dispatch_settings = larger
+                            continue
                     if not seed_request and transient_remote_failure(raw) and attempt < min(len(prior)+2,5):
                         time.sleep(15);continue
                     raise RuntimeError(failure)

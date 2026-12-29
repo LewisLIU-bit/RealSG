@@ -85,6 +85,40 @@ class SeedRecoveryTests(unittest.TestCase):
             self.assertEqual(len(calls), 3)
             self.assertEqual(statuses, ['failed', 'failed', 'response'])
 
+    def test_truncated_seed_increases_only_output_and_replays_receipts(self):
+        truncated = {'status': 'incomplete', 'incomplete_details': {'reason': 'max_output_tokens'}}
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td)
+            def run():
+                return _request_json_once(self.settings, seed_request(), 'seed prompt', [], [], out,
+                                          lambda _request, _response: None)
+            with patch.object(target_recognition, 'call', side_effect=[truncated, completed_response()]) as remote:
+                run()
+                self.assertEqual([c.args[0].max_output_tokens for c in remote.call_args_list], [4096, 8192])
+                self.assertEqual(remote.call_args_list[0].args[1:], remote.call_args_list[1].args[1:])
+            original = (out/'calls/000.json').read_bytes()
+            self.assertEqual(json.loads((out/'calls/001.json').read_text())['model']['max_output_tokens'], 8192)
+            (out/'response.json').unlink()
+            with patch.object(target_recognition, 'call') as remote:
+                run()
+                remote.assert_not_called()
+            (out/'response.json').unlink()
+            (out/'calls/001.json').unlink()
+            with patch.object(target_recognition, 'call', return_value=completed_response()) as remote:
+                run()
+                self.assertEqual(remote.call_args.args[0].max_output_tokens, 8192)
+            self.assertEqual(original, (out/'calls/000.json').read_bytes())
+
+    def test_truncated_seed_budget_persists_and_excludes_other_reasons(self):
+        for reason, limits in [('max_output_tokens', [4096, 8192, 16384]), ('content_filter', [4096])]:
+            raw = {'status': 'incomplete', 'incomplete_details': {'reason': reason}}
+            with tempfile.TemporaryDirectory() as td, patch.object(target_recognition, 'call', return_value=raw) as remote:
+                for _ in range(2):
+                    with self.assertRaises(RuntimeError):
+                        _request_json_once(self.settings, seed_request(), 'seed prompt', [], [], Path(td),
+                                           lambda _request, _response: None)
+                self.assertEqual([c.args[0].max_output_tokens for c in remote.call_args_list], limits)
+
     def test_legacy_transport_failure_receipt_can_resume(self):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
