@@ -792,7 +792,7 @@ def build_product_bundle(build_root, native_dir, capture_manifest, output_dir, e
             "schema", "dataset", "scan_id", "run_id", "length_unit", "coordinate_frame",
             "source_geometry", "frames", "intrinsics_depth", "intrinsics_rgb",
             "depth_scale", "depth_type", "policy", "counts", "depth_reliability", "sor_filter", "spatial_boundary", "mirror_detection",
-            "mapping_semantics", "camera_extrinsics"}}
+            "mapping_semantics", "camera_extrinsics", "estimated_rgbd_geometry"}}
         # SOR's original cloud and row-selection arrays are diagnostics used by
         # the build contract, not dependencies of the final scene product.
         if isinstance(source.get("sor_filter"), dict):

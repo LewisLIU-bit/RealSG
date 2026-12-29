@@ -468,6 +468,8 @@ def build_source(a,data,jobs,kd,kc,scale,selected,frames,policy,out,capture_info
        'camera_extrinsics':'source metadata color/depth extrinsics both identity, explicitly checked',
        'builder':{'path':str(Path(__file__).resolve()),'sha256':sha(__file__)},
        'GT_used':False,'v19_used':False}
+    if data['dataset'] == 'rescan':
+        m['estimated_rgbd_geometry'] = data['estimated_rgbd_geometry']
     (out/'source_manifest.json').write_text(json.dumps(m,indent=2)+'\n')
     write_source_visualization(out/'source_geometry.npz', out, source_manifest=out/'source_manifest.json')
     print(json.dumps({'manifest':str(out/'source_manifest.json'),'counts':m['counts'],'frames':[r['frame_id'] for r in frame_records]}))

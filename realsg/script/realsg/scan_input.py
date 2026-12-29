@@ -230,7 +230,7 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
     native_path=scan/'native_input.json'
     native=json.loads(native_path.read_text()) if native_path.is_file() else None
     if native:
-        if native.get('dataset') not in {'scannet','arkitscenes','multiscan'} or native.get('scene_id') != run_id or native.get('GT_used') is not False:
+        if native.get('dataset') not in {'scannet','arkitscenes','multiscan','rescan'} or native.get('scene_id') != run_id or native.get('GT_used') is not False:
             raise ValueError('Invalid native input identity')
         dataset=native['dataset']
     manifest={'format':'scannet_sg_input','schema_version':1,'dataset':dataset,'scene_id':run_id,
@@ -241,6 +241,8 @@ def prepare_capture(input_dir, output_dir, *, frame_stride=None, holdout_count=0
     if native:
         manifest['world_frame']=native['world_frame']
         manifest['coordinate_frame_id']=f"{dataset}:{run_id}:input_world"
+        if dataset == 'rescan':
+            manifest['estimated_rgbd_geometry'] = native['estimated_rgbd_geometry']
     held_manifest={**manifest,'frame_role':'holdout','frames':[{'frame_id':fid,'source_index':int(fid) if fid.isdecimal() else fid}for _,(fid,_)in held],
                    'usage_restriction':'integrity metadata only until build prediction is frozen'}
     source_index={'schema':'realsg_raw_asset_index_v1','input_root':str(scan),'assets':assets}

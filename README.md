@@ -37,7 +37,7 @@ bash run_realsg.sh --input /data/scan --output /data/product --max-frames 800
 python -B run_realsg_queue.py --max-frames 800 --scene /data/scan_a /data/product_a --scene /data/scan_b /data/product_b
 ```
 
-Selection happens before source fusion, AMG and MV3DIS. Native input decoding still processes the full scan. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
+Selection happens before source fusion, AMG and MV3DIS. Native input preparation spans the full scan. Princeton ReScan uses tracked frames as candidates. **Resuming reuses the frozen frame IDs** in `sampling_policy.json` even if you change or omit the option. Use a fresh output directory to resample. Source voxels are 1 cm. See [Setup and usage](docs/REALSG_SETUP.md) for supported layouts and calibration.
 
 UnSAMv2+ shares a single encoding across all prompts for a frame. Automatic execution can replay two high-resolution frames to compare single and paired inference before selecting a decoder mode. A 32 × 32 grid, gap probes and small-detail probes share that encoding. Depth-checked observations from other cameras can split a mask directly when both sides have independent support. MV3DIS, coarse review and fine matching consume **one final mask pool**. A split preserves both sides and does not assign object identities. Start without an old preprocessing cache to recompute both levels. See [the pipeline](docs/PIPELINE.md) for evidence and cache rules.
 
@@ -47,13 +47,14 @@ New builds default to an MV3DIS region-growing threshold of `0.6` (`--region-gro
 
 ## Dataset-native inputs and automatic adaptation
 
-The same scene and queue entry points accept native ARKitScenes, ScanNet, and MultiScan sensor data. Pass one scene, not the dataset root. RealSG detects the layout, prepares a calibrated RGB-D cache, and then runs the shared graph-building pipeline. Existing calibrated flat, organized, exported ScanNet, and 3RScan sequence inputs still pass through directly; file-manager sorting does not matter.
+The same scene and queue entry points accept native ARKitScenes, ScanNet, MultiScan, and Princeton ReScan sensor data. Pass one scan at a time. RealSG detects the layout, prepares a calibrated RGB-D cache, and then runs the shared graph-building pipeline. Existing calibrated flat, organized, exported ScanNet, and 3RScan sequence inputs still pass through directly; file-manager sorting does not matter.
 
 | Dataset | Accepted native scene input | Adaptation |
 | --- | --- | --- |
 | ARKitScenes | Scene folder containing `lowres_wide.traj` and `lowres_wide`, `lowres_depth`, `lowres_wide_intrinsics` as extracted folders or their official ZIP files; `confidence` folder/ZIP is optional | Synchronize timestamps within 5 ms, convert official world-to-camera poses to camera-to-world, and rectify per-frame intrinsics to the first eligible frame |
 | ScanNet | A version-4 `.sens` file, or a scene folder containing exactly one `.sens` file | Stream-decode RGB, uint16 depth, poses, camera intrinsics, and depth scale |
 | MultiScan | Scene folder containing matching `SCENE.json`, `SCENE.jsonl`, `SCENE.mp4`, and `SCENE.depth.zlib` | Decode video and raw-deflate depth, validate frame counts, rectify per-frame intrinsics, and convert camera/world axes |
+| Princeton ReScan | `scene_x/color/scene_x_n.h264` with matching `scene_x/depth/scene_x_n.depth` | Synchronize Occipital depth and video, estimate RGB registration and a metric, scan-local trajectory, then check cross-view depth and loop consistency |
 
 Download these assets from the dataset publishers first; graph construction does not automatically download datasets or accept license terms. A mesh or annotations alone cannot supply the required RGB-D trajectory. Labels, meshes, and cross-scan alignment files are not used by the native adapters. An outer scene ZIP/TAR must be extracted first; ARKitScenes' individual sensor ZIPs can remain compressed.
 
@@ -67,6 +68,18 @@ bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/scannet/sceneXXXX_XX/sce
 bash run_realsg.sh --input /data/lewisliu/RealSG/inputs/multiscan/scene_XXXXX_XX --input-cache-root /data/lewisliu/RealSG/cache/decoded --output /data/lewisliu/RealSG/cache/runs/scene_XXXXX_XX
 ```
 
+### Princeton ReScan
+
+The direct sensor release lacks poses and per-device calibration. The adapter requires g++ and the unmodified ScanNet ScannerApp `ScannerApp/depth2pgm/uplinksimple_shift2depth.h` from commit `3830fce7f8b2e48ef047ef7fd76ea5f62903f51c`. Copy that file and the upstream license to `~/datasets/realsg_rescan/` or point `REALSG_RESCAN_SHIFT_TABLE` to the header. The decoder verifies its SHA-256 before use.
+
+```bash
+bash run_realsg.sh --input /data/rescan/scene_d/color/scene_d_0.h264 --input-cache-root /data/cache/decoded --output /data/runs/scene_d_0 --max-frames 1000
+```
+
+The adapter pairs frames by index within the shared timestamp range (5 ms maximum skew). It fits depth edges to RGB edges, using a 1170 px RGB focal prior estimated from D0. It rectifies color to a virtual pinhole and keeps the nearest measured depth at collisions. Every third synchronized frame is tracked using metric RGB-D odometry and bidirectional feature flow. Geometric matches constrain a pose graph, and observed planes estimate the vertical axis. Original frame IDs survive adaptive selection. The source manifest records `estimated_rgbd_geometry` with calibration and internal consistency metrics. These estimates can drift, particularly in low-texture areas or near windows. They provide no absolute pose accuracy guarantee or cross-scan alignment. Keep official annotations and meshes outside construction.
+
+### Queue and cache usage
+
 Queues accept the same raw scene paths and share one decoded-input cache:
 
 ```bash
@@ -75,7 +88,7 @@ realsg/.runtime/main/bin/python run_realsg_queue.py --input-cache-root /data/lew
 
 Without `--input-cache-root`, the adapter uses `REALSG_INPUT_CACHE_ROOT` or `~/datasets/realsg_input_cache`. Keep the cache path stable for resume. Repeat the original scene command with `--resume`, or repeat the queue command: complete decoded inputs are checked and reused, while interrupted conversion is recovered before construction. Changed sources or damaged completed caches are rejected; do not delete provenance or change hashes to bypass the check.
 
-To prepare/validate input only, add `--prepare-inputs-only` to the scene command. It stops before GPT configuration, model inference, or paid requests and does not create a graph product. Ordinary pipeline frame sampling runs after adaptation; adapters decode all valid native samples. Budget space for decoded RGB/depth frames in addition to the original archives/video; this can substantially exceed the download size. Progress is reported under `input_adaptation`.
+To prepare/validate input only, add `--prepare-inputs-only` to the scene command. It stops before GPT configuration, model inference, or paid requests and does not create a graph product. Ordinary pipeline frame sampling runs after adaptation; Princeton ReScan supplies pose-validated candidates from across the sequence. Budget space for decoded RGB/depth frames in addition to the original archives/video; this can substantially exceed the download size. Progress is reported under `input_adaptation`.
 
 Supported native encodings are ScanNet SENS v4 JPEG/PNG/raw RGB and zlib/raw uint16 depth, and MultiScan H.264 with float16-meter or uint16-millimeter raw-deflate depth. Unsupported compression, non-identity sensor extrinsics needing registration, or inconsistent calibration fail explicitly. All prepared inputs require pinhole intrinsics, registered RGB/depth, uint16 optical-axis depth, an explicit scale, and rigid camera-to-world poses. RGB rectification uses bilinear sampling; depth uses nearest-neighbor sampling without synthesized depth values. Confidence does not replace depth or poses.
 

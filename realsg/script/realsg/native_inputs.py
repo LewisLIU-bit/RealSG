@@ -1,4 +1,4 @@
-"""Native ARKitScenes, ScanNet SENS and MultiScan inputs for the shared pipeline.
+"""Native ARKitScenes, ScanNet SENS, MultiScan and Princeton ReScan inputs.
 
 Only sensor data/calibration/poses are read. Labels, meshes and alignment files
 are never used. Decoded inputs and recovery records live outside the repository.
@@ -48,7 +48,10 @@ def detect(path):
     if path.is_file():
         if path.suffix == ".sens":
             return "scannet", path
-        raise ValueError("Native input file must be a ScanNet .sens file")
+        if path.suffix == ".h264":
+            from .rescan import sources
+            return "rescan", sources(path)[0]
+        raise ValueError("Expected ScanNet .sens or Princeton ReScan .h264")
     resolved = resolve_scan_root(path)
     if ((resolved / "_info.txt").is_file() or (resolved / "calibration.json").is_file()
             or (resolved / "exported/color").is_dir()):
@@ -66,6 +69,9 @@ def detect(path):
                      "ARKitScenes lowres_wide.traj plus sensor folders/ZIPs, or MultiScan JSON/JSONL/MP4/depth.zlib")
 
 def source_files(kind, source):
+    if kind == "rescan":
+        from .rescan import sources
+        return list(sources(source))
     if kind == "scannet":
         return [source]
     if kind == "multiscan":
@@ -352,6 +358,10 @@ def adapt_input(path, cache_root=None):
         binding = {"revision": ADAPTER_REVISION, "dataset": kind, "source": str(source),
                    "assets": [{"path": str(p), "bytes": p.stat().st_size, "sha256": sha(p)}
                               for p in source_files(kind, source)], "GT_used": False}
+        if kind == "rescan":
+            from . import rescan
+            binding["adapter"] = {"python": sha(rescan.__file__), "decoder": sha(rescan.CODE),
+                                  "shift_table": rescan.TABLE_SHA}
         receipt = slot / "completion.json"
         if target.is_symlink():
             raise ValueError("Refusing a symbolic decoded-input target")
@@ -403,7 +413,10 @@ def adapt_input(path, cache_root=None):
                 shutil.rmtree(folder)
         stage.mkdir()
         event("running", dataset=kind, source=str(source), output=str(target), percent=0)
-        decoder = {"arkitscenes": decode_arkit, "scannet": decode_scannet, "multiscan": decode_multiscan}[kind]
+        if kind == "rescan":
+            decoder = rescan.decode
+        else:
+            decoder = {"arkitscenes": decode_arkit, "scannet": decode_scannet, "multiscan": decode_multiscan}[kind]
         summary = decoder(source, stage, scratch)
         # Reuse the actual pipeline validator before publishing decoded frames.
         from .scan_input import _read_info, _discover

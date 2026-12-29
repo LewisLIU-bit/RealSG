@@ -122,7 +122,7 @@ def source_manifest(source):
     return data_only({k: v for k, v in source.items() if k in {
         'dataset', 'scan_id', 'length_unit', 'coordinate_frame', 'source_geometry',
         'frames', 'intrinsics_depth', 'intrinsics_rgb', 'depth_scale', 'depth_type',
-        'camera_extrinsics', 'mapping_semantics'}})
+        'camera_extrinsics', 'mapping_semantics', 'estimated_rgbd_geometry'}})
 
 
 def methods(config, has_hierarchy, has_relations):

@@ -102,7 +102,7 @@ def prepare_failed_fine_seeds(build):
 
 
 def scene_command(input_path, output_path, force_resume=False, *, max_frames=None, seed_max_mib=48):
-    if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix == '.sens')):
+    if not (input_path.is_dir() or (input_path.is_file() and input_path.suffix in {'.sens', '.h264'})):
         raise FileNotFoundError(f'Scene input does not exist: {input_path}')
     if output_path.exists() and not output_path.is_dir():
         raise NotADirectoryError(str(output_path))
