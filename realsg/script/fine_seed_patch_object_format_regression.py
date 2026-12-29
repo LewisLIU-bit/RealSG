@@ -128,6 +128,57 @@ class FineSeedPatchObjectFormatTests(unittest.TestCase):
             self.assertEqual(state.owner.tolist(), [1, 1, 0, 0])
             self.assertEqual(state.audit['excluded_fine_identity_ids'], [2])
 
+    def test_outdoor_only_parent_compacts_without_indoor_locks(self):
+        from realsg.fine_joint_association import _outdoor_parent_support
+        from realsg.fine_outdoor import plan_exclusion
+        from realsg.fine_point_growth import validate_completed_owner
+        with TemporaryDirectory() as root:
+            rows = np.array([1, 2, 3])
+            points = np.array([[0., 0., 0.], [0., 0., 0.], [.2, 0., 0.], [.23, 0., 0.]])
+            locked = np.zeros(3, np.int32)
+            receipt = {'metadata': {}, 'labels': {}}
+            records = []
+            for i in (1, 2):
+                eid = f'p5:e0{i}'
+                record = dict(parent_id=5, frame_id='000001', mask_uid=eid,
+                              support={'path': str(Path(root) / f'{i}.npz')})
+                write_npz(record['support']['path'], source_rows=np.array([i]))
+                records.append(record)
+                receipt['labels'][mask_key(record)] = eid
+                receipt['metadata'][str(i)] = dict(entity_id=eid, parent_id=5,
+                    disposition='exclude_outdoor', disposition_reason='outside the window',
+                    evidence_frame_ids=['000001'])
+            table = dict(entities=list(receipt['metadata'].values()), seed_frames=['000001'])
+
+            def run():
+                return _outdoor_parent_support(5, rows, points, locked, receipt, records, table)
+
+            owner, audit, _ = run()
+            self.assertEqual(owner.tolist(), [1, 2, 2])
+            self.assertEqual(audit['inferred_points'], 1)
+            self.assertFalse(locked.any())
+            coarse = np.full(3, 5)
+            validate_completed_owner(owner, locked, coarse, receipt['metadata'])
+            keep, _, retained, _ = plan_exclusion(owner, coarse, receipt['metadata'], {'5': table})
+            self.assertFalse(keep.any())
+            self.assertFalse(retained)
+            receipt['withheld_point_masks'] = [mask_key(records[1])]
+            with self.assertRaisesRegex(ValueError, 'nearby measured support'):
+                run()
+            receipt.pop('withheld_point_masks')
+            locked[0] = 1
+            with self.assertRaises(ValueError):
+                run()
+            locked[0] = 0
+            table['entities'][0]['evidence_frame_ids'] = ['not displayed']
+            with self.assertRaisesRegex(ValueError, 'displayed GPT evidence'):
+                run()
+            table['entities'][0]['evidence_frame_ids'] = ['000001']
+            for kind in ('indoor', 'exclude_non_object'):
+                table['entities'][0]['disposition'] = kind
+                with self.assertRaises(ValueError):
+                    run()
+
     def test_contested_missing_seed_roots_are_candidates_for_point_review(self):
         with TemporaryDirectory() as root:
             records = []

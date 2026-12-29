@@ -1395,6 +1395,49 @@ def review_joint_parents(out,inventory,tables,drafts,settings,backend,cache):
     return reviews
 
 
+def _outdoor_parent_support(pid, rows, points, locked, receipt, records, table):
+    """Carry measured outdoor tracks to final compaction without creating indoor locks."""
+    from .fine_outdoor import plan_exclusion
+    meta = {k: v for k, v in receipt['metadata'].items() if v['parent_id'] == pid}
+    numeric = {v['entity_id']: int(k) for k, v in meta.items()}
+    if (not meta or not len(rows) or np.any(locked) or len(numeric) != len(meta)
+            or any(v.get('disposition') != 'exclude_outdoor' for v in meta.values())
+            or {e['entity_id'] for e in table['entities'] if e.get('disposition') == 'exclude_outdoor'} != set(numeric)):
+        raise ValueError(f'Parent {pid} has no eligible identities or verified outdoor partition')
+    # Use only accepted same-parent mask support. Withheld masks never act as anchors.
+    withheld = set(receipt.get('withheld_point_masks', ()))
+    anchors = {}
+    for mask in records:
+        if mask['parent_id'] != pid:
+            continue
+        key = mask_key(mask)
+        if key in withheld:
+            continue
+        value = numeric[receipt['labels'][key]]
+        anchors.setdefault(value, []).append(rows_of(mask))
+    owner = np.zeros(len(rows), np.int32)
+    distances = np.full(len(rows), np.inf)
+    for value, parts in sorted(anchors.items()):
+        support = np.unique(np.concatenate(parts))
+        if not np.isin(support, rows).all():
+            raise ValueError('Outdoor support crosses parent boundary')
+        d = cKDTree(points[support]).query(points[rows])[0]
+        closer = d < distances
+        owner[closer] = value
+        distances[closer] = d[closer]
+    # No distant fallback or propagation through chains of unsupported points.
+    if np.any(owner == 0) or np.any(distances > POLICY['hard_point_near_m']):
+        raise ValueError(f'Outdoor-only parent {pid} lacks nearby measured support')
+    keep, _, _, _ = plan_exclusion(owner, np.full(len(rows), pid), meta, {str(pid): table})
+    if keep.any():
+        raise ValueError('Outdoor-only draft contains a retained point')
+    audit = dict(outdoor_only=True, measured_outdoor_points=int(np.count_nonzero(distances == 0)),
+                 inferred_points=int(np.count_nonzero(distances > 0)), maximum_fallback_m=float(distances.max()),
+                 disconnected_fallback_points=0, fallback_over_30cm=0, low_confidence_points=0,
+                 quality_accepted=False)
+    return owner, audit, dict(review_reason=np.zeros(len(rows), np.uint8), runner_id=np.zeros_like(owner))
+
+
 def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
     from .fine_point_growth import freeze_mask_assignments,build_locked_support,restore_nested_mask_roots,missing_identity_seed_rows,ORIGIN,validate_completed_owner
     from .progress import report
@@ -1429,7 +1472,11 @@ def grow_joint_points(out,coarse,inventory,tables,drafts,binding):
                 owner=z['owner'].copy();diagnostics={k:z[k].copy() for k in ('review_reason','runner_id')}
             detail=saved['audit']
         else:
-            owner,detail,diagnostics=complete_parent_points(points,normals,colors,rows,state.owner[rows],fixed,return_diagnostics=True,vetoes=vetoes)
+            if fixed:
+                owner,detail,diagnostics=complete_parent_points(points,normals,colors,rows,state.owner[rows],fixed,return_diagnostics=True,vetoes=vetoes)
+            else:
+                owner,detail,diagnostics=_outdoor_parent_support(
+                    pid, rows, points, state.owner[rows], receipt, inventory['masks'], tables[str(pid)])
             diagnostics['review_reason'][np.isin(rows,state.conflict_rows)]|=32
             detail['low_confidence_points']=int(np.count_nonzero(diagnostics['review_reason']))
             write_npz(arrays,source_rows=rows,owner=owner,**diagnostics);atomic_json(cp,{'binding':key,'arrays':asset(arrays),'audit':detail})
