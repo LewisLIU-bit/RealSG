@@ -51,4 +51,3 @@ extern "C" int unpack_shifts(const unsigned char *bytes, size_t length,
     }
     return offset == length ? 0 : -3;
 }
-

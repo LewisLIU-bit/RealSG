@@ -114,7 +114,8 @@ def main(argv=None):
     from realsg import mask_source
     from realsg.native_inputs import adapt_input
     original_input = str(Path(args.input).expanduser().resolve(strict=True))
-    prepared_input = adapt_input(args.input, args.input_cache_root)
+    prepared_input = adapt_input(args.input, args.input_cache_root,
+                                 frozen_resume=args.resume and (out / "construction/input/capture_manifest.json").is_file())
     if args.prepare_inputs_only:
         print(json.dumps({"stage": "input_adaptation", "status": "ready",
                           "original_input": original_input, "prepared_input": str(prepared_input)}), flush=True)

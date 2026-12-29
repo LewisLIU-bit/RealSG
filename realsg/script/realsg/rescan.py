@@ -347,32 +347,56 @@ def _features(sift, gray, depth, K):
     return uv[keep], xyz[keep], desc
 
 
-def _constraint(first, second, K):
+def _retrieval(features):
+    """Retrieve non-adjacent views with a scan-local visual word dictionary."""
+    desc = [None if f is None else f[2] for f in features]
+    if not any(v is not None for v in desc):
+        raise TrackingLost('No depth-supported visual features')
+    rng = np.random.default_rng(0)
+    d = np.vstack([v for v in desc if v is not None])
+    dictionary = d[rng.choice(len(d), min(len(d), 8192), replace=False)]
+    quant = cv2.flann_Index(dictionary, dict(algorithm=1, trees=4))
+    words = np.zeros((len(desc), len(dictionary)), np.float32)
+    for i, v in enumerate(desc):
+        if v is not None:
+            ids, _ = quant.knnSearch(v, 1, params=dict(checks=24))
+            words[i, ids.ravel()] = 1.
+    words *= np.log((len(desc)+1)/(words.sum(axis=0)+1))
+    words /= np.maximum(1., np.linalg.norm(words, axis=1, keepdims=True))
+    scores = words @ words.T
+    for j in range(12, len(desc)):
+        for i in np.argsort(-scores[j, :j-11])[:12]:
+            yield int(i), j
+
+
+def _constraint(first, second, K, extended):
     """Ratio test, metric PnP RANSAC, then independent target-depth verification."""
     if first is None or second is None:
         return None
     _, xyz, a = first
     uv, dst, b = second
+    ratio = .80 if extended else .74
     pairs = [(m.queryIdx, m.trainIdx) for m, n in cv2.BFMatcher().knnMatch(a, b, k=2)
-             if m.distance < .74*n.distance]
+             if m.distance < ratio*n.distance]
     if len(pairs) < 12:
         return None
     i, j = np.array(pairs).T
-    ok, r, t, mask = cv2.solvePnPRansac(xyz[i], uv[j], K, None, iterationsCount=100,
-                                        reprojectionError=3., flags=cv2.SOLVEPNP_EPNP)
-    if not ok or len(mask) < 12:
+    ok, r, t, mask = cv2.solvePnPRansac(xyz[i], uv[j], K, None, iterationsCount=200 if extended else 100,
+                                        reprojectionError=4. if extended else 3., flags=cv2.SOLVEPNP_EPNP)
+    minimum, fraction, spread = (8, .16, 20) if extended else (12, .45, 26)
+    if not ok or len(mask) < minimum:
         return None
     m = np.eye(4)
     m[:3, :3] = cv2.Rodrigues(r)[0]
     m[:3, 3] = t.ravel()
     error = np.linalg.norm(xyz[i] @ m[:3, :3].T + m[:3, 3] - dst[j], axis=1)
     keep = mask.ravel()[error[mask.ravel()] < .06]
-    if len(keep) < max(12, .45*len(i)) or np.min(np.std(uv[j[keep]], axis=0)) < 26:
+    if len(keep) < max(minimum, fraction*len(i)) or np.min(np.std(uv[j[keep]], axis=0)) < spread:
         return None
     return m, xyz[i[keep]], dst[j[keep]]
 
 
-def _candidates(poses, frames):
+def _candidates(poses, frames, extended):
     # Include appearance neighbors even if the initial trajectory has drifted.
     thumbs = np.stack([cv2.resize(gray, (16, 12), interpolation=cv2.INTER_AREA).ravel()
                        for gray, _, _ in frames]).astype(float)
@@ -380,20 +404,23 @@ def _candidates(poses, frames):
     thumbs /= np.maximum(1., np.linalg.norm(thumbs, axis=1, keepdims=True))
     similarity = thumbs @ thumbs.T
     centers = poses[:, :3, 3] + 1.5*poses[:, :3, 2]
-    for j in range(4, len(frames)):
-        d = np.linalg.norm(centers[:j-3]-centers[j], axis=1)
-        neighbors = set(np.argsort(d)[:6]) | set(np.argsort(-similarity[j, :j-3])[:6])
+    skip = 0 if extended else 3
+    for j in range(skip+1, len(frames)):
+        d = np.linalg.norm(centers[:j-skip]-centers[j], axis=1)
+        neighbors = set(np.argsort(d)[:5 if extended else 6]) | set(np.argsort(-similarity[j, :j-skip])[:6])
+        if extended:
+            neighbors.add(j-1)
         for i in sorted(neighbors):
             yield int(i), j
 
 
-def _optimize(o, poses, keys, K, intr):
+def _optimize(o, poses, keys, K, intr, extended):
     p = o.pipelines.registration
     graph = p.PoseGraph()
     indices = list(keys)
     initial = poses[indices]
     frames = list(keys.values())
-    sift = cv2.SIFT_create(nfeatures=550, contrastThreshold=.02)
+    sift = cv2.SIFT_create(nfeatures=1250 if extended else 550, contrastThreshold=.012 if extended else .02)
     features = [_features(sift, g, d, K) for g, d, _ in frames]
     info = np.diag([3., 3., 3., 1., 1., 1.])
     for j, pose in enumerate(initial):
@@ -402,8 +429,17 @@ def _optimize(o, poses, keys, K, intr):
             rel = np.linalg.inv(pose) @ initial[j-1]
             graph.edges.append(p.PoseGraphEdge(j-1, j, rel, info, uncertain=False))
     loops = []
-    for i, j in _candidates(initial, frames):
-        constraint = _constraint(features[i], features[j], K)
+    candidates = set(_candidates(initial, frames, extended))
+    if extended:
+        candidates.update(_retrieval(features))
+
+    def match(pair):
+        i, j = pair
+        return i, j, _constraint(features[i], features[j], K, extended)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        matches = list(pool.map(match, sorted(candidates)))
+    for i, j, constraint in matches:
         if constraint is None:
             continue
         seed, a, b = constraint
@@ -412,7 +448,7 @@ def _optimize(o, poses, keys, K, intr):
             continue
         m, fitness, error = refined
         delta = m @ np.linalg.inv(seed)
-        if (fitness < .28 or error > .012 or _angle(delta) > .06
+        if (fitness < (.15 if extended else .28) or error > .012 or _angle(delta) > .06
                 or np.linalg.norm(delta[:3, 3]) > .10
                 or np.median(np.linalg.norm(a @ m[:3, :3].T + m[:3, 3] - b, axis=1)) > .035):
             continue
@@ -437,11 +473,13 @@ def _optimize(o, poses, keys, K, intr):
         return np.quantile(errors, [.5, .9]).tolist()
 
     before, after = score(initial), score(optimized)
-    report = dict(keyframes=len(keys), constraints=len(loops), long_range=len(distant),
+    report = dict(extended_retrieval=extended, keyframes=len(keys), constraints=len(loops), long_range=len(distant),
                   retained=len(graph.edges)-len(keys)+1, loop_error_before_m=before,
                   loop_error_after_m=after)
     event('loop_alignment', **report)
-    if after[0] > .055 or after[1] > .12 or report['retained'] < 3:
+    retained_long = sum(e.target_node_id - e.source_node_id >= 12 for e in graph.edges)
+    report['retained_long_range'] = retained_long
+    if after[0] > .055 or after[1] > .12 or retained_long < 3:
         raise TrackingLost(f'Inconsistent ReScan loop geometry: {report}')
     # Apply smooth corrections to measured odometry; never fill missing poses.
     correction = optimized @ np.linalg.inv(initial)
@@ -452,6 +490,25 @@ def _optimize(o, poses, keys, K, intr):
     result[:, :3, :3] = rot @ poses[:, :3, :3]
     result[:, :3, 3] = (rot @ poses[:, :3, 3:4]).squeeze(-1) + shift
     return result, report
+
+
+def _trajectory(o, odometry, keys, K, intr):
+    for extended in (False, True):
+        try:
+            poses, loops = _optimize(o, odometry, keys, K, intr, extended)
+            poses, level = _level(poses, keys, K)
+            verification = _verify(poses, keys, K)
+            span = float(np.ptp(poses[:, 2, 3]))
+            verification['camera_height_range_m'] = span
+            # In a single room a large vertical excursion can indicate pitch drift.
+            if span > 1.5 or (not extended and loops['retained_long_range'] < 5):
+                raise TrackingLost(f"Check trajectory: {span:.2f}m vertical range, "
+                                   f"{loops['retained_long_range']} distant constraints")
+            return poses, loops, level, verification
+        except TrackingLost as error:
+            if extended:
+                raise
+            event('extended_retrieval', reason=str(error))
 
 
 def _verify(poses, keys, K):
@@ -553,9 +610,7 @@ def decode(source, output, scratch):
             half[:2, 2] -= .25
             intr = o.core.Tensor(half)
             ids, poses, keys, tracking = _track(o, video, depths, count, reg, intr, 3)
-            poses, loops = _optimize(o, poses, keys, K, intr)
-            poses, level = _level(poses, keys, K)
-            verification = _verify(poses, keys, K)
+            poses, loops, level, verification = _trajectory(o, poses, keys, K, intr)
             del keys
             report = dict(method='estimated RGB-D odometry, optical flow PnP, verified pose graph, plane leveling',
                           sensor_frames=len(depths), timestamp_pairs=depths.times.shape[1],

@@ -334,7 +334,7 @@ def decode_multiscan(source, output, scratch):
     return {"frames": count, "rejected": 0, "world_frame": "multiscan_z_up_scan_world",
             "rectification": "first frame intrinsics; RGB bilinear; depth nearest; OpenGL camera to OpenCV; proper world rotation x->x,y->z,z->-y"}
 
-def adapt_input(path, cache_root=None):
+def adapt_input(path, cache_root=None, *, frozen_resume=False):
     """Return a verified prepared directory, or pass through supported RGB-D."""
     kind, source = detect(path)
     if kind == "prepared":
@@ -383,7 +383,16 @@ def adapt_input(path, cache_root=None):
             os.replace(ready, receipt)
         if receipt.is_file():
             previous = json.loads(receipt.read_text())
-            if previous["binding"] != binding:
+            # c7a6442 used the same sensor decoder before extended retrieval.
+            # Allow its sealed outputs only for an existing frozen scene. Raw
+            # asset hashes, calibration table and every cached file still match.
+            compatible = [binding]
+            if kind == "rescan" and frozen_resume:
+                compatible.append({**binding, "adapter": {
+                    "python": "d709b23d8fef490e0e7b23d52ea7024ac6a7208cde722d38b2f6210e90ec4b57",
+                    "decoder": "a865b1e4dc89418f32e6e26addb8c26ca953e22a7a95ee12fad11a1f153fdedb",
+                    "shift_table": rescan.TABLE_SHA}})
+            if previous["binding"] not in compatible:
                 raise ValueError("Native input changed; choose a new --input-cache-root to preserve the prior cache")
             for row in previous["files"]:
                 p = target / row["path"]
