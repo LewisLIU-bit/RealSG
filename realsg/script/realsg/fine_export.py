@@ -54,6 +54,7 @@ def split_unresolved_owner(owner,metadata):
 
 def export_fine_level(source_path,source,owner,metadata,reviews,support_path,out,coarse_observations):
     from realsg.frontend_export import _fit_node_geometry,_write_ply
+    from realsg.entity_incidence import owner_rows
     from realsg.text_features import TEXT_DIR,_text_manifest
     out=Path(out);support_path=Path(support_path);ids=sorted(metadata,key=int)
     # Final guard at the DINO boundary. Earlier outdoor/reconciliation stages
@@ -101,8 +102,8 @@ def export_fine_level(source_path,source,owner,metadata,reviews,support_path,out
             observations[i]=rows
     with np.load(source['source_geometry']['path'],allow_pickle=False) as data:points=data['points']
     nodes={}
-    for i in ids:
-        rows=np.flatnonzero(owner==int(i));center,shape,method=_fit_node_geometry(points[rows])
+    for i, rows in zip(ids, owner_rows(owner, ids), strict=True):
+        center,shape,method=_fit_node_geometry(points[rows])
         nodes[i]={'id':i,'name':metadata[i]['name'],'position':center,'box_center':(np.asarray(center)+shape['center_offset']).tolist(),'shape':shape,'point_count':len(rows),
             'visual_embedding':features[i]['visual']['values'],'text_embedding':features[i]['text']['values'],
             'name_status':'unknown' if metadata[i]['name']=='unknown' else 'predicted','parent_id':str(metadata[i]['parent_id']),'box_method':method,
@@ -136,5 +137,5 @@ def export_fine_level(source_path,source,owner,metadata,reviews,support_path,out
     _write_ply(out/'instance_cloud_fine.ply',points[rows],colors)
     for name,value in [('topology_map_fine.json',graph),('features.json',features),('semantics.json',semantics),('observations.json',observations)]: write_export_json(out/name,value)
     write_export_json(out/'semantic_manifest.json',{'schema':'realsg_fine_semantic_v1','feature_spaces':spaces,
-        'owner_partition_sha256':json_sha(owner.astype(np.int64).tolist()),'build_frame_ids':[str(f['frame_id']) for f in source['frames']], 'GT_used':False})
+        'owner_partition_sha256':expected_support_hash,'build_frame_ids':[str(f['frame_id']) for f in source['frames']], 'GT_used':False})
     return rows

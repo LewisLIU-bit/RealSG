@@ -182,7 +182,43 @@ def build_view_groups(source_manifest, policy=None):
     return content
 
 
-def _support_frame(raw_rows, raw, own, source_rows, frame, depth_scale, near_equal_m):
+def owner_rows(owner, labels):
+    """Yield original row indices per requested ID, retaining source order."""
+    from .execution_tuning import GIB, automatic, hardware
+    if (len(labels) >= 64 and automatic()
+            and hardware()['available_bytes'] >= 4*GIB + 32*len(owner)):
+        order = np.argsort(owner, kind='stable')
+        sorted_ids = owner[order]
+        ids = np.asarray([int(label) for label in labels], dtype=np.int64)
+        starts = np.searchsorted(sorted_ids, ids)
+        stops = np.searchsorted(sorted_ids, ids, side='right')
+        del sorted_ids
+        for start, stop in zip(starts, stops):
+            yield order[start:stop]
+    else:
+        for label in labels:
+            yield np.flatnonzero(owner == int(label))
+
+
+def _frame_members(frame_index, frame_count, auto):
+    """Use contiguous frame runs when present. Never reorder raw row IDs."""
+    step = 2**20
+    runs = (frame_index[i:i+step+1] for i in range(0, len(frame_index), step))
+    if auto and all(np.all(part[1:] >= part[:-1]) for part in runs):
+        # Matching the native frame dtype avoids a full int64 copy of large
+        # int16 measurement tables. Trailing empty frames need no search.
+        edges = np.full(frame_count+1, len(frame_index), dtype=np.intp)
+        if len(frame_index):
+            stop = int(frame_index[-1]) + 1
+            edges[:stop] = np.searchsorted(frame_index, np.arange(stop, dtype=frame_index.dtype))
+        for start, end in zip(edges, edges[1:]):
+            yield np.arange(start, end, dtype=np.intp)
+    else:
+        for fi in range(frame_count):
+            yield np.flatnonzero(frame_index == fi)
+
+
+def _support_frame(raw_rows, raw, own, source_rows, frame, depth_scale, near_equal_m, *, auto=False):
     h, w = map(int, frame["rgb_shape"][:2])
     dh, dw = map(int, frame["depth_shape"][:2])
     rgb = raw["rgb_uv"][raw_rows].astype(np.int64)
@@ -197,10 +233,17 @@ def _support_frame(raw_rows, raw, own, source_rows, frame, depth_scale, near_equ
     positive = np.isfinite(z) & (z > 0)
     rows, rgb, z = rows[positive], rgb[positive], z[positive]
     pixels = rgb[:, 1] * w + rgb[:, 0]
-    order = np.lexsort((rows, z, pixels))
-    rows, pixels, z = rows[order], pixels[order], z[order]
+    # A strictly increasing projection has exactly one measurement per pixel.
+    # Even a single tie must still take the depth/conflict path below.
+    direct = auto and len(rows) > 0 and np.all(pixels[1:] > pixels[:-1])
+    if not direct:
+        order = np.lexsort((rows, z, pixels))
+        rows, pixels, z = rows[order], pixels[order], z[order]
     idx = raw["raw_to_source"][rows].astype(np.int64)
-    if len(rows):
+    if direct:
+        result = {"pixel_index": pixels, "owner": own[idx], "source_index": idx,
+                  "source_row_id": source_rows[idx], "raw_row_id": rows, "axial_z": z}
+    elif len(rows):
         starts = np.r_[0, np.flatnonzero(np.diff(pixels)) + 1]
         group = np.repeat(np.arange(len(starts)), np.diff(np.r_[starts, len(rows)]))
         near = z <= z[starts][group] + near_equal_m
@@ -278,7 +321,7 @@ def build_measurement_support(source_manifest, owner, policy=None, output_dir=No
         required = ("frame_index", "depth_uv", "rgb_uv", "raw_to_source")
         if any(k not in z.files for k in required):
             _error("RAW_SUPPORT_UNAVAILABLE", "Exact raw/frame/pixel mapping absent")
-        raw = {k: z[k].copy() for k in required}
+        raw = {k: z[k] for k in required}
     r = len(raw["raw_to_source"])
     for k in required:
         expected = (r, 2) if k.endswith("uv") else (r,)
@@ -289,15 +332,19 @@ def build_measurement_support(source_manifest, owner, policy=None, output_dir=No
         _error("RAW_SUPPORT_UNAVAILABLE", "Raw membership/frame index out of bounds")
     by_frame = {}
     from .progress import report
-    for fi, frame in enumerate(frames):
+    from .execution_tuning import automatic
+    auto = automatic()
+    members = _frame_members(raw["frame_index"], len(frames), auto)
+    for fi, (frame, indices) in enumerate(zip(frames, members, strict=True)):
         report(fi,len(frames),'frames','measurement_projection')
         fid = str(frame["frame_id"])
-        by_frame[fid] = _support_frame(np.flatnonzero(raw["frame_index"] == fi), raw,
-                                      own, source_rows, frame, scale, near)
+        by_frame[fid] = _support_frame(indices, raw, own, source_rows, frame, scale, near, auto=auto)
+    del raw, points
     source_sha = source["source_geometry"]["sha256"]
     regions = {}
-    for i in np.unique(own):
-        indices = np.flatnonzero(own == i).astype(np.int64)
+    labels = np.unique(own)
+    for i, indices in zip(labels, owner_rows(own, labels), strict=True):
+        indices = indices.astype(np.int64, copy=False)
         region_rows = np.sort(source_rows[indices])
         regions[str(int(i))] = {"region_id": int(i), "source_count": int(len(indices)),
                                "source_indices": indices, "source_row_ids": region_rows,
@@ -336,6 +383,14 @@ def _fresh_publish(output_dir, writer):
     return out
 
 
+def _support_writers(info, count):
+    # Compressed frames are independent. Limit compressor buffers alongside
+    # the resident support table and overlapping scene workers.
+    gib = 1024**3
+    return max(1, min(count, 8, info['cpu_slots']//2,
+                      (info['available_bytes'] - 4*gib)//(128*1024**2)))
+
+
 def save_measurement_support(support, output_dir):
     """Atomically publish new support assets; never overwrite an existing stage."""
     if support.get("schema") != SUPPORT_SCHEMA:
@@ -346,13 +401,30 @@ def save_measurement_support(support, output_dir):
         meta["frames"], meta["regions"] = {}, {}
         stage_assets = []
         from .progress import report
-        for ix, (fid, f) in enumerate(support["frames"].items()):
-            report(ix,len(support['frames']),'frames','measurement_save')
+        from .execution_tuning import automatic, hardware
+        from concurrent.futures import ThreadPoolExecutor
+        from itertools import islice
+        def save_frame(item):
+            ix, (fid, f) = item
             name = "frame_%06d.npz" % ix
             np.savez_compressed(stage/name, **{k: f[k] for k in _ARRAY_KEYS})
             rec = _asset(stage/name, role="raw_support_frame"); rec["path"] = str(final/name)
-            stage_assets.append(rec)
-            meta["frames"][fid] = {**{k: v for k, v in f.items() if k not in _ARRAY_KEYS}, "arrays": rec}
+            return ix, fid, rec, {k: v for k, v in f.items() if k not in _ARRAY_KEYS}
+
+        items = enumerate(support["frames"].items())
+        count = len(support['frames'])
+        width = _support_writers(hardware(), count) if automatic() else 1
+        with ThreadPoolExecutor(max_workers=width, thread_name_prefix='support-save') as pool:
+            while len(stage_assets) < count:
+                slots = min(width, _support_writers(hardware(), count)) if width > 1 else 1
+                batch = list(islice(items, slots))
+                if not batch:
+                    raise ValueError('Measurement frame table changed during export')
+                saved = pool.map(save_frame, batch) if slots > 1 else map(save_frame, batch)
+                for ix, fid, rec, fields in saved:
+                    report(ix, count, 'frames', 'measurement_save')
+                    stage_assets.append(rec)
+                    meta["frames"][fid] = {**fields, "arrays": rec}
         region_arrays = {}
         for rid, region in support["regions"].items():
             index_key, row_key = "indices_" + rid, "rows_" + rid
