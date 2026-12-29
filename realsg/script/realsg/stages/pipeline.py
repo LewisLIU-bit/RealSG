@@ -613,10 +613,14 @@ def run_logged_stage(command, *, name, cwd, env, stdout, stderr, display=None):
     thread=threading.Thread(target=monitor,daemon=True);thread.start()
     try:
         if env.get('REALSG_RESOURCE_BROKER'):
-            from realsg.resource_budget import ResourceLease
+            from realsg.resource_budget import REVIEW_STAGES, ResourceLease
             with ResourceLease(name,env['REALSG_RESOURCE_BROKER'],
                     int(env.get('REALSG_RESOURCE_FRAMES','300')),lambda:ACTIVE_PROCESSES.cancelled,
-                    scene_order=int(env.get('REALSG_SCENE_ORDER','0'))):
+                    scene_order=int(env.get('REALSG_SCENE_ORDER','0'))) as lease:
+                if name in REVIEW_STAGES:
+                    fd = lease.conn.fileno()
+                    child_env['REALSG_REVIEW_LEASE_FD'] = str(fd)
+                    return run_worker(pass_fds=(fd,))
                 return run_worker()
         from realsg.stage_scheduler import SharedComputeGate
         with SharedComputeGate(name,env.get('REALSG_SHARED_COMPUTE_LOCK'),lambda:ACTIVE_PROCESSES.cancelled) as gate:

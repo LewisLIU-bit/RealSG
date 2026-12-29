@@ -256,12 +256,26 @@ def _close_clients():
   except Exception:pass
 __import__('atexit').register(_close_clients)
 
+def _review_activity(fd, marker):
+ # Only review workers inherit their own stage socket. Scheduling hints
+ # must never cause a failed or repeated paid request.
+ if fd is not None:
+  import socket
+  try:
+   with socket.fromfd(int(fd),socket.AF_UNIX,socket.SOCK_STREAM) as lease:
+    if lease.getpeername()==os.fsencode(os.environ['REALSG_RESOURCE_BROKER']).replace(b'@',b'\0',1):
+     lease.sendall(marker)
+  except (KeyError,OSError,ValueError,OverflowError):pass
+
+
 def _call_remote(settings,images,prompt):
  urls=[]
  for x in images:
   raw=Path(x['path']).read_bytes();mime='image/jpeg' if raw[:3]==b'\xff\xd8\xff' else 'image/png'
   urls.append('data:'+mime+';base64,'+base64.b64encode(raw).decode())
  client=_persistent_client(settings);common={'model':settings.model}
+ fd=os.environ.get('REALSG_REVIEW_LEASE_FD')
+ _review_activity(fd,b'+')
  try:
   if settings.protocol=='responses':
    common.update(input=[{'role':'user','content':[{'type':'input_image','image_url':u,'detail':settings.image_detail}for u in urls]+[{'type':'input_text','text':prompt}]}],max_output_tokens=settings.max_output_tokens,store=False)
@@ -272,7 +286,7 @@ def _call_remote(settings,images,prompt):
    common.update(messages=[{'role':'user','content':[{'type':'image_url','image_url':{'url':u,'detail':settings.image_detail}}for u in urls]+[{'type':'text','text':prompt}]}]);common[settings.chat_token_parameter]=settings.max_output_tokens
    result=client.chat.completions.create(**common).model_dump(mode='json')
   return json.loads(settings.redact(json.dumps(result,ensure_ascii=False)))
- finally:pass
+ finally:_review_activity(fd,b'-')
 
 def _retryable_checkpoint(prior):
  refs=prior.get('attempt_refs',[])

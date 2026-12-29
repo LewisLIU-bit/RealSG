@@ -203,23 +203,51 @@ class SeedRecoveryTests(unittest.TestCase):
             observed={'__global__': 0.5}, gpus={}, pressure=(0.0, 0.0))
         self.assertEqual(decision['reason'], 'rss_capacity')
 
-    def test_resume_preempted_tolerates_concurrent_lease_removal(self):
-        from types import SimpleNamespace
-        from realsg import resource_budget
-
+    def test_priority_waits_for_running_successor_instead_of_restarting_it(self):
+        from unittest.mock import Mock
         broker = object.__new__(ResourceBroker)
-        first = {'pid': 101, 'preempted': True}
-        second = {'pid': 102, 'preempted': True}
-        broker.budget = SimpleNamespace(leases={'first': first, 'second': second})
+        broker.budget = Budget()
+        broker.lock = threading.Lock()
+        broker.active_scenes = {0, 1}
+        broker.allow_heavy_overlap = broker.parallel_seeds = False
+        broker.clients = {}
+        broker.pending = []
+        broker.last_messages = {}
+        broker.idle_since = {}
+        broker.heartbeat_s = 0
+        elder, younger = Mock(), Mock()
+        broker.clients[elder] = dict(stage='fine_match', frames=800, pid=101, scene_order=0)
+        broker.clients[younger] = dict(stage='segmentation', frames=800, pid=102, scene_order=1)
+        broker.pending.append(elder)
+        self.assertTrue(broker.budget.admit(younger, 'segmentation', 800, 102, (40, 15)))
+        with patch('os.kill') as kill:
+            broker.grant_pending((20, 10), {102: 20})
+            self.assertIn(younger, broker.budget.leases)
+            self.assertIn(elder, broker.pending)
+            broker._drop(younger)
+            broker.grant_pending((40, 15))
+            self.assertIn(elder, broker.budget.leases)
+            kill.assert_not_called()
 
-        def concurrent_release(pid, _sig):
-            if pid == 101:
-                broker.budget.leases.pop('second', None)
-
-        with patch.object(resource_budget, '_signal_process_tree', concurrent_release):
-            broker._resume_preempted()
-        self.assertFalse(first['preempted'])
-        self.assertFalse(second['preempted'])
+    def test_review_windows_follow_inflight_calls(self):
+        for stage in ('coarse_review', 'fine_review'):
+            broker = object.__new__(ResourceBroker)
+            broker.budget = Budget()
+            broker.lock = threading.Lock()
+            broker.allow_heavy_overlap = False
+            broker.handoff_consumed = set()
+            broker.active_scenes = {0}
+            self.assertTrue(broker.budget.admit('review', stage, 600, 101, (40, 15)))
+            self.assertFalse(broker.can_overlap(0))
+            broker._activity('review', b'++-')
+            self.assertTrue(broker.can_overlap(0))
+            broker._activity('review', b'-')
+            self.assertFalse(broker.consume_overlap(0))
+            broker._activity('review', b'+')
+            self.assertTrue(broker.consume_overlap(0))
+            self.assertFalse(broker.consume_overlap(0))
+            self.assertEqual(broker.budget.solo_decision('segmentation', 800, (28, 15))['reason'],
+                             'insufficient_ram')
 
     def test_source_only_seed_and_match_resume(self):
         source = SCRIPT / 'realsg/fine_seed_pages.py'

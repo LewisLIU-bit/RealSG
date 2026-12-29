@@ -8,35 +8,6 @@ import threading
 import time
 import subprocess
 import math
-import signal
-
-
-def _process_tree(root):
-    """Return a process and its descendants for cooperative stage freezing."""
-    parents={}
-    for entry in Path('/proc').iterdir():
-        if not entry.name.isdigit():continue
-        try:
-            text=(entry/'stat').read_text()
-            parts=text[text.rfind(')')+2:].split()
-            parents[int(entry.name)]=int(parts[1])
-        except (OSError,ValueError,IndexError):
-            continue
-    chosen={int(root)};changed=True
-    while changed:
-        extra={pid for pid,parent in parents.items() if parent in chosen}-chosen
-        chosen|=extra;changed=bool(extra)
-    return chosen
-
-
-def _signal_process_tree(root, sig):
-    """Freeze or resume a pipeline worker and its active stage child."""
-    pids=_process_tree(root)
-    ordered=sorted(pids,reverse=(sig==signal.SIGSTOP))
-    for pid in ordered:
-        try:os.kill(pid,sig)
-        except ProcessLookupError:pass
-        except PermissionError:continue
 
 # Initial estimates, GiB. These are scheduling estimates, not hard memory limits.
 # Exact raw-pixel support is materialized across all frames by plan and coarse
@@ -58,6 +29,7 @@ BASE = {'source':(5,2),'normals':(2,0),'superpoints':(4,0),
 # Only targets is a verified API/image-transport worker. Mixed local/model
 # phases (including semantic_growth, consensus and fine assembly) stay heavy.
 API_STAGES = frozenset({'targets'})
+REVIEW_STAGES = frozenset({'coarse_review', 'fine_review'})
 HEAVY_STAGES = frozenset({
     'segmentation','plan','dino_visual','attributes','consensus',
     'coarse_review','semantic_growth','final_object_refinement',
@@ -205,7 +177,8 @@ class Budget:
         observed=observed or {};ram,gpu=self.request(stage,frames)
         pressure = pressure or (0.0, 0.0)
         active_rss = observed.get('__global__', sum(observed.values()))
-        if stage in HEAVY_STAGES and (pressure[0] >= 2.0 or pressure[1] >= 0.2):
+        if (stage in HEAVY_STAGES or (self.leases and stage in {'source', 'amg'})) and (
+                pressure[0] >= 2.0 or pressure[1] >= 0.2):
             return {'reason':'memory_pressure','required_ram_gb':ram,'required_gpu_gb':gpu,
                 'available_ram_gb':free[0] if free else None,
                 'available_gpu_gb':free[1] if free else None,
@@ -213,7 +186,7 @@ class Budget:
                 'active_rss_gb':active_rss,'keep_free_ram_gb':self.reserve_ram,
                 'keep_free_gpu_gb':self.reserve_gpu,'active_leases':len(self.leases),
                 'pressure_some_avg10':pressure[0],'pressure_full_avg10':pressure[1]}
-        if self.capacity_ram is not None and stage in HEAVY_STAGES and +                active_rss + ram + max(4.0, self.reserve_ram) > self.capacity_ram:
+        if self.capacity_ram is not None and stage in HEAVY_STAGES and active_rss + ram + max(4.0, self.reserve_ram) > self.capacity_ram:
             return {'reason':'rss_capacity','required_ram_gb':ram,'required_gpu_gb':gpu,
                 'available_ram_gb':free[0] if free else None,
                 'available_gpu_gb':free[1] if free else None,
@@ -222,7 +195,7 @@ class Budget:
                 'keep_free_gpu_gb':self.reserve_gpu,'active_leases':len(self.leases),
                 'capacity_ram_gb':self.capacity_ram}
         owners={};gpu_owners={}
-        active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
+        active_leases=list(self.leases.values())
         for lease in active_leases:
             owners[lease['pid']]=owners.get(lease['pid'],0)+lease['ram']
             gpu_owners[lease['pid']]=gpu_owners.get(lease['pid'],0)+lease['gpu']
@@ -246,7 +219,7 @@ class Budget:
         # their unconsumed reservation but do not make the compute slot busy.
         # Runtime allocation remains authoritative for the first heavy worker.
         decision=self.decision(stage,frames,free,observed,gpus,pressure)
-        active_leases=[lease for lease in self.leases.values() if not lease.get('preempted')]
+        active_leases=list(self.leases.values())
         heavy_active=any(x['stage'] not in API_STAGES for x in active_leases)
         solo_over_capacity=(decision['reason']=='rss_capacity' and not active_leases
                             and stage in HEAVY_STAGES)
@@ -283,8 +256,6 @@ class Budget:
         # Multiple concurrent stages of one scan cannot be attributed separately;
         # only a sole stage yields an attributable, conservative process-tree peak.
         for key,lease in self.leases.items():
-            if lease.get('preempted'):
-                continue
             if sum(x['pid']==lease['pid'] for x in self.leases.values())==1:
                 lease['peak_ram']=max(lease['peak_ram'],observed.get(lease['pid'],0))
                 lease['peak_gpu']=max(lease['peak_gpu'],(gpus or {}).get(lease['pid'],0))
@@ -307,7 +278,6 @@ class ResourceBroker:
         self.heartbeat_s=heartbeat_s;self.last_messages={};self.idle_since={};self.error=None
         self.active_scenes=set()
         self.started_stage_history={};self.completed_stage_history={};self.handoff_consumed=set()
-        self.preempted_scene_orders=set()
         self.allow_heavy_overlap=bool(allow_heavy_overlap)
         self.parallel_seeds = os.environ.get('REALSG_SEED_WORKERS') in ('2', '3')
         self.registered_scenes=set();self.lock=threading.Lock();self.thread=threading.Thread(target=self.run,daemon=True);self.thread.start()
@@ -337,7 +307,6 @@ class ResourceBroker:
 
     def finish_scene(self,index):
         with self.lock:
-            self._resume_preempted()
             self.active_scenes.discard(index)
             self.started_stage_history.pop(index,None)
             self.completed_stage_history.pop(index,None)
@@ -349,124 +318,78 @@ class ResourceBroker:
         with self.lock:
             self.completed_stage_history.setdefault(index,set()).add(stage)
 
-    def _younger_compute_leases(self,order):
-        return [(conn,lease) for conn,lease in self.budget.leases.items()
-                if self.clients.get(conn,{}).get('scene_order',0)>order
-                and lease['stage'] not in API_STAGES]
+    @staticmethod
+    def _window(leases, candidate=None):
+        """Scheduling permission only. Keep every RAM and VRAM reservation."""
+        if not leases:
+            return False
+        stages = {lease['stage'] for lease in leases}
+        if stages == {'targets', 'dino_visual'}:
+            # Launch the successor while naming and DINO share the first scene.
+            # Its early geometry can run if the combined estimates fit.
+            return candidate in (None, 'source', 'normals', 'superpoints')
+        return all(lease['stage'] in YIELD_STAGES or
+                   (lease['stage'] in REVIEW_STAGES and lease.get('remote_calls', 0) > 0)
+                   for lease in leases)
 
-    def _preempt_younger(self,order):
-        changed=False
-        for conn,lease in self._younger_compute_leases(order):
-            if lease.get('preempted'):
-                continue
-            scene_order=self.clients.get(conn,{}).get('scene_order',0)
-            # SIGSTOP leaves a CUDA context and its VRAM allocated. Terminate
-            # the current stage instead. The queue relaunches this scene from
-            # its durable stage/frame checkpoint after the elder is admitted.
-            _signal_process_tree(lease['pid'],signal.SIGTERM)
-            lease['preempted']=True
-            lease['preempt_requested']=True
-            self.preempted_scene_orders.add(scene_order)
-            changed=True
-        return changed
+    def _ready(self, index):
+        if self.active_scenes != {index}:
+            return False
+        leases = list(self.budget.leases.values())
+        if self.allow_heavy_overlap:
+            return bool(leases) and all(x['stage'] == 'amg' for x in leases)
+        if index in self.handoff_consumed:
+            return False
+        if leases:
+            return self._window(leases)
+        # Recovered scans may have verified both handoff stages from disk.
+        return bool(YIELD_STAGES & (self.started_stage_history.get(index, set()) |
+                                    self.completed_stage_history.get(index, set())))
 
-    def was_preempted(self,index):
+    def can_overlap(self, index):
         with self.lock:
-            return index in self.preempted_scene_orders
+            return self._ready(index)
 
-    def clear_preempted(self,index):
+    def consume_overlap(self, index):
         with self.lock:
-            self.preempted_scene_orders.discard(index)
+            if not self._ready(index):
+                return False
+            if not self.allow_heavy_overlap:
+                self.handoff_consumed.add(index)
+            return True
 
-    def _resume_preempted(self):
-        # The queue thread may finish a scene while the broker thread drops a
-        # disconnected lease. Iterate over a snapshot so that a concurrent
-        # release cannot invalidate the live dict iterator and kill the whole
-        # coordinator during shutdown/recovery.
-        for lease in list(self.budget.leases.values()):
-            if lease.get('preempted'):
-                _signal_process_tree(lease['pid'],signal.SIGCONT)
-                lease['preempted']=False
-
-    def can_overlap(self,index):
-        """Report successor eligibility without consuming the handoff."""
-        with self.lock:
-            if self.allow_heavy_overlap:
-                # Throughput mode overlaps only while an existing scene is in
-                # AMG. Source, segmentation and fine stages keep one heavy
-                # scene because blind duplication mainly adds contention.
-                stages = [lease['stage'] for lease in self.budget.leases.values()]
-                return (self.active_scenes == {index} and bool(stages) and
-                        all(stage == 'amg' for stage in stages))
-            handoff={'targets','fine_seeds'}
-            started=self.started_stage_history.get(index,set())
-            completed=self.completed_stage_history.get(index,set())
-            return (self.active_scenes=={index}
-                    and not any(lease['stage'] in HEAVY_STAGES
-                                for lease in self.budget.leases.values()
-                                if not lease.get('preempted'))
-                    and bool(handoff & (started | completed))
-                    and index not in self.handoff_consumed)
-
-    def consume_overlap(self,index):
-        """Claim a ready handoff only after resource admission succeeds."""
-        with self.lock:
-            if self.allow_heavy_overlap:
-                stages=[lease['stage'] for lease in self.budget.leases.values()]
-                return (self.active_scenes=={index} and bool(stages)
-                        and all(stage=='amg' for stage in stages))
-            handoff={'targets','fine_seeds'}
-            ready=(self.active_scenes=={index}
-                   and not any(lease['stage'] in HEAVY_STAGES
-                               for lease in self.budget.leases.values()
-                               if not lease.get('preempted'))
-                   and bool(handoff & (self.started_stage_history.get(index,set())
-                                       | self.completed_stage_history.get(index,set())))
-                   and index not in self.handoff_consumed)
-            if ready:self.handoff_consumed.add(index)
-            return ready
-
-    def _priority_wait(self,req,decision=None):
+    def _priority_wait(self, req):
         if self.allow_heavy_overlap:
             return None
-        # Keep the oldest scene's place even between leases (validation,
-        # checkpoint commits, packaging). A running younger stage can finish.
-        order=req.get('scene_order',0)
+        order = req.get('scene_order', 0)
         with self.lock:
-            oldest=min(self.active_scenes,default=order)
-        if order>oldest:
-            # Only the oldest scan can own multiple in-flight seed requests.
-            # A younger compute lease may be terminated during handoff.
-            if req['stage']=='fine_seeds' and getattr(self, 'parallel_seeds', False):
-                return 'earlier_scene_priority'
-            older_leases=[lease for conn,lease in self.budget.leases.items()
-                          if self.clients.get(conn,{}).get('scene_order',0)==oldest
-                          and not lease.get('preempted')]
-            if not older_leases or all(lease['stage'] in YIELD_STAGES for lease in older_leases):
-                self._resume_preempted()
-                return None
-            return 'earlier_scene_priority'
-        if order==oldest and req.get('stage') in API_STAGES:
-            # The elder scene has released its heavy priority. Resume any
-            # younger stage that was frozen during the handoff.
-            self._resume_preempted()
+            oldest = min(self.active_scenes, default=order)
+        if order == oldest:
+            # Never kill a running successor to make room. The ordinary budget
+            # check and the ordered pending list give the elder the next slot.
             return None
-        if order==oldest:
-            younger_heavy=any(self.clients[c].get('scene_order',0)>order and
-                lease['stage'] not in API_STAGES and not lease.get('preempted')
-                for c,lease in self.budget.leases.items())
-            if younger_heavy:
-                # An elder stage may share resources when its live estimate
-                # fits. If it does not fit, freeze the younger heavy stage
-                # immediately so the elder scene is never delayed by overlap.
-                if decision is not None and decision.get('reason') is None:
-                    return None
-                if decision is None or decision.get('reason') in {
-                        'insufficient_ram','insufficient_vram','exclusive_worker_running'}:
-                    self._preempt_younger(order)
-                    return None
-                return decision.get('reason','earlier_scene_priority')
-        return None
+        if req['stage'] == 'fine_seeds' and self.parallel_seeds:
+            return 'earlier_scene_priority'
+        older = [lease for conn, lease in self.budget.leases.items()
+                 if self.clients[conn].get('scene_order', 0) == oldest]
+        if self._window(older, req['stage']):
+            return None
+        return 'earlier_scene_priority'
+
+    def _activity(self, conn, data):
+        # One inherited lease socket per review stage. Concurrent requests
+        # add independent single-byte markers, so a single reply cannot close
+        # another request's window. Disconnect always retires the whole lease.
+        lease = self.budget.leases.get(conn)
+        if lease is None or lease['stage'] not in REVIEW_STAGES:
+            return
+        count = lease.get('remote_calls', 0)
+        for byte in data:
+            if byte == ord('+'):
+                count += 1
+            elif byte == ord('-'):
+                count = max(0, count - 1)
+        lease['remote_calls'] = count
 
     def _drop(self,conn):
         self.budget.release(conn);self.clients.pop(conn,None)
@@ -499,8 +422,11 @@ class ResourceBroker:
             for conn in list(self.clients):
                 try:
                     if select.select([conn],[],[],0)[0]:
-                        conn.recv(64)
-                        self._drop(conn)
+                        data = conn.recv(4096)
+                        if data:
+                            self._activity(conn, data)
+                        else:
+                            self._drop(conn)
                 except OSError:
                     self._drop(conn)
             if self.clients and time.monotonic()>=next_sample:
@@ -550,40 +476,42 @@ class ResourceBroker:
             if conn not in self.clients:continue
             req=self.clients[conn]
             decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus,pressure)
-            priority=self._priority_wait(req,decision)
+            order=req.get('scene_order',0)
+            concurrent = [lease['stage'] for other, lease in self.budget.leases.items()
+                          if self.clients[other].get('scene_order', 0) != order]
+            priority=self._priority_wait(req)
             if priority:
-                self._waiting(conn,{**decision,'reason':priority},now)
+                self._waiting(conn, {**decision, 'reason':priority,
+                                    'blocked_reason':decision['reason'],
+                                    'blocking_stage':','.join(concurrent) or 'scene_transition'}, now)
                 continue
-            # Priority handling may have frozen a younger heavy worker. Re-read
-            # the admission budget after that handoff before granting the elder.
-            decision=self.budget.decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             if blocker is not None:
                 decision['blocked_reason']=decision['reason']
                 decision['reason']='earlier_scene_priority'
                 decision['blocking_stage']=blocker['stage']
                 decision['blocking_scene_order']=blocker.get('scene_order',0)
-            with self.lock:
-                oldest=min(self.active_scenes,default=req.get('scene_order',0))
-            elder_request=req.get('scene_order',0)==oldest
             if (blocker is None and not self.allow_heavy_overlap
                     and req['stage'] in HEAVY_STAGES):
                 decision=self.budget.solo_decision(req['stage'],req['frames'],free,observed,gpus,pressure)
             if decision['reason'] is not None:
+                if concurrent:
+                    decision.setdefault('blocking_stage', ','.join(concurrent))
                 self._waiting(conn,decision,now)
                 blocker=blocker or req
                 continue
             if self.budget.admit(conn,req['stage'],req['frames'],req['pid'],free,observed,gpus,exclusive=decision.get('exclusive',False),pressure=pressure):
                 try:
-                    if decision.get('exclusive'):
+                    if decision.get('exclusive') or concurrent or conn in self.last_messages:
                         conn.sendall((json.dumps({'status':'resource_admitted','stage':req['stage'],
-                            'mode':'exclusive',**decision})+chr(10)).encode())
+                            'mode':'exclusive' if decision.get('exclusive') else 'shared',
+                            'overlap_with':concurrent,**decision})+chr(10)).encode())
                     conn.sendall(b'go'+bytes([10]))
                     # A stage is considered started when the broker has
                     # admitted it and released the worker. This lets the
                     # queue open the next scene as soon as targets or
                     # fine_seeds begins, without waiting for its completion
                     # event to travel back through stdout.
-                    if req['stage'] in {'targets','fine_seeds'}:
+                    if req['stage'] in YIELD_STAGES:
                         with self.lock:
                             self.started_stage_history.setdefault(
                                 req.get('scene_order',0), set()).add(req['stage'])

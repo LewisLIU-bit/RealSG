@@ -206,7 +206,7 @@ python -B run_realsg_queue.py --queue-mode overlap --scene /data/a /products/a -
 ```
 
 - `serial` (default): finish a scene and its configured archive before starting the next.
-- `overlap`: only the oldest scene's active `fine_seeds` stage may admit one successor, subject to RAM and GPU budgets. When that stage ends, the successor may finish its current compute stage but must yield before starting another. The older scene keeps priority between stages and through publication. At most two scene launchers are active. A cached seed stage does not open a window. Completing `targets` alone never opens a window.
+- In `overlap` mode, one successor can start during `targets`, `fine_seeds`, or a live GPT call in `coarse_review` or `fine_review`. Resource checks still apply. If both scenes cannot fit, the running stage finishes and the older scene gets priority at the next stage boundary. Look for `resource_admitted` and `overlap_with` in the queue output. See [queue scheduling](docs/PIPELINE.md) for details.
 
 Both modes allow same-scene DINO extraction and initial GPT naming to run concurrently after `plan`. The queue reports failures and retains failed checkpoints. Repeat the same command to resume. A single scene can also run with `bash run_realsg.sh`.
 
