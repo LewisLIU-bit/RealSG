@@ -508,9 +508,9 @@ def _seed_output_retry(settings, raw):
     if not isinstance(details, dict) or details.get('reason') != 'max_output_tokens':
         return None
     limit = settings.max_output_tokens
-    if limit >= 32768:
+    if limit >= 65536:
         return None
-    return replace(settings, max_output_tokens=min(32768, limit * 2))
+    return replace(settings, max_output_tokens=min(65536, limit * 2))
 
 
 def _request_json_once(settings,request,prompt,images,views,out,validator,normalizer=None):
