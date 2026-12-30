@@ -71,8 +71,42 @@ def retain_transport_binding(out,phase,inputs):
     old=json.loads(path.read_text());prior=old.get('inputs',{})
     if old.get('binding')!=json_sha(prior) or not completed_reuse(prior,inputs):
         raise ValueError('Spatial review inputs changed; prepare an explicit restart')
+    # Keep the full provenance in the signed comparison above. The spatial
+    # fit used temporary snapshots and model-relative filenames. Those are
+    # build history, not paths consumed by a resumed partition review.
+    source = inputs.get('source', {})
+    boundary = source.get('spatial_boundary')
+    if isinstance(boundary, dict) and 'binding' in boundary:
+        from .spatial_boundary import archival_evidence
+        boundary = {**boundary, 'binding': archival_evidence(boundary['binding'])}
+        inputs = {**inputs, 'source': {**source, 'spatial_boundary': boundary}}
     verify_data_assets(inputs)
     return old['binding']
+
+
+def _auth_rejection(record):
+    return ('response' not in record and record.get('error_type') == 'AuthenticationError'
+            and '401' in str(record.get('error', '')))
+
+
+def _interrupted_spend(out, phase, start):
+    """Stop a legacy interrupted budget at the last receipt on explicit denial."""
+    end = time.time()
+    calls = list(Path(out).glob('gpt_*.json'))
+    if calls:
+        last = max(calls, key=lambda p: p.stat().st_mtime)
+        stamp = last.stat().st_mtime
+        if stamp >= start:
+            record = json.loads(last.read_text())
+            if _auth_rejection(record):
+                # Only adjust the failed phase's own clock, never other tasks.
+                prefix = last.stem.split('_')[1]
+                for request_path in (Path(out)/'tasks').glob(prefix+'*/request_*.json'):
+                    payload = json.loads(request_path.read_text())
+                    if payload.get('phase') == phase and json_sha(payload) == record.get('request_sha'):
+                        end = min(end, stamp)
+                        break
+    return max(0., end-start)
 
 
 def load_frozen_phase_plan(path,generated,binding,component_ids,frame_ids):
@@ -345,7 +379,7 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
     if dispatch_budget_s is not None:
         budget=json.loads(budget_path.read_text()) if budget_path.exists() else {'spent_s':0.}
         if budget.get('active_since') is not None:
-            budget['spent_s']+=max(0.,time.time()-budget['active_since'])
+            budget['spent_s']+=_interrupted_spend(out,phase,budget['active_since'])
         budget['active_since']=time.time();atomic_json(budget_path,budget)
     deadline=None if budget is None else time.monotonic()+max(0.,dispatch_budget_s-budget['spent_s'])
     attempts=POLICY['maximum_attempts'] if maximum_attempts is None else maximum_attempts
@@ -426,12 +460,20 @@ def review_fixed_tasks(tasks,source,support,semantics,components,node_counts,poi
         base=state['call_path'];path=base;rate_failures=0
         while True:
             cached=path.exists();limited=False;record=None
-            if cached:record=json.loads(path.read_text())
+            if cached:
+                record=json.loads(path.read_text())
+                if record.get('request_sha') != state['request']:
+                    raise ValueError('Cached review receipt does not match frozen request')
+                # A rejected request has no paid response. On a later resume
+                # allow one exact retry in a separate, persistent receipt.
+                if retry_transport and _auth_rejection(record) and path == base:
+                    path=base.with_name(base.stem+'_auth_retry_1.json')
+                    continue
             else:
                 gate.enter();start=time.monotonic()
                 try:
                     # A crash in a bounded fine dispatch must not buy another try.
-                    if not retry_transport:
+                    if not retry_transport or path.name.endswith('_auth_retry_1.json'):
                         atomic_json(path,{'error':'Prior bounded dispatch has no terminal receipt; leave unresolved',
                             'error_type':'UncertainDispatch','request_sha':state['request']})
                     try:
