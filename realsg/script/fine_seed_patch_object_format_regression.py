@@ -163,8 +163,10 @@ class FineSeedPatchObjectFormatTests(unittest.TestCase):
             self.assertFalse(keep.any())
             self.assertFalse(retained)
             receipt['withheld_point_masks'] = [mask_key(records[1])]
-            with self.assertRaisesRegex(ValueError, 'nearby measured support'):
-                run()
+            owner, _, _ = run()
+            keep, _, retained, _ = plan_exclusion(owner, coarse, receipt['metadata'], {'5': table})
+            self.assertFalse(keep.any())
+            self.assertFalse(retained)
             receipt.pop('withheld_point_masks')
             locked[0] = 1
             with self.assertRaises(ValueError):

@@ -1425,9 +1425,12 @@ def _outdoor_parent_support(pid, rows, points, locked, receipt, records, table):
         closer = d < distances
         owner[closer] = value
         distances[closer] = d[closer]
-    # No distant fallback or propagation through chains of unsupported points.
-    if np.any(owner == 0) or np.any(distances > POLICY['hard_point_near_m']):
-        raise ValueError(f'Outdoor-only parent {pid} lacks nearby measured support')
+    # This parent has independent evidence that every fixed identity is
+    # outdoor. Once that gate passes, all measured points in the parent belong
+    # to the same typed exclusion domain. Do not impose an additional distance
+    # cutoff on edge or sparsely supported points.
+    if np.any(owner == 0):
+        raise ValueError(f'Outdoor-only parent {pid} has no measured support')
     keep, _, _, _ = plan_exclusion(owner, np.full(len(rows), pid), meta, {str(pid): table})
     if keep.any():
         raise ValueError('Outdoor-only draft contains a retained point')

@@ -110,7 +110,7 @@ class SeedRecoveryTests(unittest.TestCase):
             self.assertEqual(original, (out/'calls/000.json').read_bytes())
 
     def test_truncated_seed_budget_persists_and_excludes_other_reasons(self):
-        for reason, limits in [('max_output_tokens', [4096, 8192, 16384]), ('content_filter', [4096])]:
+        for reason, limits in [('max_output_tokens', [4096, 8192, 16384, 32768]), ('content_filter', [4096])]:
             raw = {'status': 'incomplete', 'incomplete_details': {'reason': reason}}
             with tempfile.TemporaryDirectory() as td, patch.object(target_recognition, 'call', return_value=raw) as remote:
                 for _ in range(2):
