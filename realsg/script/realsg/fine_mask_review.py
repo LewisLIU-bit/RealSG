@@ -20,7 +20,7 @@ MAXIMUM_SEED_CORRECTIONS=2
 # relay accepted the request, but without a complete response there is no
 # usable artifact. Two additional attempts give transient proxy/relay breaks a
 # chance to recover while preventing an unbounded replay loop.
-MAXIMUM_SEED_TRANSPORT_RETRIES=2
+MAXIMUM_SEED_TRANSPORT_RETRIES=3
 # Patch corrections are semantic validation retries. Keep the original two
 # corrections and allow two additional bounded attempts for malformed owner
 # indices or empty patch responses.
