@@ -577,10 +577,15 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                 if low_memory and hasattr(mmap, 'MADV_FREE'):
                     value._mmap.madvise(mmap.MADV_FREE)
                 if low_memory and hasattr(os, 'posix_fadvise') and hasattr(os, 'POSIX_FADV_DONTNEED'):
+                    descriptor = None
                     try:
-                        os.posix_fadvise(value._mmap.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
-                    except (OSError, ValueError):
+                        descriptor = os.open(str(value.filename), os.O_RDONLY)
+                        os.posix_fadvise(descriptor, 0, 0, os.POSIX_FADV_DONTNEED)
+                    except (OSError, ValueError, AttributeError):
                         pass
+                    finally:
+                        if descriptor is not None:
+                            os.close(descriptor)
         # On WSL the virtual filesystem can report free space beyond the
         # Windows volume that backs its VHD. Fail before exhausting that host.
         if Path('/mnt/d').is_dir() and shutil.disk_usage('/mnt/d').free < 8*1024**3:
