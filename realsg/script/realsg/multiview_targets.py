@@ -615,7 +615,8 @@ def transient_remote_failure(response):
             and response.get('error')=='Missing terminal Responses event'):return True
     error=response.get('error')
     return isinstance(error,dict) and any(error.get(k) in {
-        'rate_limit_exceeded','upstream_error','upstream_stream_break','gateway_concurrency_limit','gateway_queue_full'} for k in ('code','type'))
+        'rate_limit_exceeded','upstream_error','upstream_stream_break','upstream_stream_read_error',
+        'gateway_concurrency_limit','gateway_queue_full','server_error'} for k in ('code','type'))
 
 
 def retryable_region(prior):

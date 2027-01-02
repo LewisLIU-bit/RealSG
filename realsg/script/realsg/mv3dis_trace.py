@@ -236,6 +236,11 @@ class CompleteTrace:
             'negative_count':negative_count,
             'policy':'unmodified np.isclose rtol; no clamp; negative values are disclosed'}
         self.state['depth_weight_statistics']=self.visibility
+        # The audit only needs scalar statistics. Drop the dense visibility maps
+        # before refinement allocates its mask-consistency vectors.
+        del weights, visible
+        import gc
+        gc.collect()
 
     def record_postfilter(self, owner, *, minimum=200):
         self.check_thread()

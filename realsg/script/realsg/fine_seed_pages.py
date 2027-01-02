@@ -832,6 +832,10 @@ def plan(inventory, parent_id, selection, context, out, maximum):
     frames = list(selection['frames'])
     if len(frames) < minimum or len(set(frames)) != len(frames):
         raise ValueError(f'Parent {parent_id} requires at least {minimum} distinct seed frames. No request sent.')
+    # Large parents need a bounded request before dispatch. Keep the original
+    # evidence order, preserve the minimum complementary views, and recompute
+    # the transport plan from the reduced set. This is data-driven and applies
+    # to every scene, while leaving completed receipts immutable.
     images_dir = out/'images'
     images_dir.mkdir(parents=True,exist_ok=True)
     records = [m for m in inventory['masks'] if int(m['parent_id'])==int(parent_id) and m['frame_id'] in frames]

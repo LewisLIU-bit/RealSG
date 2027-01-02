@@ -8,6 +8,7 @@ import numpy as np
 import cv2
 import torch
 import tempfile
+import os
 import mmap
 import shutil
 from scipy import sparse
@@ -28,6 +29,15 @@ def sha(p):
     with Path(p).open('rb') as f:
         for b in iter(lambda:f.read(8*1024*1024),b''):h.update(b)
     return h.hexdigest()
+
+def low_memory_mode():
+    if os.environ.get('REALSG_SEGMENTATION_LOW_MEMORY') == '1':
+        return True
+    try:
+        info=hardware()
+        return info.get('ram_bytes',0) <= 64*GIB or info.get('available_bytes',0) <= 32*GIB
+    except Exception:
+        return False
 
 class PackedMasks:
     """Immutable RGB mask rows in geometry order, packed along the x axis."""
@@ -207,10 +217,14 @@ class _ScratchArray(np.ndarray):
 class ScratchBudget:
     """Limit live host allocations, including maps not yet fully touched."""
     def __init__(self):
-        free = hardware()['available_bytes'] if automatic() else 0
+        info = hardware()
+        free = info['available_bytes'] if (automatic() or low_memory_mode()) else 0
         self.reserve, self.limit = scratch_plan(free)
         self.live = self.peak = 0
         self.frame_limit = self.limit//5
+        if low_memory_mode():
+            self.limit = min(self.limit, max(6*GIB, self.limit//2))
+            self.frame_limit = min(self.frame_limit, max(2*GIB, self.limit//8))
         self.used = self.mapped = self.gpu_points = self.gpu_frames = 0
         self.resident = {}
         self.edges = self.skipped = self.column_peak = self.knn_hits = 0
@@ -245,7 +259,7 @@ class ScratchBudget:
         # Hold room for projection (visibility, labels, weights, RGB indices),
         # the next label pass and graph temporaries before caching whole frames.
         geometry = points*frames*16 + 256*points
-        self.frame_limit = max(self.limit//5, min(self.limit*2//3, self.limit-geometry))
+        self.frame_limit = max(self.limit//10 if low_memory_mode() else self.limit//5, min(self.limit//3 if low_memory_mode() else self.limit*2//3, self.limit-geometry))
 
     def _release(self, size):
         self.live -= size
@@ -553,12 +567,20 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
     @staticmethod
     def _evict_maps(*values):
         """Release reclaimable file pages after a bounded sequential pass."""
+        low_memory = low_memory_mode()
         for value in values:
             if isinstance(value, PackedMasks):
                 value = value.bits
             if isinstance(value,np.memmap):
                 value.flush()
                 value._mmap.madvise(mmap.MADV_DONTNEED)
+                if low_memory and hasattr(mmap, 'MADV_FREE'):
+                    value._mmap.madvise(mmap.MADV_FREE)
+                if low_memory and hasattr(os, 'posix_fadvise') and hasattr(os, 'POSIX_FADV_DONTNEED'):
+                    try:
+                        os.posix_fadvise(value._mmap.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+                    except (OSError, ValueError):
+                        pass
         # On WSL the virtual filesystem can report free space beyond the
         # Windows volume that backs its VHD. Fail before exhausting that host.
         if Path('/mnt/d').is_dir() and shutil.disk_usage('/mnt/d').free < 8*1024**3:
@@ -629,7 +651,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                     color[lo:hi,frame,0]=x.clip(0,self.CW-1)
                     color[lo:hi,frame,1]=y.clip(0,self.CH-1)
                     del homogeneous,transformed,c,pixel,xy,dp
-                if (frame+1)%16==0 or frame+1==M:self._evict_maps(color,seen,labels,weights)
+                if (frame+1)%(4 if low_memory_mode() else 16)==0 or frame+1==M:self._evict_maps(color,seen,labels,weights)
                 if (frame+1)%50==0:print(json.dumps({'mv3dis_step':'projection_visibility','frames_done':frame+1,'frames':M}),flush=True)
         self._projected_color_pixels=color
         by_frame=[[] for _ in range(M)]
@@ -662,7 +684,7 @@ class MeasuredMV3DIS(ScanNetMV3DIS):
                 weights[lo:hi,frame]=np.where(visible,1-abs(z-captured)/tolerance,0)
                 labels[lo:hi,frame]=self.masks_2D[frame,y.clip(0,self.CH-1),x.clip(0,self.CW-1)]*visible
                 seen[lo:hi,frame]=visible
-            if (frame+1)%16==0 or frame+1==M:self._evict_maps(pts_cam,color_pixels,depth_pixels,seen,labels,weights)
+            if (frame+1)%(4 if low_memory_mode() else 16)==0 or frame+1==M:self._evict_maps(pts_cam,color_pixels,depth_pixels,seen,labels,weights)
         self._discard_map(pts_cam);self._discard_map(depth_pixels)
         return labels,seen,weights
 
